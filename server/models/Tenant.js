@@ -1,0 +1,48 @@
+const mongoose = require("mongoose");
+
+const tenantSchema = new mongoose.Schema(
+  {
+    firstName: {
+      type: String,
+      required: [true, "First name is required"],
+      trim: true,
+    },
+    lastName: {
+      type: String,
+      required: [true, "Last name is required"],
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: [true, "Email is required"],
+      unique: true,
+      lowercase: true,
+      trim: true,
+    },
+    password: {
+      type: String,
+      required: [true, "Password is required"],
+      // NOTE: Always store hashed password — never plain text.
+      // Hashing is done explicitly in the route (tenantAuth.js).
+    },
+    phone: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    // --- OTP fields (used during login Step 2 / T-003) ---
+    otp: {
+      type: String,
+      default: null, // cleared after successful verification
+    },
+    otpExpires: {
+      type: Date,
+      default: null, // cleared after successful verification
+    },
+  },
+  {
+    timestamps: true, // adds createdAt and updatedAt automatically
+  }
+);
+
+module.exports = mongoose.model("Tenant", tenantSchema);
