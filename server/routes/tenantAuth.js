@@ -1,6 +1,7 @@
 const express = require("express");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const verifyRecaptcha = require("../middleware/verifyRecaptcha");
 
 const Tenant = require("../models/Tenant");
 const sendEmail = require("../utils/sendEmail");
@@ -83,25 +84,27 @@ router.post("/register", async (req, res) => {
 // T-002 | POST /api/tenant/auth/login
 // Step 1 of 2: verify credentials → generate OTP → send email
 // ─────────────────────────────────────────────────────────────────────────────
-router.post("/login", async (req, res) => {
+router.post("/login", verifyRecaptcha, async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { identifier, password } = req.body;
 
     // --- Basic validation ---
-    if (!email || !password) {
-      return res.status(400).json({ message: "Email and password are required." });
+    if (!identifier || !password) {
+      return res.status(400).json({ message: "Email/phone and password are required." });
     }
 
-    // --- Find tenant by email ---
-    const tenant = await Tenant.findOne({ email: email.toLowerCase() });
+    // --- Find tenant by email or phone ---
+    const tenant = await Tenant.findOne({
+      $or: [{ email: identifier.toLowerCase() }, { phone: identifier }],
+    });
     if (!tenant) {
-      return res.status(401).json({ message: "Invalid email or password." });
+      return res.status(401).json({ message: "Invalid email/phone or password." });
     }
 
     // --- Verify password ---
     const isMatch = await bcrypt.compare(password, tenant.password);
     if (!isMatch) {
-      return res.status(401).json({ message: "Invalid email or password." });
+      return res.status(401).json({ message: "Invalid email/phone or password." });
     }
 
     // --- Generate a 6-digit OTP and set 10-minute expiry ---
