@@ -137,17 +137,20 @@ router.post("/login", verifyRecaptcha, async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 router.post("/verify-otp", async (req, res) => {
   try {
-    const { email, otp } = req.body;
+    const { email, identifier, otp } = req.body;
+    const accountIdentifier = identifier || email;
 
     // --- Basic validation ---
-    if (!email || !otp) {
-      return res.status(400).json({ message: "Email and OTP code are required." });
+    if (!accountIdentifier || !otp) {
+      return res.status(400).json({ message: "Email/phone and OTP code are required." });
     }
 
     // --- Find tenant ---
-    const tenant = await Tenant.findOne({ email: email.toLowerCase() });
+    const tenant = await Tenant.findOne({
+      $or: [{ email: accountIdentifier.toLowerCase() }, { phone: accountIdentifier }],
+    });
     if (!tenant || !tenant.otp) {
-      return res.status(400).json({ message: "No pending verification found for this email." });
+      return res.status(400).json({ message: "No pending verification found for this account." });
     }
 
     // --- Check if OTP has expired ---
