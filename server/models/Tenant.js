@@ -39,6 +39,15 @@ const tenantSchema = new mongoose.Schema(
       type: Date,
       default: null, // cleared after successful verification
     },
+    // --- Password Reset fields (used during T-005 / T-006) ---
+    resetTokenHash: {
+      type: String,
+      default: null,
+    },
+    resetTokenExpires: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true, // adds createdAt and updatedAt automatically
