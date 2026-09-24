@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard - Emerita Boardinghouse</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background-color: #f8fafc; color: #1e293b; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 40px 20px; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; max-width: 600px; width: 100%; padding: 32px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); text-align: center; }
+    h1 { font-size: 24px; color: #0f172a; margin-bottom: 8px; }
+    p { color: #64748b; margin-bottom: 24px; line-height: 1.5; }
+    .btn-logout { padding: 10px 20px; background: #ef4444; color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    .btn-logout:hover { background: #dc2626; }
+    .alert { padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 16px; display: none; }
+    .alert.success { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .alert.error { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <div id="alert-box" class="alert"></div>
+    <h1>Welcome, Admin!</h1>
+    <p>You have successfully logged into the Emerita Boardinghouse Management System.</p>
+    
+    <button onclick="handleLogout()" id="btn-logout" class="btn-logout">Log Out</button>
+  </div>
+
+  <script>
+    // Security check: Ensure the user is actually logged in
+    const token = localStorage.getItem("landladyToken");
+    if (!token) {
+      window.location.href = "login.html";
+    }
+
+    function showAlert(msg, isSuccess = true) {
+      const box = document.getElementById("alert-box");
+      box.className = `alert ${isSuccess ? 'success' : 'error'}`;
+      box.textContent = msg;
+    }
+
+    async function handleLogout() {
+      const btn = document.getElementById("btn-logout");
+      btn.disabled = true;
+      btn.textContent = "Logging out...";
+
+      try {
+        // Optional: Call the backend logout route
+        await fetch("http://localhost:5000/api/landlady/logout", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          }
+        });
+
+        // 1. Clear the token from local storage
+        localStorage.removeItem("landladyToken");
+
+        showAlert("You have been logged out successfully. Redirecting...", true);
+        
+        // 2. Redirect back to login
+        setTimeout(() => {
+          window.location.href = "login.html";
+        }, 1200);
+
+      } catch (err) {
+        console.error("Logout error:", err);
+        // Even if the server request fails, we should clear local token and redirect
+        localStorage.removeItem("landladyToken");
+        window.location.href = "login.html";
+      }
+    }
+  </script>
+</body>
+</html>
