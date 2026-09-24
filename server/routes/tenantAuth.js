@@ -1,0 +1,191 @@
+const express = require("express");
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+
+const Tenant = require("../models/Tenant");
+const sendEmail = require("../utils/sendEmail");
+
+const router = express.Router();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPER: Generate a random 6-digit OTP string
+// ─────────────────────────────────────────────────────────────────────────────
+const generateOTP = () => {
+  return Math.floor(100000 + Math.random() * 900000).toString();
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HELPER: Build the OTP email HTML template
+// ─────────────────────────────────────────────────────────────────────────────
+const otpEmailTemplate = (firstName, otp) => `
+  <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px; border: 1px solid #e5e7eb; border-radius: 8px;">
+    <h2 style="color: #1f2937; margin-bottom: 8px;">Hello, ${firstName}!</h2>
+    <p style="color: #4b5563; margin-bottom: 24px;">
+      Use the verification code below to complete your login to
+      <strong>Emerita Boardinghouse</strong>.
+    </p>
+    <div style="background: #f3f4f6; border-radius: 8px; padding: 24px; text-align: center; margin-bottom: 24px;">
+      <span style="font-size: 40px; font-weight: bold; letter-spacing: 12px; color: #111827;">${otp}</span>
+    </div>
+    <p style="color: #6b7280; font-size: 14px;">
+      This code is valid for <strong>10 minutes</strong>. Do not share it with anyone.
+    </p>
+    <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
+    <p style="color: #9ca3af; font-size: 12px; text-align: center;">
+      Emerita Lady's Boardinghouse &mdash; Payment Management System
+    </p>
+  </div>
+`;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T-001 | POST /api/tenant/auth/register
+// Tenant provides: firstName, lastName, email, password, phone (optional)
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/register", async (req, res) => {
+  try {
+    const { firstName, lastName, email, password, phone } = req.body;
+
+    // --- Basic validation ---
+    if (!firstName || !lastName || !email || !password) {
+      return res
+        .status(400)
+        .json({ message: "First name, last name, email, and password are required." });
+    }
+
+    // --- Check if email is already taken ---
+    const existing = await Tenant.findOne({ email: email.toLowerCase() });
+    if (existing) {
+      return res.status(409).json({ message: "An account with this email already exists." });
+    }
+
+    // --- Hash the password (10 salt rounds) ---
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // --- Create and save the new tenant ---
+    const tenant = new Tenant({
+      firstName,
+      lastName,
+      email,
+      password: hashedPassword,
+      phone: phone || null,
+    });
+
+    await tenant.save();
+
+    return res.status(201).json({ message: "Registration successful. You can now log in." });
+  } catch (err) {
+    console.error("[REGISTER ERROR]", err);
+    return res.status(500).json({ message: "Server error. Please try again later." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T-002 | POST /api/tenant/auth/login
+// Step 1 of 2: verify credentials → generate OTP → send email
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // --- Basic validation ---
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required." });
+    }
+
+    // --- Find tenant by email ---
+    const tenant = await Tenant.findOne({ email: email.toLowerCase() });
+    if (!tenant) {
+      return res.status(401).json({ message: "Invalid email or password." });
+    }
+
+    // --- Verify password ---
+    const isMatch = await bcrypt.compare(password, tenant.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Invalid email or password." });
+    }
+
+    // --- Generate a 6-digit OTP and set 10-minute expiry ---
+    const otp = generateOTP();
+    const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
+
+    tenant.otp = otp;
+    tenant.otpExpires = otpExpires;
+    await tenant.save();
+
+    // --- Send the OTP to the tenant's email ---
+    await sendEmail({
+      to: tenant.email,
+      subject: "Your Emerita Boardinghouse Login Code",
+      html: otpEmailTemplate(tenant.firstName, otp),
+    });
+
+    return res.status(200).json({
+      message: `A 6-digit verification code has been sent to ${tenant.email}.`,
+    });
+  } catch (err) {
+    console.error("[LOGIN ERROR]", err);
+    return res.status(500).json({ message: "Server error. Please try again later." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T-003 | POST /api/tenant/auth/verify-otp
+// Step 2 of 2: verify OTP → issue JWT
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/verify-otp", async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+
+    // --- Basic validation ---
+    if (!email || !otp) {
+      return res.status(400).json({ message: "Email and OTP code are required." });
+    }
+
+    // --- Find tenant ---
+    const tenant = await Tenant.findOne({ email: email.toLowerCase() });
+    if (!tenant || !tenant.otp) {
+      return res.status(400).json({ message: "No pending verification found for this email." });
+    }
+
+    // --- Check if OTP has expired ---
+    if (new Date() > tenant.otpExpires) {
+      // Clear the expired OTP
+      tenant.otp = null;
+      tenant.otpExpires = null;
+      await tenant.save();
+      return res.status(400).json({ message: "Verification code has expired. Please log in again." });
+    }
+
+    // --- Check if OTP matches ---
+    if (tenant.otp !== otp) {
+      return res.status(400).json({ message: "Invalid verification code." });
+    }
+
+    // --- OTP is valid: clear it and issue JWT ---
+    tenant.otp = null;
+    tenant.otpExpires = null;
+    await tenant.save();
+
+    const token = jwt.sign(
+      { id: tenant._id, email: tenant.email },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
+    );
+
+    return res.status(200).json({
+      message: "Login successful.",
+      token,
+      tenant: {
+        id: tenant._id,
+        firstName: tenant.firstName,
+        lastName: tenant.lastName,
+        email: tenant.email,
+      },
+    });
+  } catch (err) {
+    console.error("[VERIFY OTP ERROR]", err);
+    return res.status(500).json({ message: "Server error. Please try again later." });
+  }
+});
+
+module.exports = router;
