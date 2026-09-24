@@ -1,6 +1,9 @@
 const mongoose = require("mongoose");
 
+
 // ── Entity 5: Landlady ───────────────────────────────────────────────────────
+
+
 const landladySchema = new mongoose.Schema(
   {
     fullName: {
@@ -11,6 +14,7 @@ const landladySchema = new mongoose.Schema(
     email: {
       type: String,
       required: [true, "Email is required"],
+ 
       unique: true,
       lowercase: true,
       trim: true,
