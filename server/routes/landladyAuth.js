@@ -17,7 +17,7 @@ router.post("/login", async (req, res) => {
       return res.status(401).json({ message: "Invalid email or password." });
     }
 
-    const isMatch = await bcrypt.compare(password, landlady.password);
+    const isMatch = await bcrypt.compare(password, landlady.passwordHash);
     if (!isMatch) {
       return res.status(401).json({ message: "Invalid email or password." });
     }
@@ -31,7 +31,7 @@ router.post("/login", async (req, res) => {
     res.status(200).json({
       message: "Login successful.",
       token,
-      landlady: { id: landlady._id, name: landlady.name, email: landlady.email },
+      landlady: { id: landlady._id, name: landlady.fullName, email: landlady.email },
     });
   } catch (err) {
     console.error(err);
