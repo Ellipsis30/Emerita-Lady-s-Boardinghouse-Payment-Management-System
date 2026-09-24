@@ -9,31 +9,23 @@ const router = express.Router();
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPER: Build the Reset Password email HTML template
 // ─────────────────────────────────────────────────────────────────────────────
-const resetEmailTemplate = (firstName, resetLink, token) => `
+const resetEmailTemplate = (firstName, code) => `
   <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px; border: 1px solid #e5e7eb; border-radius: 8px;">
     <h2 style="color: #1f2937; margin-bottom: 8px;">Hello, ${firstName}!</h2>
     <p style="color: #4b5563; margin-bottom: 24px;">
       You requested to reset your password for your <strong>Emerita Boardinghouse</strong> account.
     </p>
-    <div style="background: #f3f4f6; border-radius: 8px; padding: 24px; text-align: center; margin-bottom: 24px;">
-      <p style="color: #111827; margin-bottom: 16px; font-weight: bold;">Click the button below to reset your password:</p>
-      <a href="${resetLink}" style="display: inline-block; background: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: bold; font-size: 16px;">Reset Password</a>
-    </div>
     <p style="color: #6b7280; font-size: 14px; text-align: center; margin-bottom: 16px;">
-      Or use this security token manually:
+      Here is your verification code:
     </p>
-    <div style="background: #f9fafb; border: 1px dashed #d1d5db; border-radius: 6px; padding: 12px; font-family: monospace; font-size: 14px; color: #374151; word-break: break-all; text-align: center; margin-bottom: 24px;">
-      ${token}
+    <div style="background: #f9fafb; border: 1px dashed #d1d5db; border-radius: 6px; padding: 12px; font-family: monospace; font-size: 24px; font-weight: bold; color: #374151; text-align: center; letter-spacing: 4px; margin-bottom: 24px;">
+      ${code}
     </div>
     <p style="color: #ef4444; font-size: 14px; font-weight: bold;">
-      This link and token are valid for 15 minutes and can only be used once.
+      This code is valid for 15 minutes.
     </p>
     <p style="color: #6b7280; font-size: 14px; margin-top: 16px;">
       If you did not request this, please ignore this email or contact support.
-    </p>
-    <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
-    <p style="color: #9ca3af; font-size: 12px; text-align: center;">
-      Emerita Lady's Boardinghouse &mdash; Payment Management System
     </p>
   </div>
 `;
@@ -64,8 +56,8 @@ router.post("/forgot-password", async (req, res) => {
       return res.status(404).json({ message: "No registered account found with that email or phone number." });
     }
 
-    // Generate a secure, random token (32 bytes = 64 hex characters)
-    const resetToken = crypto.randomBytes(32).toString("hex");
+    // Generate a secure 6-digit verification code
+    const resetToken = crypto.randomInt(100000, 1000000).toString();
 
     // Hash the token using sha256 to save in the database
     const resetTokenHash = crypto
@@ -81,15 +73,11 @@ router.post("/forgot-password", async (req, res) => {
     tenant.resetTokenExpires = resetTokenExpires;
     await tenant.save();
 
-    // Create reset link - pointing to frontend client URL
-    const clientUrl = process.env.CLIENT_URL || "http://localhost:3000";
-    const resetLink = `${clientUrl}/reset-password?token=${resetToken}`;
-
-    // Send reset email
+    // Send reset email with just the code
     await sendEmail({
       to: tenant.email,
-      subject: "Reset your Emerita Boardinghouse password",
-      html: resetEmailTemplate(tenant.firstName, resetLink, resetToken),
+      subject: "Your Password Reset Code - Emerita Boardinghouse",
+      html: resetEmailTemplate(tenant.firstName, resetToken),
     });
 
     return res.status(200).json({

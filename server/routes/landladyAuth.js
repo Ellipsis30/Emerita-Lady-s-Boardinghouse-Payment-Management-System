@@ -27,6 +27,8 @@ router.post("/login", async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );
+    landlady.lastLoginAt = new Date();
+    await landlady.save();
 
     res.status(200).json({
       message: "Login successful.",
