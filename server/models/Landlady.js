@@ -44,4 +44,4 @@ const landladySchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("Landlady", landladySchema);
+module.exports = mongoose.model("Landlady", landladySchema, "admin");
