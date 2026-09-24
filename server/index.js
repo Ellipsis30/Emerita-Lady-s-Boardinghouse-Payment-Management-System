@@ -6,6 +6,8 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+app.use("/api/landlady", require("./routes/landladyAuth"));
+
 app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");
 });
