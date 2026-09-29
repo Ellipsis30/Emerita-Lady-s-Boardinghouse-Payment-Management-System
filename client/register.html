@@ -1,34 +1,267 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Register - Emerita Boardinghouse</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body { background-color: #f1f5f9; color: #1e293b; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
-    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; max-width: 440px; width: 100%; padding: 32px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-    .header { text-align: center; margin-bottom: 24px; }
-    .header h2 { font-size: 22px; color: #0f172a; margin-bottom: 6px; }
-    .header p { font-size: 14px; color: #64748b; }
-    .form-row { display: flex; gap: 12px; }
-    .form-group { margin-bottom: 16px; flex: 1; }
-    label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
-    input { width: 100%; padding: 10px 12px; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 6px; outline: none; }
-    input:focus { border-color: #4f46e5; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); }
-    .btn { width: 100%; padding: 12px; background: #4f46e5; color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; margin-top: 8px; }
-    .btn:hover { background: #4338ca; }
-    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .alert { padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 16px; display: none; }
-    .alert.success { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
-    .alert.error { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    .footer-links { text-align: center; margin-top: 20px; font-size: 13px; color: #64748b; }
-    .footer-links a { color: #4f46e5; text-decoration: none; font-weight: 600; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #f1f5f9;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      max-width: 440px;
+      width: 100%;
+      padding: 32px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h2 {
+      font-size: 22px;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    /* Layout */
+    .form-row {
+      display: flex;
+      gap: 12px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+      flex: 1;
+      position: relative;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+
+    /* Input wrapper (for password toggle) */
+    .input-wrapper {
+      position: relative;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 14px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 6px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background: #fff;
+    }
+
+    input:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+    }
+
+    /* Error state */
+    input.is-invalid {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12) !important;
+      background: #fff8f8;
+    }
+
+    /* Valid state */
+    input.is-valid {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12) !important;
+    }
+
+    /* Inline field error */
+    .field-error {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: #dc2626;
+      margin-top: 5px;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .field-error.visible {
+      display: flex;
+    }
+
+    .field-error svg {
+      flex-shrink: 0;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-3px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Password toggle */
+    .toggle-pw {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+    }
+
+    .toggle-pw:hover { color: #4f46e5; }
+
+    input.has-toggle { padding-right: 38px; }
+
+    /* Password strength bar */
+    .strength-bar-wrap {
+      margin-top: 7px;
+      display: none;
+    }
+
+    .strength-bar-wrap.visible { display: block; }
+
+    .strength-track {
+      height: 4px;
+      border-radius: 4px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .strength-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.3s, background 0.3s;
+      width: 0;
+    }
+
+    .strength-label {
+      font-size: 11px;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    /* Password requirements list */
+    .pw-reqs {
+      list-style: none;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .pw-reqs.visible { display: block; }
+
+    .pw-reqs li {
+      font-size: 11.5px;
+      color: #64748b;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 3px;
+      transition: color 0.2s;
+    }
+
+    .pw-reqs li.met { color: #10b981; }
+    .pw-reqs li .req-icon { font-size: 10px; }
+
+    /* Submit button */
+    .btn {
+      width: 100%;
+      padding: 12px;
+      background: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    .btn:hover:not(:disabled) { background: #4338ca; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    /* Alert banner */
+    .alert {
+      padding: 10px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    .alert.success {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .alert.error {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    /* Footer */
+    .footer-links {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    .footer-links a {
+      color: #4f46e5;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
     .footer-links a:hover { text-decoration: underline; }
   </style>
 </head>
-<body>
 
+<body>
   <div class="card">
     <div class="header">
       <h2>Tenant Registration</h2>
@@ -37,31 +270,90 @@
 
     <div id="alert-box" class="alert"></div>
 
-    <form onsubmit="handleRegister(event)">
+    <form id="register-form" onsubmit="handleRegister(event)" novalidate>
+
+      <!-- Name row -->
       <div class="form-row">
         <div class="form-group">
           <label for="first-name">First Name</label>
-          <input type="text" id="first-name" placeholder="Juan" required />
+          <input type="text" id="first-name" placeholder="Juan" autocomplete="given-name"
+            aria-describedby="first-name-error" />
+          <div class="field-error" id="first-name-error" role="alert">
+            <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd"
+                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 002 0V6a1 1 0 00-1-1z"
+                clip-rule="evenodd" />
+            </svg>
+            <span id="first-name-error-text"></span>
+          </div>
         </div>
+
         <div class="form-group">
           <label for="last-name">Last Name</label>
-          <input type="text" id="last-name" placeholder="Dela Cruz" required />
+          <input type="text" id="last-name" placeholder="Dela Cruz" autocomplete="family-name"
+            aria-describedby="last-name-error" />
+          <div class="field-error" id="last-name-error" role="alert">
+            <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd"
+                d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 002 0V6a1 1 0 00-1-1z"
+                clip-rule="evenodd" />
+            </svg>
+            <span id="last-name-error-text"></span>
+          </div>
         </div>
       </div>
 
+      <!-- Email -->
       <div class="form-group">
         <label for="email">Email Address</label>
-        <input type="email" id="email" placeholder="juan@test.com" required />
+        <input type="email" id="email" placeholder="e.g. juan@gmail.com" autocomplete="email"
+          aria-describedby="email-error" />
+        <div class="field-error" id="email-error" role="alert">
+          <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd"
+              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 002 0V6a1 1 0 00-1-1z"
+              clip-rule="evenodd" />
+          </svg>
+          <span id="email-error-text"></span>
+        </div>
       </div>
 
-      <div class="form-group">
-        <label for="phone">Phone Number (Optional)</label>
-        <input type="tel" id="phone" placeholder="09123456789" />
-      </div>
-
+      <!-- Password -->
       <div class="form-group">
         <label for="password">Password</label>
-        <input type="password" id="password" placeholder="At least 6 characters" required />
+        <div class="input-wrapper">
+          <input type="password" id="password" placeholder="At least 6 characters" class="has-toggle"
+            autocomplete="new-password" aria-describedby="password-error" />
+          <button type="button" class="toggle-pw" id="toggle-pw-btn" aria-label="Toggle password visibility"
+            tabindex="-1">
+            <svg id="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
+        </div>
+        <div class="field-error" id="password-error" role="alert">
+          <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd"
+              d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 002 0V6a1 1 0 00-1-1z"
+              clip-rule="evenodd" />
+          </svg>
+          <span id="password-error-text"></span>
+        </div>
+        <!-- Strength bar -->
+        <div class="strength-bar-wrap" id="strength-bar-wrap">
+          <div class="strength-track">
+            <div class="strength-fill" id="strength-fill"></div>
+          </div>
+          <div class="strength-label" id="strength-label"></div>
+        </div>
+        <!-- Requirements checklist -->
+        <ul class="pw-reqs" id="pw-reqs">
+          <li id="req-length"><span class="req-icon">○</span> At least 6 characters</li>
+          <li id="req-letter"><span class="req-icon">○</span> Contains a letter (a–z, A–Z)</li>
+          <li id="req-number"><span class="req-icon">○</span> Contains a number (0–9) or special character (!@#...)</li>
+        </ul>
       </div>
 
       <button type="submit" id="btn-submit" class="btn">Register Account</button>
@@ -75,35 +367,205 @@
   <script>
     const API_URL = "http://localhost:5000/api/tenant/auth/register";
 
-    function showAlert(msg, isSuccess = true) {
-      const box = document.getElementById("alert-box");
-      box.className = `alert ${isSuccess ? 'success' : 'error'}`;
-      box.textContent = msg;
+    /* ─────────────────── Helpers ─────────────────── */
+    const $ = id => document.getElementById(id);
+
+    function showFieldError(fieldId, message) {
+      const field = $(fieldId);
+      const errDiv = $(`${fieldId}-error`);
+      const errSpan = $(`${fieldId}-error-text`);
+      field.classList.add('is-invalid');
+      field.classList.remove('is-valid');
+      if (errSpan) errSpan.textContent = message;
+      errDiv.classList.add('visible');
     }
 
+    function clearFieldError(fieldId) {
+      const field = $(fieldId);
+      const errDiv = $(`${fieldId}-error`);
+      field.classList.remove('is-invalid');
+      errDiv.classList.remove('visible');
+    }
+
+    function markFieldValid(fieldId) {
+      const field = $(fieldId);
+      const errDiv = $(`${fieldId}-error`);
+      field.classList.remove('is-invalid');
+      field.classList.add('is-valid');
+      errDiv.classList.remove('visible');
+    }
+
+    function showAlert(msg, isSuccess = true) {
+      const box = $('alert-box');
+      const icon = isSuccess
+        ? `<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>`
+        : `<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>`;
+      box.className = `alert ${isSuccess ? 'success' : 'error'}`;
+      box.innerHTML = icon + `<span>${msg}</span>`;
+    }
+
+    /* ─────────────────── Validation rules ─────────────────── */
+    // Requires local@domain.tld — TLD must be 2+ alpha chars; rejects bare domains like user@gmail
+    const emailRgx = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
+    function validateName(value, label) {
+      if (!value) return `${label} is required.`;
+      if (value.length < 2) return `${label} must be at least 2 characters.`;
+      if (!/^[a-zA-ZÀ-ÿ\s'\-]+$/.test(value)) return `${label} contains invalid characters.`;
+      return null;
+    }
+
+    function validateEmail(value) {
+      if (!value) return 'Email address is required.';
+      if (!emailRgx.test(value)) return 'Enter a valid email address (e.g. juan@gmail.com).';
+      return null;
+    }
+
+    const pwRules = {
+      length:  v => v.length >= 6,
+      letter:  v => /[a-zA-Z]/.test(v),
+      numOrSp: v => /[0-9]/.test(v) || /[^a-zA-Z0-9]/.test(v),
+    };
+
+    function validatePassword(value) {
+      if (!value) return 'Password is required.';
+      if (!pwRules.length(value))  return 'Password must be at least 6 characters.';
+      if (!pwRules.letter(value))  return 'Password must contain at least one letter.';
+      if (!pwRules.numOrSp(value)) return 'Password must contain a number or special character.';
+      return null;
+    }
+
+    /* ─────────────────── Strength bar ─────────────────── */
+    function getStrength(v) {
+      const passed = [pwRules.length(v), pwRules.letter(v), pwRules.numOrSp(v)].filter(Boolean).length;
+      if (!v) return { score: 0, label: '', color: '' };
+      if (passed === 1) return { score: 33,  label: 'Weak',   color: '#ef4444' };
+      if (passed === 2) return { score: 66,  label: 'Fair',   color: '#f59e0b' };
+      return               { score: 100, label: 'Strong', color: '#10b981' };
+    }
+
+    function updateStrengthBar(value) {
+      const { score, label, color } = getStrength(value);
+      $('strength-fill').style.width = score + '%';
+      $('strength-fill').style.background = color;
+      $('strength-label').textContent = label;
+      $('strength-label').style.color = color;
+    }
+
+    function updateReqs(value) {
+      const setReq = (id, met) => {
+        const li = $(id);
+        li.classList.toggle('met', met);
+        li.querySelector('.req-icon').textContent = met ? '✓' : '○';
+      };
+      setReq('req-length', pwRules.length(value));
+      setReq('req-letter', pwRules.letter(value));
+      setReq('req-number', pwRules.numOrSp(value));
+    }
+
+    /* ─────────────────── Event listeners ─────────────────── */
+    function attachNameListeners(id, label) {
+      const input = $(id);
+      input.addEventListener('focus', () => clearFieldError(id));
+      input.addEventListener('blur', () => {
+        const err = validateName(input.value.trim(), label);
+        if (err) showFieldError(id, err);
+        else markFieldValid(id);
+      });
+      input.addEventListener('input', () => {
+        if (!validateName(input.value.trim(), label)) markFieldValid(id);
+        else input.classList.remove('is-valid');
+      });
+    }
+    attachNameListeners('first-name', 'First Name');
+    attachNameListeners('last-name',  'Last Name');
+
+    const emailInput    = $('email');
+    const passwordInput = $('password');
+
+    emailInput.addEventListener('focus', () => clearFieldError('email'));
+    emailInput.addEventListener('blur', () => {
+      const err = validateEmail(emailInput.value.trim());
+      if (err) showFieldError('email', err);
+      else markFieldValid('email');
+    });
+    emailInput.addEventListener('input', () => {
+      if (!validateEmail(emailInput.value.trim())) markFieldValid('email');
+      else emailInput.classList.remove('is-valid');
+    });
+
+    passwordInput.addEventListener('focus', () => {
+      $('pw-reqs').classList.add('visible');
+      $('strength-bar-wrap').classList.add('visible');
+      clearFieldError('password');
+    });
+    passwordInput.addEventListener('input', () => {
+      const v = passwordInput.value;
+      updateReqs(v);
+      updateStrengthBar(v);
+      if (!validatePassword(v)) markFieldValid('password');
+      else passwordInput.classList.remove('is-valid');
+    });
+    passwordInput.addEventListener('blur', () => {
+      const err = validatePassword(passwordInput.value);
+      if (err) showFieldError('password', err);
+      else markFieldValid('password');
+    });
+
+    // Show/hide password toggle
+    $('toggle-pw-btn').addEventListener('click', () => {
+      const isHidden = passwordInput.type === 'password';
+      passwordInput.type = isHidden ? 'text' : 'password';
+      $('eye-icon').innerHTML = isHidden
+        ? `<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`
+        : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+    });
+
+    /* ─────────────────── Form submit ─────────────────── */
     async function handleRegister(e) {
       e.preventDefault();
-      const btn = document.getElementById("btn-submit");
-      const firstName = document.getElementById("first-name").value.trim();
-      const lastName = document.getElementById("last-name").value.trim();
-      const email = document.getElementById("email").value.trim();
-      const phone = document.getElementById("phone").value.trim();
-      const password = document.getElementById("password").value;
 
+      const firstName = $('first-name').value.trim();
+      const lastName  = $('last-name').value.trim();
+      const email     = emailInput.value.trim();
+      const password  = passwordInput.value;
+
+      // Validate all fields
+      let hasError = false;
+
+      const fnErr = validateName(firstName, 'First Name');
+      if (fnErr) { showFieldError('first-name', fnErr); hasError = true; }
+      else markFieldValid('first-name');
+
+      const lnErr = validateName(lastName, 'Last Name');
+      if (lnErr) { showFieldError('last-name', lnErr); hasError = true; }
+      else markFieldValid('last-name');
+
+      const emErr = validateEmail(email);
+      if (emErr) { showFieldError('email', emErr); hasError = true; }
+      else markFieldValid('email');
+
+      const pwErr = validatePassword(password);
+      if (pwErr) { showFieldError('password', pwErr); hasError = true; }
+      else markFieldValid('password');
+
+      if (hasError) return;
+
+      const btn = $('btn-submit');
       btn.disabled = true;
-      btn.textContent = "Registering...";
+      btn.textContent = "Registering…";
 
       try {
         const res = await fetch(API_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ firstName, lastName, email, phone: phone || null, password }),
+          body: JSON.stringify({ firstName, lastName, email, password }),
         });
 
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || "Registration failed");
 
-        showAlert(data.message + " Redirecting to login...", true);
+        showAlert(data.message + " Redirecting to login…", true);
         setTimeout(() => {
           window.location.href = `login.html?registered=${encodeURIComponent(email)}`;
         }, 1500);
@@ -116,4 +578,5 @@
     }
   </script>
 </body>
+
 </html>
