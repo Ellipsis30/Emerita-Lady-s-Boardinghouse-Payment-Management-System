@@ -82,11 +82,9 @@
       const btn = document.getElementById("btn-submit");
       const identifier = document.getElementById("identifier").value.trim();
       const otp = document.getElementById("otp").value.trim();
-      const resultBox = document.getElementById("result-box");
 
       btn.disabled = true;
       btn.textContent = "Verifying code...";
-      resultBox.innerHTML = "";
 
       try {
         const res = await fetch(API_URL, {
