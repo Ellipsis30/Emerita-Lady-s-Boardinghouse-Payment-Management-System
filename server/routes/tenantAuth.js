@@ -4,6 +4,8 @@ const jwt = require("jsonwebtoken");
 const verifyRecaptcha = require("../middleware/verifyRecaptcha");
 
 const Tenant = require("../models/Tenant");
+const RevokedToken = require("../models/RevokedToken");
+const authTenant = require("../middleware/authTenant");
 const sendEmail = require("../utils/sendEmail");
 
 const router = express.Router();
@@ -190,6 +192,32 @@ router.post("/verify-otp", async (req, res) => {
     });
   } catch (err) {
     console.error("[VERIFY OTP ERROR]", err);
+    return res.status(500).json({ message: "Server error. Please try again later." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T-008 | POST /api/tenant/auth/logout
+// Invalidates the current JWT by storing it in the RevokedToken collection.
+// authTenant middleware will deny any subsequent request that presents this token.
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/logout", authTenant, async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const token = authHeader.split(" ")[1];
+
+    // Decode without re-verifying (authTenant already verified it above)
+    const decoded = jwt.decode(token);
+
+    // Persist the revoked token; expiry mirrors the token's own `exp` claim
+    // so the TTL index on RevokedToken cleans it up automatically afterwards.
+    const expiresAt = new Date(decoded.exp * 1000);
+
+    await RevokedToken.create({ token, expiresAt });
+
+    return res.status(200).json({ message: "Logged out successfully." });
+  } catch (err) {
+    console.error("[LOGOUT ERROR]", err);
     return res.status(500).json({ message: "Server error. Please try again later." });
   }
 });

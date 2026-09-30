@@ -19,6 +19,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/tenant/auth", tenantAuthRouter);
 app.use("/api/tenant/auth", passwordResetRouter);
+app.use("/api/tenant/alerts", require("./routes/tenantAlerts"));
 
 // ── Database + Server ─────────────────────────────────────────────────────────
 mongoose
