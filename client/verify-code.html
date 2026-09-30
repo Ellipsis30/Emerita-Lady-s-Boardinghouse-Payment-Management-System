@@ -102,7 +102,7 @@
         showAlert("Login Successful! Valid session created.", true);
 
         // Store JWT token locally
-        localStorage.setItem("emerita_token", data.token);
+        localStorage.setItem("tenant_token", data.token);
 
         resultBox.innerHTML = `
           <div class="jwt-box">
@@ -111,8 +111,14 @@
             <p><strong>Email:</strong> ${data.tenant.email}</p>
             <h3 style="margin-top: 10px;">JWT Session Token</h3>
             <p style="font-family: monospace; font-size: 11px; color: #334155; margin-top: 4px;">${data.token}</p>
+            <p style="margin-top: 10px; font-size: 12px; color: #64748b;">Redirecting to dashboard…</p>
           </div>
         `;
+
+        // Redirect to dashboard after short delay
+        setTimeout(() => {
+          window.location.href = "tenant-dashboard.html";
+        }, 1500);
       } catch (err) {
         showAlert(err.message, false);
       } finally {
