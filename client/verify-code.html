@@ -23,8 +23,7 @@
     .alert { padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 16px; display: none; }
     .alert.success { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .alert.error { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    .jwt-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; margin-top: 20px; font-size: 13px; word-break: break-all; }
-    .jwt-box h3 { color: #0f172a; font-size: 14px; margin-bottom: 6px; }
+
     .footer-links { text-align: center; margin-top: 20px; font-size: 13px; color: #64748b; }
     .footer-links a { color: #4f46e5; text-decoration: none; font-weight: 600; }
     .footer-links a:hover { text-decoration: underline; }
@@ -55,7 +54,7 @@
       <button type="submit" id="btn-submit" class="btn">Verify &amp; Log In</button>
     </form>
 
-    <div id="result-box"></div>
+
 
     <div class="footer-links">
       Didn't get a code or want to try again? <a href="login.html">Back to Login</a>
@@ -99,21 +98,10 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || "Invalid or expired OTP");
 
-        showAlert("Login Successful! Valid session created.", true);
+        showAlert("Login Successful! Redirecting to dashboard…", true);
 
         // Store JWT token locally
         localStorage.setItem("tenant_token", data.token);
-
-        resultBox.innerHTML = `
-          <div class="jwt-box">
-            <h3>Authentication Success</h3>
-            <p><strong>Tenant:</strong> ${data.tenant.firstName} ${data.tenant.lastName}</p>
-            <p><strong>Email:</strong> ${data.tenant.email}</p>
-            <h3 style="margin-top: 10px;">JWT Session Token</h3>
-            <p style="font-family: monospace; font-size: 11px; color: #334155; margin-top: 4px;">${data.token}</p>
-            <p style="margin-top: 10px; font-size: 12px; color: #64748b;">Redirecting to dashboard…</p>
-          </div>
-        `;
 
         // Redirect to dashboard after short delay
         setTimeout(() => {
