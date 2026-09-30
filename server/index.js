@@ -6,6 +6,9 @@ const mongoose = require("mongoose");
 const tenantAuthRouter = require("./routes/tenantAuth");
 const passwordResetRouter = require("./routes/passwordReset");
 
+const tenantBillingRoutes = require("./routes/tenantBilling");
+const tenantNotificationRoutes = require("./routes/tenantNotifications");
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -20,6 +23,8 @@ app.get("/", (req, res) => {
 app.use("/api/tenant/auth", tenantAuthRouter);
 app.use("/api/tenant/auth", passwordResetRouter);
 app.use("/api/tenant/alerts", require("./routes/tenantAlerts"));
+app.use("/api/tenant/billing", tenantBillingRoutes);
+app.use("/api/tenant/notifications", tenantNotificationRoutes);
 
 // ── Database + Server ─────────────────────────────────────────────────────────
 mongoose
