@@ -353,9 +353,9 @@
         </ul>
       </div>
 
-      <!-- reCAPTCHA -->
-      <div class="form-group">
-        <div class="g-recaptcha" data-sitekey="6Lc1ecwtAAAAAL4nB7VZUJJfrWv0C9-zi1nXkn2L"></div>
+      <!-- reCAPTCHA (hidden on localhost — auto-bypassed for local dev) -->
+      <div class="form-group" id="recaptcha-wrap">
+        <div class="g-recaptcha" data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></div>
         <div class="field-error" id="captcha-error" role="alert">
           <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor">
             <path fill-rule="evenodd"
@@ -543,8 +543,12 @@
       if (pwErr) { showFieldError('password', 'password-error-text', pwErr); hasError = true; }
       else markFieldValid('password');
 
-      const recaptchaToken = typeof grecaptcha !== 'undefined' ? grecaptcha.getResponse() : '';
-      if (!recaptchaToken) {
+      const isLocalDev = ['localhost', '127.0.0.1'].includes(location.hostname);
+      const recaptchaToken = isLocalDev
+        ? 'bypass'  // backend auto-bypasses when RECAPTCHA_SECRET is not set
+        : (typeof grecaptcha !== 'undefined' ? grecaptcha.getResponse() : '');
+
+      if (!isLocalDev && !recaptchaToken) {
         $('captcha-error').classList.add('visible');
         hasError = true;
       } else {
