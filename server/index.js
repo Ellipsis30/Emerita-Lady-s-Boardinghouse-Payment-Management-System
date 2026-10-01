@@ -3,15 +3,22 @@ const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
 
+
 const tenantAuthRouter = require("./routes/tenantAuth");
 const passwordResetRouter = require("./routes/passwordReset");
+const authRateLimiter = require("./middleware/authRateLimiter");
+
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
 // ── Routes ────────────────────────────────────────────────────────────────────
+app.use("/api/tenant/auth", authRateLimiter);
+app.use("/api/landlady", authRateLimiter);
+
 app.use("/api/landlady", require("./routes/landladyAuth"));
+app.use("/api/landlady", require("./routes/landladyPasswordReset"));
 
 app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");

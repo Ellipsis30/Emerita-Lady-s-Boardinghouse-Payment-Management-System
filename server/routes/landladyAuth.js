@@ -1,10 +1,12 @@
+
 const express = require("express");
 const router = express.Router();
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const Landlady = require("../models/Landlady");
+const verifyRecaptcha = require("../middleware/verifyRecaptcha");
 
-router.post("/login", async (req, res) => {
+router.post("/login", verifyRecaptcha, async (req, res) => {
   try {
     const { email, password } = req.body;
 
