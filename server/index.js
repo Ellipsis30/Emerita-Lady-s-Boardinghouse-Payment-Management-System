@@ -32,6 +32,8 @@ app.use("/api/tenant/auth", passwordResetRouter);
 app.use("/api/tenant/alerts", require("./routes/tenantAlerts"));
 app.use("/api/tenant/billing", tenantBillingRoutes);
 app.use("/api/tenant/notifications", tenantNotificationRoutes);
+app.use("/api/tenant/cutoff", require("./routes/tenantCutoff"));
+app.use("/api/tenant/profile", require("./routes/tenantProfile"));
 
 // ── Database + Server ─────────────────────────────────────────────────────────
 mongoose
