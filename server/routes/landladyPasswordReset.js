@@ -17,8 +17,10 @@ router.post("/forgot-password", async (req, res) => {
 
     const trimmedIdentifier = identifier.trim().toLowerCase();
 
-    // Email-only for now 
-    const landlady = await Landlady.findOne({ email: trimmedIdentifier });
+    // Matches by email or phone (L-005)
+    const landlady = await Landlady.findOne({
+      $or: [{ email: trimmedIdentifier }, { phoneNumber: trimmedIdentifier }],
+    });
 
     // NOTE: whether or not `landlady` was found, the response below is identical.
     // This is intentional (see L-005 goal) — do not change this to reveal
