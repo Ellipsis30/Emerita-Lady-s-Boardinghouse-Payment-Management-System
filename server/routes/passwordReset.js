@@ -32,28 +32,22 @@ const resetEmailTemplate = (firstName, code) => `
 
 // ─────────────────────────────────────────────────────────────────────────────
 // T-005 | POST /api/tenant/auth/forgot-password
-// Tenant enters: email or phone
+// Tenant enters: email
 // ─────────────────────────────────────────────────────────────────────────────
 router.post("/forgot-password", async (req, res) => {
   try {
-    const { emailOrPhone } = req.body;
+    const { email, emailOrPhone } = req.body;
+    const input = (email || emailOrPhone || "").trim().toLowerCase();
 
-    if (!emailOrPhone) {
-      return res.status(400).json({ message: "Email or phone number is required." });
+    if (!input) {
+      return res.status(400).json({ message: "Email address is required." });
     }
 
-    const cleanedInput = emailOrPhone.trim().toLowerCase();
-
-    // Find the tenant by email or phone
-    const tenant = await Tenant.findOne({
-      $or: [
-        { email: cleanedInput },
-        { phone: emailOrPhone.trim() }
-      ]
-    });
+    // Find the tenant by email only
+    const tenant = await Tenant.findOne({ email: input });
 
     if (!tenant) {
-      return res.status(404).json({ message: "No registered account found with that email or phone number." });
+      return res.status(404).json({ message: "No registered account found with that email address." });
     }
 
     // Generate a secure 6-digit verification code

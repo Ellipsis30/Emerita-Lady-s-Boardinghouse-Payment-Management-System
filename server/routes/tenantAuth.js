@@ -42,11 +42,11 @@ const otpEmailTemplate = (firstName, otp) => `
 
 // ─────────────────────────────────────────────────────────────────────────────
 // T-001 | POST /api/tenant/auth/register
-// Tenant provides: firstName, lastName, email, password, phone (optional)
+// Tenant provides: firstName, lastName, email, password
 // ─────────────────────────────────────────────────────────────────────────────
 router.post("/register", async (req, res) => {
   try {
-    const { firstName, lastName, email, password, phone } = req.body;
+    const { firstName, lastName, email, password } = req.body;
 
     // --- Basic validation ---
     if (!firstName || !lastName || !email || !password) {
@@ -70,7 +70,6 @@ router.post("/register", async (req, res) => {
       lastName,
       email,
       password: hashedPassword,
-      phone: phone || null,
     });
 
     await tenant.save();
@@ -92,21 +91,19 @@ router.post("/login", verifyRecaptcha, async (req, res) => {
 
     // --- Basic validation ---
     if (!identifier || !password) {
-      return res.status(400).json({ message: "Email/phone and password are required." });
+      return res.status(400).json({ message: "Email and password are required." });
     }
 
-    // --- Find tenant by email or phone ---
-    const tenant = await Tenant.findOne({
-      $or: [{ email: identifier.toLowerCase() }, { phone: identifier }],
-    });
+    // --- Find tenant by email only ---
+    const tenant = await Tenant.findOne({ email: identifier.toLowerCase().trim() });
     if (!tenant) {
-      return res.status(401).json({ message: "Invalid email/phone or password." });
+      return res.status(401).json({ message: "Invalid email or password." });
     }
 
     // --- Verify password ---
     const isMatch = await bcrypt.compare(password, tenant.password);
     if (!isMatch) {
-      return res.status(401).json({ message: "Invalid email/phone or password." });
+      return res.status(401).json({ message: "Invalid email or password." });
     }
 
     // --- Generate a 6-digit OTP and set 10-minute expiry ---
@@ -140,17 +137,15 @@ router.post("/login", verifyRecaptcha, async (req, res) => {
 router.post("/verify-otp", async (req, res) => {
   try {
     const { email, identifier, otp } = req.body;
-    const accountIdentifier = identifier || email;
+    const accountIdentifier = (identifier || email || "").toLowerCase().trim();
 
     // --- Basic validation ---
     if (!accountIdentifier || !otp) {
-      return res.status(400).json({ message: "Email/phone and OTP code are required." });
+      return res.status(400).json({ message: "Email address and OTP code are required." });
     }
 
-    // --- Find tenant ---
-    const tenant = await Tenant.findOne({
-      $or: [{ email: accountIdentifier.toLowerCase() }, { phone: accountIdentifier }],
-    });
+    // --- Find tenant by email ---
+    const tenant = await Tenant.findOne({ email: accountIdentifier });
     if (!tenant || !tenant.otp) {
       return res.status(400).json({ message: "No pending verification found for this account." });
     }
