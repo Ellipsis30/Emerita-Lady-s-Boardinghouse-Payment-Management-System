@@ -19,11 +19,6 @@ const landladySchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
-    phoneNumber: {
-      type: String,
-      trim: true,
-      default: null,
-    },
     // NOTE: Always store hashed password — never plain text.
     passwordHash: {
       type: String,
@@ -44,4 +39,4 @@ const landladySchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("Landlady", landladySchema, "admin");
+module.exports = mongoose.model("Landlady", landladySchema, "landlady");

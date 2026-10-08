@@ -43,20 +43,17 @@ async function run() {
     firstName: "Alex",
     lastName: "Demo",
     email: "alex.demo@example.com",
-    phone: "09123456789",
     password: passwordHash,
   });
   await insertIfMissing(Tenant, ids.tenantTwo, {
     firstName: "Jamie",
     lastName: "Sample",
     email: "jamie.sample@example.com",
-    phone: "09987654321",
     password: passwordHash,
   });
   await insertIfMissing(Landlady, ids.landlady, {
     fullName: "Demo Landlady",
     email: "landlady.demo@example.com",
-    phoneNumber: "09111111111",
     passwordHash,
     accountStatus: "active",
   });
