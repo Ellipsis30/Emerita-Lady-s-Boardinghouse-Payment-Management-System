@@ -338,19 +338,7 @@
           </svg>
           <span id="password-error-text"></span>
         </div>
-        <!-- Strength bar -->
-        <div class="strength-bar-wrap" id="strength-bar-wrap">
-          <div class="strength-track">
-            <div class="strength-fill" id="strength-fill"></div>
-          </div>
-          <div class="strength-label" id="strength-label"></div>
-        </div>
-        <!-- Requirements list -->
-        <ul class="pw-reqs" id="pw-reqs">
-          <li id="req-length"><span class="req-icon">○</span> At least 6 characters</li>
-          <li id="req-letter"><span class="req-icon">○</span> Contains a letter (a–z, A–Z)</li>
-          <li id="req-number"><span class="req-icon">○</span> Contains a number (0–9) or special character (!@#...)</li>
-        </ul>
+        <!-- Strength bar and requirements removed from login — register only -->
       </div>
 
       <!-- reCAPTCHA (hidden on localhost — auto-bypassed for local dev) -->
@@ -489,19 +477,9 @@
       }
     });
 
-    // Password — show reqs on focus, validate on blur
+    // Password — clear error on focus, validate on blur (no strength bar on login)
     passwordInput.addEventListener('focus', () => {
-      $('pw-reqs').classList.add('visible');
-      $('strength-bar-wrap').classList.add('visible');
       clearFieldError('password');
-    });
-    passwordInput.addEventListener('input', () => {
-      const v = passwordInput.value;
-      updateReqs(v);
-      updateStrengthBar(v);
-      // Live clear error once valid
-      if (!validatePassword(v)) markFieldValid('password');
-      else { passwordInput.classList.remove('is-valid'); }
     });
     passwordInput.addEventListener('blur', () => {
       const err = validatePassword(passwordInput.value);
@@ -543,12 +521,10 @@
       if (pwErr) { showFieldError('password', 'password-error-text', pwErr); hasError = true; }
       else markFieldValid('password');
 
-      const isLocalDev = ['localhost', '127.0.0.1'].includes(location.hostname);
-      const recaptchaToken = isLocalDev
-        ? 'bypass'  // backend auto-bypasses when RECAPTCHA_SECRET is not set
-        : (typeof grecaptcha !== 'undefined' ? grecaptcha.getResponse() : '');
+      // Always enforce reCAPTCHA — the test site key works on localhost too
+      const recaptchaToken = typeof grecaptcha !== 'undefined' ? grecaptcha.getResponse() : '';
 
-      if (!isLocalDev && !recaptchaToken) {
+      if (!recaptchaToken) {
         $('captcha-error').classList.add('visible');
         hasError = true;
       } else {

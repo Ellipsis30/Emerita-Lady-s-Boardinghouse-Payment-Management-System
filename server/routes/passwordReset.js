@@ -31,9 +31,45 @@ const resetEmailTemplate = (firstName, code) => `
 `;
 
 // ─────────────────────────────────────────────────────────────────────────────
+// T-006a | POST /api/tenant/auth/verify-reset-code
+// Validates a reset code without consuming it.
+// Frontend calls this first; only on 200 does it proceed to reset-password page.
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/verify-reset-code", async (req, res) => {
+  try {
+    const { token } = req.body;
+
+    if (!token) {
+      return res.status(400).json({ message: "Verification code is required." });
+    }
+
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(token)
+      .digest("hex");
+
+    const tenant = await Tenant.findOne({
+      resetTokenHash,
+      resetTokenExpires: { $gt: new Date() },
+    });
+
+    if (!tenant) {
+      return res.status(400).json({ message: "Invalid or expired code. Please request a new one." });
+    }
+
+    // Valid — do NOT clear it yet; reset-password will consume it
+    return res.status(200).json({ message: "Code verified. You may now set a new password." });
+  } catch (err) {
+    console.error("[VERIFY RESET CODE ERROR]", err);
+    return res.status(500).json({ message: "Server error. Please try again later." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // T-005 | POST /api/tenant/auth/forgot-password
 // Tenant enters: email
 // ─────────────────────────────────────────────────────────────────────────────
+
 router.post("/forgot-password", async (req, res) => {
   try {
     const { email, emailOrPhone } = req.body;

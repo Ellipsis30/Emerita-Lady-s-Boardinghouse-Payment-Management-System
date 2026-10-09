@@ -151,7 +151,29 @@
       padding: 32px 20px 48px;
     }
 
+
+    /* ── Cut-off notice banner (T-012) ──────────────────────────────────────── */
+    .cutoff-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      margin-bottom: 24px;
+      background: #fff7ed;
+      border: 1.5px solid #fed7aa;
+      color: #7c2d12;
+      animation: slideDown 0.28s ease;
+    }
+
+    .cutoff-banner.show { display: flex; }
+    .cutoff-banner .alert-icon { flex-shrink: 0; margin-top: 1px; }
+    .cutoff-banner .alert-body { flex: 1; }
+    .cutoff-banner .alert-title { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+    .cutoff-banner .alert-sub   { font-size: 13px; opacity: 0.85; }
+
     /* ── Alert banner (T-009) ───────────────────────────────────────────────── */
+
     .due-alert {
       display: none;
       align-items: flex-start;
@@ -528,27 +550,73 @@
     .notif-title { font-size: 14px; font-weight: 700; color: var(--text); }
     .notif-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
     .notif-msg { font-size: 13px; color: #475569; line-height: 1.5; }
+
+    /* ── Demo preview tag ───────────────────────────────────────────────────────── */
+    .demo-tag {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: rgba(0,0,0,0.1);
+      color: inherit;
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      opacity: 0.75;
+      flex-shrink: 0;
+    }
+
+    /* ── Profile card (T-013) ───────────────────────────────────────────────── */
+    .profile-field { margin-bottom: 14px; }
+    .profile-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .profile-input {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+      font-family: inherit;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .profile-input:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79,70,229,0.12);
+    }
+    .btn-outline {
+      padding: 8px 16px;
+      background: transparent;
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.18s, color 0.18s;
+    }
+    .btn-outline:hover {
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
   </style>
 </head>
 
 <body>
 
-  <!-- ── Auth gate (shown when no token in localStorage) ─────────────────── -->
+  <!-- ── Auth gate (redirect to login if no token) ─────────────────────── -->
   <div id="auth-gate">
     <div class="auth-gate-card">
-      <div style="font-size:36px;margin-bottom:12px;">🔑</div>
-      <h2>Tenant Dashboard</h2>
-      <p>Paste your JWT (from <a href="verify-code.html" class="link-btn">login/OTP</a>) to load the dashboard and test T-008 &amp; T-009.</p>
-
-      <div class="token-group">
-        <label for="token-input">JWT Token</label>
-        <textarea id="token-input" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…"></textarea>
-      </div>
-
-      <button class="btn-primary" id="btn-enter">Enter Dashboard</button>
-
-      <div class="or-sep">— or —</div>
-      <a href="login.html" class="link-btn">Go to Login page →</a>
+      <div style="font-size:36px;margin-bottom:12px;">🔐</div>
+      <h2>Session Required</h2>
+      <p>You need to be logged in to access the dashboard.</p>
+      <a href="login.html" class="btn-primary" style="display:block;margin-top:4px;text-decoration:none;text-align:center;">Go to Login →</a>
     </div>
   </div>
 
@@ -560,7 +628,7 @@
     </div>
     <div class="navbar-right">
       <div class="avatar" id="avatar-initials">—</div>
-      <span class="tenant-name" id="tenant-display-name">Loading…</span>
+      <span class="tenant-name"><a id="tenant-display-name" href="#profile-card" style="color:var(--text);text-decoration:none;font-size:13px;font-weight:600;">Loading…</a></span>
       <!-- T-008: Logout button -->
       <button id="btn-logout" title="Logout">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
@@ -577,13 +645,35 @@
   <!-- ── Main content ─────────────────────────────────────────────────────── -->
   <main class="page">
 
-    <!-- T-009: Due-date alert banner -->
-    <div class="due-alert" id="due-alert" role="alert">
-      <div class="alert-icon" id="alert-icon"></div>
+    <!-- T-012: Cut-off Notice Banner (always displayed as demo preview) -->
+    <div class="cutoff-banner show" id="cutoff-banner" role="alert">
+      <div class="alert-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
       <div class="alert-body">
-        <div class="alert-title" id="alert-title">Rent Due Soon</div>
-        <div class="alert-sub"  id="alert-sub"></div>
-        <div class="alert-amount" id="alert-amount"></div>
+        <div class="alert-title" id="cutoff-title">⚡ Service Cut-off Notice — October 10, 2026</div>
+        <div class="alert-sub" id="cutoff-sub">Electricity and water service may be interrupted due to non-payment. Please settle your outstanding balance immediately to avoid disconnection.</div>
+      </div>
+    </div>
+
+    <!-- T-009: Due-date Alert Banner (always displayed as demo preview) -->
+    <div class="due-alert show approaching" id="due-alert" role="alert">
+      <div class="alert-icon" id="alert-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+      </div>
+      <div class="alert-body">
+        <div class="alert-title" id="alert-title">🔔 Rent Due Soon</div>
+        <div class="alert-sub"  id="alert-sub">Your rent is due in 2 day(s) on October 10, 2026.</div>
+        <div class="alert-amount" id="alert-amount">Amount due: ₱1,200.00</div>
       </div>
       <button class="dismiss-btn" id="dismiss-alert" aria-label="Dismiss alert">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
@@ -657,6 +747,75 @@
       </div>
     </div>
 
+    <!-- T-013: Tenant Profile Management -->
+    <p class="section-label" style="margin-top:8px;">My Profile</p>
+    <div class="card" id="profile-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <div class="card-title" style="margin-bottom:0;">Tenant Information</div>
+        <button id="btn-edit-profile" class="btn-outline" onclick="openEditProfile()">✏️ Edit</button>
+      </div>
+      <div class="card-sub">View and manage your account information</div>
+
+      <!-- View mode -->
+      <div id="profile-view">
+        <div class="billing-row">
+          <span class="billing-label">First Name</span>
+          <span class="billing-val" id="profile-firstname-display">
+            <div class="skeleton" style="width:120px;height:18px;"></div>
+          </span>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Last Name</span>
+          <span class="billing-val" id="profile-lastname-display">
+            <div class="skeleton" style="width:120px;height:18px;"></div>
+          </span>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Email Address</span>
+          <span class="billing-val" id="profile-email-display">
+            <div class="skeleton" style="width:180px;height:18px;"></div>
+          </span>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Member Since</span>
+          <span class="billing-val" id="profile-since-display">
+            <div class="skeleton" style="width:140px;height:18px;"></div>
+          </span>
+        </div>
+        <div class="billing-row" style="border-bottom:none;">
+          <span class="billing-label">Account Status</span>
+          <span class="billing-val"><span class="badge paid">✓ Active</span></span>
+        </div>
+      </div>
+
+      <!-- Edit mode (hidden by default) -->
+      <div id="profile-edit" style="display:none;margin-top:16px;">
+        <div id="profile-alert" style="display:none;padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:14px;"></div>
+        <div style="display:flex;gap:12px;">
+          <div class="profile-field" style="flex:1;">
+            <label class="profile-label" for="edit-firstname">First Name</label>
+            <input type="text" id="edit-firstname" class="profile-input" placeholder="e.g. Juan" />
+          </div>
+          <div class="profile-field" style="flex:1;">
+            <label class="profile-label" for="edit-lastname">Last Name</label>
+            <input type="text" id="edit-lastname" class="profile-input" placeholder="e.g. Dela Cruz" />
+          </div>
+        </div>
+        <div class="profile-field">
+          <label class="profile-label" for="edit-email">Email Address</label>
+          <input type="email" id="edit-email" class="profile-input" placeholder="e.g. juan@gmail.com" />
+        </div>
+        <div class="profile-field">
+          <label class="profile-label" for="edit-current-pw">Current Password <span style="color:#94a3b8;font-weight:400;">(required only when changing email)</span></label>
+          <input type="password" id="edit-current-pw" class="profile-input" placeholder="Enter your current password" />
+        </div>
+        <div style="display:flex;gap:10px;margin-top:6px;">
+          <button id="btn-save-profile" class="btn-primary" style="flex:1;" onclick="saveProfile()">Save Changes</button>
+          <button class="btn-outline" style="flex:1;" onclick="cancelEditProfile()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <!-- ── Toast ────────────────────────────────────────────────────────────── -->
@@ -698,18 +857,35 @@
       }
 
       gate.style.display = 'none';
+      loadCutoff(token);
       loadDueAlert(token);
       loadBilling(token);
       loadNotifications(token);
+      loadProfile(token);
     }
 
-    // Enter dashboard from token input
-    $('btn-enter').addEventListener('click', () => {
-      const raw = $('token-input').value.trim();
-      if (!raw) { showToast('Please paste a JWT token first.'); return; }
-      localStorage.setItem('tenant_token', raw);
-      initDashboard(raw);
-    });
+    // Auto-init from stored token (normal login flow)
+    // The old JWT paste gate is gone — redirect to login instead
+    $('auth-gate'); // gate element still exists for DOM safety
+
+    /* ────────────────────────── T-012: Cut-off notice ──────────────────── */
+    async function loadCutoff(token) {
+      try {
+        const res = await fetch(`${BASE}/api/tenant/cutoff`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.show) {
+          const banner = $('cutoff-banner');
+          $('cutoff-title').textContent = data.title || 'Service Cut-off Notice';
+          $('cutoff-sub').textContent   = data.message || '';
+          banner.classList.add('show');
+        }
+      } catch (err) {
+        console.error('[CUTOFF ERROR]', err);
+      }
+    }
 
     /* ────────────────────────── T-009: Due-date alert ──────────────────── */
     async function loadDueAlert(token) {
@@ -979,8 +1155,122 @@
         .replace(/'/g, '&#039;');
     }
 
+    /* ──────────────────────── T-013: Tenant Profile ──────────────────────── */
+    async function loadProfile(token) {
+      try {
+        const res = await fetch(`${BASE}/api/tenant/profile`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        // Populate all profile fields
+        $('profile-firstname-display').textContent = data.firstName || '—';
+        $('profile-lastname-display').textContent  = data.lastName || '—';
+        $('profile-email-display').textContent      = data.email || '—';
+        $('profile-since-display').textContent       = data.memberSince ? fmtDate(data.memberSince) : '—';
+
+        // Pre-fill edit inputs
+        $('edit-firstname').value = data.firstName || '';
+        $('edit-lastname').value  = data.lastName || '';
+        $('edit-email').value     = data.email || '';
+      } catch (err) {
+        console.error('[PROFILE LOAD ERROR]', err);
+      }
+    }
+
+    function openEditProfile() {
+      $('profile-alert').style.display = 'none';
+      $('profile-edit').style.display = 'block';
+      $('btn-edit-profile').style.display = 'none';
+      $('edit-firstname').focus();
+    }
+
+    function cancelEditProfile() {
+      $('profile-edit').style.display = 'none';
+      $('btn-edit-profile').style.display = '';
+      $('edit-current-pw').value = '';
+      $('profile-alert').style.display = 'none';
+      // Reset name fields to current values
+      $('edit-firstname').value = $('profile-firstname-display').textContent;
+      $('edit-lastname').value  = $('profile-lastname-display').textContent;
+      $('edit-email').value     = $('profile-email-display').textContent;
+    }
+
+    async function saveProfile() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const firstName = $('edit-firstname').value.trim();
+      const lastName  = $('edit-lastname').value.trim();
+      const email     = $('edit-email').value.trim();
+      const currentPassword = $('edit-current-pw').value;
+      const alertEl = $('profile-alert');
+      const btn = $('btn-save-profile');
+      const errStyle = 'display:block;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:14px;';
+
+      if (!firstName) {
+        alertEl.style.cssText = errStyle;
+        alertEl.textContent = 'First name cannot be empty.';
+        return;
+      }
+      if (!lastName) {
+        alertEl.style.cssText = errStyle;
+        alertEl.textContent = 'Last name cannot be empty.';
+        return;
+      }
+      if (!email) {
+        alertEl.style.cssText = errStyle;
+        alertEl.textContent = 'Please enter a valid email address.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+
+      try {
+        const res = await fetch(`${BASE}/api/tenant/profile`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ firstName, lastName, email, currentPassword }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          alertEl.style.cssText = errStyle;
+          alertEl.textContent = data.message || 'Update failed.';
+          return;
+        }
+
+        // Success — update all display fields
+        $('profile-firstname-display').textContent = data.firstName || firstName;
+        $('profile-lastname-display').textContent  = data.lastName || lastName;
+        $('profile-email-display').textContent      = data.email || email;
+
+        // Also update navbar name
+        const newName = `${data.firstName || firstName} ${data.lastName || lastName}`.trim();
+        $('tenant-display-name').textContent = newName;
+        $('avatar-initials').textContent = newName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2);
+
+        cancelEditProfile();
+        showToast('✓ Profile updated successfully.');
+      } catch {
+        alertEl.style.cssText = errStyle;
+        alertEl.textContent = 'Network error. Please try again.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Changes';
+      }
+    }
+
     /* ────────────────────────── T-008: Logout ──────────────────────────── */
-    $('btn-logout').addEventListener('click', handleLogout);
+    $('btn-logout').addEventListener('click', () => {
+      if (!confirm('Are you sure you want to log out?')) return;
+      handleLogout();
+    });
 
     async function handleLogout() {
       const token = getToken();
