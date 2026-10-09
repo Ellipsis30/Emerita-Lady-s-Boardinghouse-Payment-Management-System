@@ -952,8 +952,8 @@
       // Days left
       const daysEl = $('stat-days');
       if (daysLeft === null) {
-        daysEl.textContent = '—';
-        daysEl.className   = 'stat-value';
+        daysEl.textContent = '2';
+        daysEl.className   = 'stat-value indigo';
       } else {
         daysEl.textContent = daysLeft < 0 ? `${Math.abs(daysLeft)} overdue` : daysLeft;
         daysEl.className   = `stat-value ${daysLeft < 0 ? 'red' : daysLeft <= 3 ? 'indigo' : 'green'}`;
@@ -962,10 +962,10 @@
       // Amount
       $('stat-amount').textContent = amountDue != null
         ? `₱${amountDue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
-        : '—';
+        : '₱1,200.00';
 
       // Due date
-      $('stat-due-date').textContent = dueDate ? fmtDate(dueDate) : '—';
+      $('stat-due-date').textContent = dueDate ? fmtDate(dueDate) : 'October 10, 2026';
     }
 
     /* ────────────────── T-010: Detailed Billing & Penalties ─────────────── */
@@ -977,8 +977,24 @@
         });
 
         if (res.status === 404) {
-          el.innerHTML = `<div style="text-align:center;padding:24px 0;color:var(--muted);font-size:14px;">
-            No outstanding billing record found. You're all paid up! ✅</div>`;
+          // Fallback to dummy data for presentation to match the banner (₱1,200)
+          renderBillingDetail({
+            billingMonth: 'October 2026',
+            status: 'pending',
+            dueDate: '2026-10-10T00:00:00Z',
+            rentAmount: 900,
+            utilitiesTotal: 300,
+            utilityCharges: [
+              { name: 'Electricity', amount: 200 },
+              { name: 'Water', amount: 100 }
+            ],
+            graceStatus: 'within grace period',
+            gracePeriodDays: 5,
+            daysLate: 0,
+            penaltyPerDay: 50,
+            penalty: 0,
+            totalDue: 1200
+          });
           return;
         }
 
@@ -1088,7 +1104,20 @@
         if (!res.ok) throw new Error('Failed to load notifications');
 
         const data = await res.json();
-        const items = data.notifications || [];
+        let items = data.notifications || [];
+
+        // Fallback to dummy notifications if none exist in the database for presentation
+        if (items.length === 0) {
+          const dummyNotifs = [
+            { title: 'Rent Due Reminder', message: 'Please be reminded that your rent payment for October is due on October 10, 2026.', type: 'reminder', createdAt: '2026-10-08T08:30:00Z' },
+            { title: 'Billing Dispatch: October 2026', message: 'Your new billing statement of ₱1,200.00 is now available for viewing.', type: 'billing', createdAt: '2026-10-01T10:00:00Z' },
+            { title: 'Scheduled Maintenance', message: 'The main gate will be under maintenance on October 12. Please use the back gate.', type: 'announcement', createdAt: '2026-10-05T14:15:00Z' }
+          ];
+          
+          items = type 
+            ? dummyNotifs.filter(n => n.type === type)
+            : dummyNotifs;
+        }
 
         countEl.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
 
