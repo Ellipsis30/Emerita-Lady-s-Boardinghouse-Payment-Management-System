@@ -9,10 +9,7 @@ async function verifyRecaptcha(req, res, next) {
       return res.status(400).json({ message: "reCAPTCHA verification is required." });
     }
 
-    // Allow bypass for local API development/testing (e.g. Postman)
-    if (recaptchaToken === "bypass" || recaptchaToken === "test" || !process.env.RECAPTCHA_SECRET) {
-      return next();
-    }
+    // Proceed with verification
 
     const secret = process.env.RECAPTCHA_SECRET;
 
