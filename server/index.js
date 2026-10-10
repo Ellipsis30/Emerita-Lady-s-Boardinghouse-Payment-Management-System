@@ -27,6 +27,7 @@ app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");
 });
 
+
 app.use("/api/tenant/auth", tenantAuthRouter);
 app.use("/api/tenant/auth", passwordResetRouter);
 app.use("/api/tenant/alerts", require("./routes/tenantAlerts"));
