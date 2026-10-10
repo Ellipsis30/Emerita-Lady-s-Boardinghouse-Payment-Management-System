@@ -24,6 +24,16 @@ const landladySchema = new mongoose.Schema(
       type: String,
       required: [true, "Password is required"],
     },
+
+     resetCodeHash: {
+      type: String,
+      default: null,
+    },
+    resetCodeExpires: {
+      type: Date,
+      default: null,
+    },
+
     accountStatus: {
       type: String,
       enum: ["active", "inactive", "locked"],
