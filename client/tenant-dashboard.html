@@ -206,6 +206,13 @@
       color: var(--red-txt);
     }
 
+    /* critical = due today (vibrant coral/red) */
+    .due-alert.critical {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #9f1239;
+    }
+
     .due-alert .alert-icon {
       flex-shrink: 0;
       margin-top: 1px;
@@ -816,6 +823,111 @@
       </div>
     </div>
 
+    <!-- T-014: Assigned Unit & Active Lease Information -->
+    <p class="section-label" style="margin-top:20px;">Unit &amp; Lease (T-014)</p>
+    <div class="card" id="lease-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div class="card-title" style="margin-bottom:0;">Assigned Unit &amp; Contract Stay</div>
+        <span id="lease-status-badge" class="badge paid">Active Lease</span>
+      </div>
+      <div class="card-sub">Assigned room specifications, stay dates, and active contract parameters</div>
+
+      <div id="lease-content">
+        <div class="billing-row">
+          <span class="billing-label">Assigned Room / Unit</span>
+          <span class="billing-val" id="lease-unit-name" style="font-weight:700;">Room 101 (Single)</span>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Floor &amp; Capacity</span>
+          <span class="billing-val" id="lease-floor-cap">Floor 1 • 1 Occupant</span>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Contract Period</span>
+          <span class="billing-val" id="lease-dates">June 1, 2026 – December 1, 2026</span>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Days Remaining</span>
+          <span class="billing-val" id="lease-days-left" style="color:var(--indigo);font-weight:700;">51 days</span>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Monthly Rate / Deposit</span>
+          <span class="billing-val" id="lease-rate-deposit">₱1,200.00 / mo • Deposit: ₱1,200.00</span>
+        </div>
+        <div class="billing-row" style="border-bottom:none;">
+          <span class="billing-label">Terms &amp; Rules</span>
+          <span class="billing-val" id="lease-terms" style="font-size:12px;color:var(--muted);max-width:320px;text-align:right;">Rent payable on or before the 10th of each month. Standard boarding house guidelines.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- T-015: Room Reservation -->
+    <p class="section-label" style="margin-top:20px;">Room Reservation (T-015)</p>
+    <div class="card" id="reservation-card">
+      <div class="card-title">Reserve &amp; Lock a Room</div>
+      <div class="card-sub">Submit a reservation fee to securely lock a boarding room prior to tenancy</div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:200px;">
+            <label class="profile-label" for="reserve-room-select">Select Available Unit</label>
+            <select id="reserve-room-select" class="profile-input" style="background:#fff;">
+              <option value="66f000000000000000000099">Room 102 - Deluxe (₱1,500/mo)</option>
+              <option value="66f000000000000000000098">Room 201 - Bedspace (₱800/mo)</option>
+              <option value="66f000000000000000000097">Room 203 - Single (₱1,200/mo)</option>
+            </select>
+          </div>
+          <div style="flex:1;min-width:160px;">
+            <label class="profile-label" for="reserve-amount-input">Reservation Fee (₱)</label>
+            <input type="number" id="reserve-amount-input" class="profile-input" value="500" min="100" step="50" />
+          </div>
+        </div>
+
+        <button id="btn-submit-reservation" class="btn-primary" style="margin-top:4px;" onclick="submitReservation()">
+          🔒 Lock Unit &amp; Submit Reservation Fee
+        </button>
+        <div id="reservation-status-msg" style="display:none;padding:10px 14px;border-radius:6px;font-size:13px;"></div>
+      </div>
+    </div>
+
+    <!-- T-016: QR Code Payment -->
+    <p class="section-label" style="margin-top:20px;">QR Code Payment (T-016)</p>
+    <div class="card" id="qr-payment-card">
+      <div class="card-title">Pay via Scan QR Code</div>
+      <div class="card-sub">Instantly generate an auto-generated QR code for secure digital payments</div>
+
+      <div style="display:flex;gap:18px;margin-top:14px;align-items:flex-start;flex-wrap:wrap;">
+        <div style="flex:1;min-width:240px;">
+          <div class="profile-field">
+            <label class="profile-label" for="qr-payment-type">Payment Type</label>
+            <select id="qr-payment-type" class="profile-input" style="background:#fff;">
+              <option value="rent">Monthly Rent &amp; Utilities</option>
+              <option value="reservation">Room Reservation Fee</option>
+              <option value="other">Other Incidentals</option>
+            </select>
+          </div>
+          <div class="profile-field">
+            <label class="profile-label" for="qr-payment-amount">Amount to Pay (₱)</label>
+            <input type="number" id="qr-payment-amount" class="profile-input" value="1200" min="1" step="10" />
+          </div>
+          <button id="btn-generate-qr" class="btn-primary" style="width:100%;margin-top:4px;" onclick="generateQrCode()">
+            📲 Generate Payment QR Code
+          </button>
+        </div>
+
+        <div id="qr-result-box" style="flex:1;min-width:220px;text-align:center;padding:16px;border:1.5px dashed var(--border);border-radius:10px;background:#fafafc;">
+          <div id="qr-placeholder" style="color:var(--muted);font-size:13px;padding:30px 10px;">
+            Click <strong>"Generate Payment QR Code"</strong> to display your auto-generated QR code.
+          </div>
+          <div id="qr-display" style="display:none;">
+            <img id="qr-image" src="" alt="Payment QR Code" style="width:180px;height:180px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:10px;" />
+            <div style="font-size:14px;font-weight:700;color:var(--text);" id="qr-ref-display">REF: —</div>
+            <div style="font-size:13px;font-weight:600;color:var(--indigo);" id="qr-amount-display">₱1,200.00</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:4px;">Scan with your GCash / Maya banking app to complete payment</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <!-- ── Toast ────────────────────────────────────────────────────────────── -->
@@ -862,6 +974,8 @@
       loadBilling(token);
       loadNotifications(token);
       loadProfile(token);
+      loadLease(token);
+      loadAvailableUnits(token);
     }
 
     // Auto-init from stored token (normal login flow)
@@ -908,21 +1022,34 @@
       }
     }
 
-    function renderAlert({ show, daysLeft, dueDate, amountDue }) {
+    function renderAlert({ show, isPaid, urgency, daysLeft, dueDate, amountDue }) {
       const banner = $('due-alert');
-      if (!show) {
-        // No upcoming due — show a subtle green notice in stats
-        $('stat-days').textContent = daysLeft !== null ? daysLeft : '—';
-        $('stat-days').className   = 'stat-value green';
+
+      // T-009 requirement: banner disappears once the bill is paid, or can be closed for the session
+      const isDismissedForSession = sessionStorage.getItem('dismissed_due_alert') === 'true';
+
+      if (!show || isPaid || isDismissedForSession) {
+        banner.style.display = 'none';
+        banner.classList.remove('show');
+        if (isPaid) {
+          $('stat-days').textContent = '✓ Paid';
+          $('stat-days').className   = 'stat-value green';
+        }
         return;
       }
 
-      const isOverdue = daysLeft < 0;
+      banner.style.display = 'flex';
+      const isOverdue = urgency === 'overdue' || (daysLeft !== null && daysLeft < 0);
+      const isCritical = urgency === 'critical' || daysLeft === 0;
 
-      banner.className = `due-alert show ${isOverdue ? 'overdue' : 'approaching'}`;
+      let urgencyClass = 'approaching';
+      if (isOverdue) urgencyClass = 'overdue';
+      else if (isCritical) urgencyClass = 'critical';
+
+      banner.className = `due-alert show ${urgencyClass}`;
 
       // Icon
-      $('alert-icon').innerHTML = isOverdue
+      $('alert-icon').innerHTML = (isOverdue || isCritical)
         ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
             stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/>
@@ -936,27 +1063,34 @@
            </svg>`;
 
       // Text
-      $('alert-title').textContent = isOverdue ? '⚠ Rent Overdue!' : '🔔 Rent Due Soon';
-      $('alert-sub').textContent   = isOverdue
+      $('alert-title').textContent = isOverdue
+        ? '⚠ Rent Overdue!'
+        : isCritical
+          ? '🚨 Rent Due Today!'
+          : '🔔 Rent Due Soon';
+
+      $('alert-sub').textContent = isOverdue
         ? `Your rent was due on ${fmtDate(dueDate)} — ${Math.abs(daysLeft)} day(s) overdue.`
-        : daysLeft === 0
+        : isCritical
           ? `Your rent is due TODAY (${fmtDate(dueDate)}).`
           : `Your rent is due in ${daysLeft} day(s) on ${fmtDate(dueDate)}.`;
 
       $('alert-amount').textContent = amountDue != null
         ? `Amount due: ₱${amountDue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
-        : '';
+        : 'Amount due: ₱1,200.00';
     }
 
-    function renderStats({ show, daysLeft, dueDate, amountDue }) {
-      // Days left
+    function renderStats({ show, isPaid, daysLeft, dueDate, amountDue }) {
       const daysEl = $('stat-days');
-      if (daysLeft === null) {
+      if (isPaid) {
+        daysEl.textContent = '✓ Paid';
+        daysEl.className   = 'stat-value green';
+      } else if (daysLeft === null) {
         daysEl.textContent = '2';
         daysEl.className   = 'stat-value indigo';
       } else {
         daysEl.textContent = daysLeft < 0 ? `${Math.abs(daysLeft)} overdue` : daysLeft;
-        daysEl.className   = `stat-value ${daysLeft < 0 ? 'red' : daysLeft <= 3 ? 'indigo' : 'green'}`;
+        daysEl.className   = `stat-value ${daysLeft < 0 ? 'red' : daysLeft <= 1 ? 'red' : daysLeft <= 3 ? 'indigo' : 'green'}`;
       }
 
       // Amount
@@ -1295,6 +1429,155 @@
       }
     }
 
+    /* ────────────────── T-014: Lease & Assigned Unit ───────────────────── */
+    async function loadLease(token) {
+      try {
+        const res = await fetch(`${BASE}/api/tenant/lease`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.unit) {
+          $('lease-unit-name').textContent = `${data.unit.unitNumber} (${data.unit.roomType || 'Standard'})`;
+          $('lease-floor-cap').textContent = `Floor ${data.unit.floor || 1} • ${data.unit.capacity || 1} Occupant(s)`;
+        }
+        if (data.stayDates) {
+          $('lease-dates').textContent = `${fmtDate(data.stayDates.startDate)} – ${fmtDate(data.stayDates.endDate)}`;
+          $('lease-days-left').textContent = `${data.stayDates.daysRemaining} days remaining`;
+        }
+        if (data.parameters) {
+          $('lease-rate-deposit').textContent = `₱${Number(data.parameters.monthlyRent).toLocaleString('en-PH', { minimumFractionDigits: 2 })} / mo • Deposit: ₱${Number(data.parameters.deposit || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+          if (data.parameters.terms) $('lease-terms').textContent = data.parameters.terms;
+        }
+      } catch (err) {
+        console.error('[LEASE ERROR]', err);
+      }
+    }
+
+    /* ─────────────── T-015: Available Units & Reservation ─────────────── */
+    async function loadAvailableUnits(token) {
+      try {
+        const res = await fetch(`${BASE}/api/tenant/reservation/units`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const units = await res.json();
+        if (Array.isArray(units) && units.length > 0) {
+          const select = $('reserve-room-select');
+          select.innerHTML = '';
+          units.forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = u._id;
+            opt.textContent = `${u.unitNumber} - ${u.roomType} (₱${Number(u.monthlyRent).toLocaleString()}/mo)`;
+            select.appendChild(opt);
+          });
+        }
+      } catch (err) {
+        console.error('[LOAD UNITS ERROR]', err);
+      }
+    }
+
+    async function submitReservation() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const unitId = $('reserve-room-select').value;
+      const amount = Number($('reserve-amount-input').value);
+      const msgBox = $('reservation-status-msg');
+      const btn = $('btn-submit-reservation');
+
+      if (!unitId) {
+        showToast('Please select a unit to reserve.');
+        return;
+      }
+      if (!amount || amount <= 0) {
+        showToast('Please specify a positive reservation fee.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Locking Unit…';
+
+      try {
+        const res = await fetch(`${BASE}/api/tenant/reservation`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ unitId, amount, method: 'qr' }),
+        });
+        const data = await res.json();
+
+        msgBox.style.display = 'block';
+        if (res.ok) {
+          msgBox.style.background = '#ecfdf5';
+          msgBox.style.color = '#065f46';
+          msgBox.style.border = '1px solid #a7f3d0';
+          msgBox.innerHTML = `<strong>✓ Reservation Submitted!</strong> ${data.message}<br><small>Reference No: <strong>${data.payment.referenceNumber}</strong></small>`;
+          showToast('✓ Unit locked successfully!');
+          // Refresh available units
+          loadAvailableUnits(token);
+        } else {
+          msgBox.style.background = '#fef2f2';
+          msgBox.style.color = '#991b1b';
+          msgBox.style.border = '1px solid #fecaca';
+          msgBox.textContent = data.message || 'Reservation failed.';
+        }
+      } catch (err) {
+        showToast('Network error during reservation.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔒 Lock Unit & Submit Reservation Fee';
+      }
+    }
+
+    /* ────────────────────── T-016: QR Code Payment ─────────────────────── */
+    async function generateQrCode() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const type = $('qr-payment-type').value;
+      const amount = Number($('qr-payment-amount').value);
+      const btn = $('btn-generate-qr');
+
+      if (!amount || amount <= 0) {
+        showToast('Please enter a valid payment amount.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Generating QR…';
+
+      try {
+        const res = await fetch(`${BASE}/api/tenant/payment/qr`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ amount, type }),
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          $('qr-placeholder').style.display = 'none';
+          $('qr-display').style.display = 'block';
+          $('qr-image').src = data.qrCode;
+          $('qr-ref-display').textContent = `REF: ${data.referenceNumber}`;
+          $('qr-amount-display').textContent = `₱${Number(data.amount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+          showToast('✓ Payment QR Code generated!');
+        } else {
+          showToast(data.message || 'Failed to generate QR code.');
+        }
+      } catch (err) {
+        showToast('Network error generating QR code.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📲 Generate Payment QR Code';
+      }
+    }
+
     /* ────────────────────────── T-008: Logout ──────────────────────────── */
     $('btn-logout').addEventListener('click', () => {
       if (!confirm('Are you sure you want to log out?')) return;
@@ -1350,8 +1633,10 @@
       window.location.href = 'login.html';
     }
 
-    /* ────────────────────────── Dismiss alert ──────────────────────────── */
+    /* ────────────────────────── Dismiss alert (T-009) ─────────────────── */
     $('dismiss-alert').addEventListener('click', () => {
+      // Store dismissal for current session so it doesn't reappear on reload during this session
+      sessionStorage.setItem('dismissed_due_alert', 'true');
       const banner = $('due-alert');
       banner.style.transition = 'opacity 0.22s, transform 0.22s';
       banner.style.opacity    = '0';
