@@ -14,7 +14,7 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:        #f1f5f9;
+      --bg:        #f8fafc;
       --surface:   #ffffff;
       --border:    #e2e8f0;
       --text:      #1e293b;
@@ -33,30 +33,32 @@
       --green-bg:  #ecfdf5;
       --green-bd:  #a7f3d0;
       --green-txt: #065f46;
-      --radius:    12px;
-      --shadow:    0 4px 6px -1px rgba(0,0,0,.06), 0 2px 4px -2px rgba(0,0,0,.04);
+      --radius:    10px;
+      --shadow:    0 2px 4px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+      --shadow-lg: 0 18px 40px rgba(15,23,42,0.18);
     }
 
-    body {
+    html, body {
+      height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
 
-    /* ── Top navbar ─────────────────────────────────────────────────────────── */
-    .navbar {
+    /* ── 1. Top Bar Nav ──────────────────────────────────────────────────────── */
+    .top-navbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 0 24px;
-      height: 60px;
+      padding: 0 20px;
+      height: 56px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      position: sticky;
-      top: 0;
+      flex-shrink: 0;
       z-index: 50;
     }
 
@@ -64,27 +66,23 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
     }
 
     .navbar-brand .logo-dot {
-      width: 32px;
-      height: 32px;
+      width: 30px;
+      height: 30px;
       background: var(--indigo);
-      border-radius: 8px;
+      border-radius: 7px;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #fff;
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: -0.5px;
+      font-weight: 800;
+      font-size: 14px;
       flex-shrink: 0;
-    }
-
-    .navbar-brand span {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text);
     }
 
     .navbar-right {
@@ -93,39 +91,182 @@
       gap: 12px;
     }
 
-    .avatar {
+    /* Bell icon */
+    .btn-bell {
+      position: relative;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
       width: 34px;
       height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-bell:hover {
+      border-color: var(--indigo);
+      color: var(--indigo);
+      background: #e0e7ff26;
+    }
+
+    .bell-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background: var(--red);
+      color: #fff;
+      border-radius: 99px;
+      font-size: 9px;
+      font-weight: 800;
+      min-width: 16px;
+      height: 16px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 3px;
+      border: 2px solid var(--surface);
+    }
+
+    /* User Profile Chip */
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 4px 8px 4px 4px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.15s;
+    }
+
+    .user-chip:hover {
+      border-color: var(--indigo);
+      background: #f8faff;
+    }
+
+    .avatar {
+      width: 28px;
+      height: 28px;
       background: #e0e7ff;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--indigo);
+      flex-shrink: 0;
     }
 
-    .tenant-name {
+    #tenant-display-name {
       font-size: 13px;
       font-weight: 600;
       color: var(--text);
+      text-decoration: none;
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
-    /* ── Logout button (T-008) ──────────────────────────────────────────────── */
+    /* ── App Shell (Sidebar + Main + Footer) ─────────────────────────────────── */
+    .app-shell {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 56px);
+      overflow: hidden;
+    }
+
+    /* ── 2. Side Nav Bar ─────────────────────────────────────────────────────── */
+    .side-nav {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 10px;
+      flex-shrink: 0;
+    }
+
+    .side-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .side-menu-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 6px 10px 4px;
+      margin-bottom: 2px;
+    }
+
+    .side-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      width: 100%;
+      text-align: left;
+    }
+
+    .side-item:hover {
+      background: var(--bg);
+      color: var(--indigo);
+    }
+
+    .side-item.active {
+      background: #e0e7ff;
+      color: var(--indigo);
+      font-weight: 700;
+    }
+
+    .side-icon {
+      font-size: 16px;
+      width: 20px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* Logout Button at bottom of sidebar (T-008) */
+    .side-footer {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
     #btn-logout {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 14px;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 9px 12px;
       background: transparent;
-      border: 1.5px solid var(--border);
-      border-radius: 7px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
       font-size: 13px;
       font-weight: 600;
       color: var(--muted);
       cursor: pointer;
-      transition: background 0.18s, color 0.18s, border-color 0.18s;
+      transition: all 0.15s;
       font-family: inherit;
     }
 
@@ -135,110 +276,85 @@
       color: var(--red-txt);
     }
 
-    #btn-logout svg { flex-shrink: 0; }
-
     #btn-logout.loading {
       opacity: 0.6;
       cursor: not-allowed;
     }
 
-    /* ── Page wrapper ───────────────────────────────────────────────────────── */
-    .page {
+    /* ── Main Area with Content + Footer ────────────────────────────────────── */
+    .main-wrap {
       flex: 1;
-      max-width: 840px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 32px 20px 48px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
     }
 
-
-    /* ── Cut-off notice banner (T-012) ──────────────────────────────────────── */
-    .cutoff-banner {
-      display: none;
-      align-items: flex-start;
+    .page-content {
+      flex: 1;
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
       gap: 12px;
-      padding: 14px 18px;
-      border-radius: 10px;
-      margin-bottom: 24px;
+    }
+
+    /* ── T-012 Cut-off banner ───────────────────────────────────────────────── */
+    .cutoff-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
       background: #991b1b;
       border: 1.5px solid #7f1d1d;
       color: #fff;
-      border-radius: 6px;
-      padding: 18px 20px;
-      box-shadow: 0 4px 12px rgba(127, 29, 29, .2);
-      animation: slideDown 0.28s ease;
+      box-shadow: 0 4px 10px rgba(127, 29, 29, .15);
+      flex-shrink: 0;
+      font-size: 13px;
     }
 
-    .cutoff-banner.show { display: flex; }
-    .cutoff-banner .alert-icon { flex-shrink: 0; margin-top: 1px; }
-    .cutoff-banner .alert-body { flex: 1; }
-    .cutoff-banner .alert-title { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
-    .cutoff-banner .alert-sub   { font-size: 13px; opacity: 0.85; }
+    .cutoff-banner .alert-icon { flex-shrink: 0; }
+    .cutoff-banner .alert-body { flex: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .cutoff-banner .alert-title { font-size: 13px; font-weight: 700; }
+    .cutoff-banner .alert-sub   { font-size: 12px; opacity: 0.9; }
+    .cutoff-banner .alert-amount{ font-size: 13px; font-weight: 700; margin-left: auto; }
 
-    /* ── Alert banner (T-009) ───────────────────────────────────────────────── */
-
+    /* ── T-009 Due-date alert banner ────────────────────────────────────────── */
     .due-alert {
-      display: none;
-      align-items: flex-start;
+      display: flex;
+      align-items: center;
       gap: 12px;
-      padding: 14px 18px;
-      border-radius: 10px;
-      margin-bottom: 24px;
+      padding: 10px 14px;
+      border-radius: 8px;
       border: 1.5px solid transparent;
-      animation: slideDown 0.28s ease;
+      flex-shrink: 0;
+      font-size: 13px;
     }
 
-    @keyframes slideDown {
-      from { opacity: 0; transform: translateY(-8px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-
-    .due-alert.show { display: flex; }
-
-    /* amber = approaching */
     .due-alert.approaching {
       background: var(--amber-bg);
       border-color: var(--amber-bd);
       color: var(--amber-txt);
     }
 
-    /* red = overdue */
     .due-alert.overdue {
       background: var(--red-bg);
       border-color: var(--red-bd);
       color: var(--red-txt);
     }
 
-    /* critical = due today (vibrant coral/red) */
     .due-alert.critical {
       background: #fff1f2;
       border-color: #fecdd3;
       color: #9f1239;
     }
 
-    .due-alert .alert-icon {
-      flex-shrink: 0;
-      margin-top: 1px;
-    }
-
-    .due-alert .alert-body { flex: 1; }
-
-    .due-alert .alert-title {
-      font-size: 14px;
-      font-weight: 700;
-      margin-bottom: 2px;
-    }
-
-    .due-alert .alert-sub {
-      font-size: 13px;
-      opacity: 0.85;
-    }
-
-    .due-alert .alert-amount {
-      font-size: 13px;
-      font-weight: 700;
-      margin-top: 4px;
-    }
+    .due-alert .alert-icon { flex-shrink: 0; }
+    .due-alert .alert-body { flex: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .due-alert .alert-title { font-size: 13px; font-weight: 700; }
+    .due-alert .alert-sub { font-size: 12px; opacity: 0.9; }
+    .due-alert .alert-amount { font-size: 13px; font-weight: 700; margin-left: auto; }
 
     .due-alert .dismiss-btn {
       background: none;
@@ -252,67 +368,40 @@
       transition: opacity 0.15s;
       font-family: inherit;
     }
-
     .due-alert .dismiss-btn:hover { opacity: 1; }
 
-    /* ── Section header ─────────────────────────────────────────────────────── */
-    .section-label {
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-
-    /* ── Card ───────────────────────────────────────────────────────────────── */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 24px;
-      margin-bottom: 20px;
-    }
-
-    .card-title {
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: 4px;
-    }
-
-    .card-sub {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 20px;
-    }
-
-    /* ── Stats row ──────────────────────────────────────────────────────────── */
-    .stats {
+    /* ── Overview Stats Strip ────────────────────────────────────────────────── */
+    .stats-strip {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 16px;
-      margin-bottom: 20px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      flex-shrink: 0;
     }
 
     .stat-box {
-      background: var(--bg);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 16px;
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
 
+    .stat-meta { display: flex; flex-direction: column; }
     .stat-label {
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
       color: var(--muted);
-      margin-bottom: 6px;
+      margin-bottom: 2px;
     }
 
     .stat-value {
-      font-size: 22px;
-      font-weight: 700;
+      font-size: 19px;
+      font-weight: 800;
       color: var(--text);
     }
 
@@ -320,174 +409,262 @@
     .stat-value.green  { color: var(--green);  }
     .stat-value.red    { color: var(--red);    }
 
-    /* ── Loading skeleton ───────────────────────────────────────────────────── */
-    .skeleton {
-      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.4s infinite;
-      border-radius: 6px;
-    }
-
-    @keyframes shimmer {
-      0%   { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    /* ── Status badge ───────────────────────────────────────────────────────── */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 9px;
-      border-radius: 99px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .badge.paid    { background: var(--green-bg); color: var(--green-txt); border: 1px solid var(--green-bd); }
-    .badge.unpaid  { background: #eff6ff;         color: #1e40af;          border: 1px solid #bfdbfe; }
-    .badge.overdue { background: var(--red-bg);   color: var(--red-txt);   border: 1px solid var(--red-bd); }
-
-    /* ── Toast ──────────────────────────────────────────────────────────────── */
-    #toast {
-      position: fixed;
-      bottom: 28px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: #1e293b;
-      color: #f8fafc;
-      padding: 11px 20px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 500;
-      opacity: 0;
-      transition: opacity 0.22s, transform 0.22s;
-      pointer-events: none;
-      white-space: nowrap;
-      z-index: 9999;
-    }
-
-    #toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    /* ── Auth gate overlay ──────────────────────────────────────────────────── */
-    #auth-gate {
-      position: fixed;
-      inset: 0;
-      background: var(--bg);
+    .stat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
       display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 100;
+      font-size: 16px;
+      background: var(--bg);
     }
 
-    .auth-gate-card {
+    /* ── Dashboard Summary Section ───────────────────────────────────────────── */
+    .summary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .summary-hint {
+      font-size: 12px;
+      color: var(--indigo);
+      font-weight: 600;
+    }
+
+    /* Dashboard Summary Grid of Clickable Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      flex: 1;
+      align-content: stretch;
+    }
+
+    @media (max-width: 1000px) {
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      .side-nav { width: 68px; }
+      .side-item span:last-child, .side-menu-label { display: none; }
+      .stats-strip { grid-template-columns: 1fr; }
+    }
+
+    .summary-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
+      padding: 14px 16px;
       box-shadow: var(--shadow);
-      padding: 32px;
-      max-width: 400px;
-      width: 90%;
-      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.18s ease;
+      user-select: none;
     }
 
-    .auth-gate-card h2 {
-      font-size: 18px;
-      font-weight: 700;
+    .summary-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--indigo);
+      box-shadow: 0 8px 16px rgba(79, 70, 229, 0.08);
+    }
+
+    .summary-card.featured {
+      background: linear-gradient(135deg, #ffffff 0%, #f5f7ff 100%);
+      border-color: #c7d2fe;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
       margin-bottom: 8px;
     }
 
-    .auth-gate-card p {
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 20px;
+    .card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
     }
 
-    /* ── Token input (dev helper) ───────────────────────────────────────────── */
-    .token-group {
-      text-align: left;
-      margin-bottom: 12px;
+    .card-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 20px;
+      background: #e0e7ff;
+      color: var(--indigo);
     }
 
-    .token-group label {
-      display: block;
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .card-desc {
       font-size: 12px;
-      font-weight: 600;
       color: var(--muted);
-      margin-bottom: 5px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
 
-    .token-group textarea {
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--indigo);
+      font-weight: 700;
+    }
+
+    /* ── 3. Footer ───────────────────────────────────────────────────────────── */
+    .app-footer {
+      height: 34px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* ── Pop-up Modal System ─────────────────────────────────────────────────── */
+    .section-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .section-modal-overlay.show { display: flex; }
+
+    .section-modal-dialog {
+      background: var(--surface);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
       width: 100%;
-      padding: 8px 10px;
-      font-size: 12px;
-      font-family: monospace;
-      border: 1.5px solid var(--border);
-      border-radius: 6px;
-      resize: vertical;
-      min-height: 72px;
-      outline: none;
-      transition: border-color 0.18s;
+      max-width: 680px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalZoom 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes modalZoom {
+      from { transform: scale(0.96); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    .section-modal-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fafafc;
+      flex-shrink: 0;
+    }
+
+    .section-modal-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-modal-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: #e0e7ff;
+      color: var(--indigo);
+    }
+
+    .section-modal-title {
+      font-size: 16px;
+      font-weight: 700;
       color: var(--text);
     }
 
-    .token-group textarea:focus { border-color: var(--indigo); }
-
-    .btn-primary {
-      width: 100%;
-      padding: 11px;
-      background: var(--indigo);
-      color: #fff;
-      border: none;
-      border-radius: 7px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background 0.18s;
-      font-family: inherit;
-    }
-
-    .btn-primary:hover { background: var(--indigo-dk); }
-
-    .or-sep {
-      font-size: 12px;
+    .section-modal-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       color: var(--muted);
-      margin: 14px 0;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 700;
+      transition: all 0.15s;
     }
 
-    .link-btn {
-      font-size: 13px;
-      color: var(--indigo);
-      font-weight: 600;
-      text-decoration: none;
+    .section-modal-close:hover {
+      background: var(--red-bg);
+      border-color: var(--red-bd);
+      color: var(--red-txt);
     }
 
-    .link-btn:hover { text-decoration: underline; }
-
-    /* ── Divider ────────────────────────────────────────────────────────────── */
-    hr {
-      border: none;
-      border-top: 1px solid var(--border);
-      margin: 20px 0;
+    .section-modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
     }
 
-    /* ── Billing row ────────────────────────────────────────────────────────── */
+    .modal-pane { display: none; }
+    .pane-card { background: transparent; }
+
+    /* ── Shared Pane Element Styles ─────────────────────────────────────────── */
     .billing-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 10px 0;
       border-bottom: 1px solid var(--border);
-      font-size: 14px;
+      font-size: 13px;
     }
 
     .billing-row:last-child { border-bottom: none; }
-
     .billing-label { color: var(--muted); }
-
     .billing-val { font-weight: 600; }
 
     .util-pill {
@@ -503,485 +680,735 @@
       margin: 2px 4px 2px 0;
     }
 
-    /* ── Notification Log Styles (T-011) ─────────────────────────────────────── */
-    .filter-tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-
-    .filter-tab {
-      padding: 6px 14px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
-      transition: all 0.18s;
-    }
-
-    .filter-tab:hover {
-      border-color: var(--indigo);
-      color: var(--indigo);
-    }
-
-    .filter-tab.active {
-      background: var(--indigo);
-      border-color: var(--indigo);
-      color: #fff;
-    }
-
-    .notif-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 14px 0;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .notif-item:last-child { border-bottom: none; }
-
-    .notif-icon-box {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      display: flex;
+    .badge {
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      font-size: 16px;
-    }
-
-    .notif-content { flex: 1; min-width: 0; }
-    .notif-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-    .notif-title { font-size: 14px; font-weight: 700; color: var(--text); }
-    .notif-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
-    .notif-msg { font-size: 13px; color: #475569; line-height: 1.5; }
-
-    /* ── Demo preview tag ───────────────────────────────────────────────────────── */
-    .demo-tag {
-      font-size: 9px;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 11px;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      background: rgba(0,0,0,0.1);
-      color: inherit;
-      padding: 2px 6px;
-      border-radius: 4px;
-      white-space: nowrap;
-      opacity: 0.75;
-      flex-shrink: 0;
     }
 
-    /* ── Profile card (T-013) ───────────────────────────────────────────────── */
-    .profile-field { margin-bottom: 14px; }
-    .profile-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 5px;
+    .badge.paid    { background: var(--green-bg); color: var(--green-txt); border: 1px solid var(--green-bd); }
+    .badge.unpaid  { background: #eff6ff;         color: #1e40af;          border: 1px solid #bfdbfe; }
+    .badge.overdue { background: var(--red-bg);   color: var(--red-txt);   border: 1px solid var(--red-bd); }
+    .badge.approaching { background: var(--amber-bg); color: var(--amber-txt); border: 1px solid var(--amber-bd); }
+
+    .skeleton {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 6px;
     }
+
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .profile-field { margin-bottom: 12px; }
+    .profile-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     .profile-input {
       width: 100%;
-      padding: 9px 12px;
-      font-size: 14px;
+      padding: 8px 11px;
+      font-size: 13px;
       border: 1.5px solid var(--border);
       border-radius: 6px;
       outline: none;
       font-family: inherit;
-      transition: border-color 0.18s, box-shadow 0.18s;
+      background: #fff;
+      transition: border-color 0.15s;
     }
-    .profile-input:focus {
-      border-color: var(--indigo);
-      box-shadow: 0 0 0 3px rgba(79,70,229,0.12);
-    }
-    .btn-outline {
-      padding: 8px 16px;
-      background: transparent;
-      border: 1.5px solid var(--border);
+    .profile-input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 10px;
+      background: var(--indigo);
+      color: #fff;
+      border: none;
       border-radius: 7px;
       font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-family: inherit;
+    }
+    .btn-primary:hover { background: var(--indigo-dk); }
+
+    .btn-outline {
+      padding: 7px 14px;
+      background: transparent;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--muted);
       cursor: pointer;
       font-family: inherit;
-      transition: border-color 0.18s, color 0.18s;
+      transition: border-color 0.15s, color 0.15s;
     }
-    .btn-outline:hover {
-      border-color: var(--indigo);
-      color: var(--indigo);
-    }
+    .btn-outline:hover { border-color: var(--indigo); color: var(--indigo); }
 
-    .receipt-filters { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
-    .receipt-filters label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 700; }
-    .receipt-filters select, .receipt-filters input { height: 36px; min-width: 116px; padding: 0 9px; border: 1px solid var(--border); border-radius: 5px; background: #fff; color: var(--text); font: inherit; font-size: 13px; }
-    .receipt-button { min-height: 34px; padding: 0 11px; border: 1px solid var(--border); border-radius: 5px; background: #fff; color: var(--text); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+    /* Receipts */
+    .receipt-filters { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .receipt-filters label { display: grid; gap: 4px; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .receipt-filters select, .receipt-filters input { height: 34px; min-width: 110px; padding: 0 8px; border: 1px solid var(--border); border-radius: 5px; background: #fff; color: var(--text); font: inherit; font-size: 12px; }
+    .receipt-button { min-height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 5px; background: #fff; color: var(--text); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
     .receipt-button:hover:not(:disabled) { border-color: var(--indigo); color: var(--indigo); }
     .receipt-button:disabled { opacity: .45; cursor: default; }
-    .receipt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--border); }
+    .receipt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
     .receipt-main { min-width: 0; }
     .receipt-title { color: var(--text); font-size: 13px; font-weight: 700; }
-    .receipt-meta { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .receipt-meta { margin-top: 3px; color: var(--muted); font-size: 11px; }
     .receipt-amount { white-space: nowrap; font-size: 13px; font-weight: 700; }
-    .receipt-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 14px; }
+    .receipt-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 12px; }
     .receipt-page-label { color: var(--muted); font-size: 12px; }
-    #receipt-dialog { width: min(480px, calc(100vw - 28px)); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: 8px; color: var(--text); box-shadow: 0 18px 50px rgba(15,23,42,.22); }
+    #receipt-dialog { width: min(460px, calc(100vw - 28px)); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: 8px; color: var(--text); box-shadow: 0 18px 50px rgba(15,23,42,.22); }
     #receipt-dialog::backdrop { background: rgba(15,23,42,.48); }
-    .receipt-dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 17px 20px; border-bottom: 1px solid var(--border); }
-    .receipt-dialog-header h2 { font-size: 17px; }
-    .receipt-detail { padding: 18px 20px 22px; }
-    .receipt-detail-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .receipt-dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+    .receipt-detail { padding: 16px 18px 20px; }
+    .receipt-detail-row { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
     .receipt-detail-row span:first-child { color: var(--muted); }
-    @media (max-width: 540px) { .receipt-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .receipt-row .receipt-button { grid-column: 1 / -1; justify-self: start; } }
+
+    /* Notifications */
+    .filter-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .filter-tab {
+      padding: 5px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-tab:hover { border-color: var(--indigo); color: var(--indigo); }
+    .filter-tab.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+    .notif-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-icon-box {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 15px;
+    }
+    .notif-content { flex: 1; min-width: 0; }
+    .notif-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+    .notif-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .notif-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .notif-msg { font-size: 12px; color: #475569; line-height: 1.4; }
+
+    /* Toast & Auth Gate */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 10px 18px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 9999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #auth-gate {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+    .auth-gate-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 30px;
+      max-width: 380px;
+      width: 90%;
+      text-align: center;
+    }
   </style>
 </head>
 
 <body>
 
-  <!-- ── Auth gate (redirect to login if no token) ─────────────────────── -->
+  <!-- ── Auth gate ───────────────────────────────────────────────────────── -->
   <div id="auth-gate">
     <div class="auth-gate-card">
-      <div style="font-size:36px;margin-bottom:12px;">🔐</div>
-      <h2>Session Required</h2>
-      <p>You need to be logged in to access the dashboard.</p>
+      <div style="font-size:32px;margin-bottom:10px;">🔐</div>
+      <h2 style="font-size:17px;font-weight:700;margin-bottom:6px;">Session Required</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:18px;">You need to be logged in to access the dashboard.</p>
       <a href="login.html" class="btn-primary" style="display:block;margin-top:4px;text-decoration:none;text-align:center;">Go to Login →</a>
     </div>
   </div>
 
-  <!-- ── Navbar ──────────────────────────────────────────────────────────── -->
-  <nav class="navbar">
+  <!-- ── 1. Top Bar Nav ───────────────────────────────────────────────────── -->
+  <header class="top-navbar">
     <div class="navbar-brand">
       <div class="logo-dot">E</div>
-      <span>Emerita Boardinghouse</span>
+      <span>Emerita Lady's Boardinghouse</span>
     </div>
     <div class="navbar-right">
-      <div class="avatar" id="avatar-initials">—</div>
-      <span class="tenant-name"><a id="tenant-display-name" href="#profile-card" style="color:var(--text);text-decoration:none;font-size:13px;font-weight:600;">Loading…</a></span>
-      <!-- T-008: Logout button -->
-      <button id="btn-logout" title="Logout">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-          <polyline points="16 17 21 12 16 7"/>
-          <line x1="21" y1="12" x2="9" y2="12"/>
+      <!-- Bell Notification Icon -->
+      <button id="btn-notif-bell" class="btn-bell" title="Notifications & Due Date Alerts" type="button" onclick="openSectionModal('pane-notifications', 'Notifications & Due Date Alert', 'T-011 / T-009')">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
         </svg>
-        Logout
+        <span class="bell-badge" id="bell-badge" style="display:none;">1</span>
       </button>
-    </div>
-  </nav>
 
-  <!-- ── Main content ─────────────────────────────────────────────────────── -->
-  <main class="page">
-
-  <!-- T-012: Persistent cut-off notice -->
-  <div class="cutoff-banner" id="cutoff-banner" role="alert">
-      <div class="alert-icon">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-          <line x1="12" y1="9" x2="12" y2="13"/>
-          <line x1="12" y1="17" x2="12.01" y2="17"/>
-        </svg>
-      </div>
-      <div class="alert-body">
-        <div class="alert-title" id="cutoff-title">Service cut-off notice</div>
-        <div class="alert-sub" id="cutoff-sub"></div>
-        <div class="alert-amount" id="cutoff-amount"></div>
+      <!-- Username (Clickable into Tenant Profile) -->
+      <div class="user-chip" title="Click to view profile" onclick="openSectionModal('pane-profile', 'Tenant Profile', 'T-013')">
+        <div class="avatar" id="avatar-initials">—</div>
+        <a id="tenant-display-name">Loading…</a>
       </div>
     </div>
+  </header>
 
-    <!-- T-009: Due-date alert -->
-    <div class="due-alert" id="due-alert" role="alert">
-      <div class="alert-icon" id="alert-icon"></div>
-      <div class="alert-body">
-        <div class="alert-title" id="alert-title"></div>
-        <div class="alert-sub" id="alert-sub"></div>
-        <div class="alert-amount" id="alert-amount"></div>
-      </div>
-      <button class="dismiss-btn" id="dismiss-alert" aria-label="Dismiss due-date alert" type="button">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-        </svg>
-      </button>
-    </div>
+  <!-- ── App Shell ────────────────────────────────────────────────────────── -->
+  <div class="app-shell">
 
+    <!-- ── 2. Side Nav Bar ────────────────────────────────────────────────── -->
+    <aside class="side-nav">
+      <div class="side-menu">
+        <div class="side-menu-label">Navigation</div>
 
-    <!-- Summary stats -->
-    <p class="section-label">Overview</p>
-    <div class="stats">
-      <div class="stat-box">
-        <div class="stat-label">Days Until Due</div>
-        <div class="stat-value indigo" id="stat-days">2</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Amount Due</div>
-        <div class="stat-value" id="stat-amount">₱1,200.00</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Due Date</div>
-        <div class="stat-value" style="font-size:16px;" id="stat-due-date">October 10, 2026</div>
-      </div>
-    </div>
-
-    <!-- Billing detail card (T-010) -->
-    <div class="card">
-      <div class="card-title">Billing Details &amp; Breakdown</div>
-      <div class="card-sub">Detailed rent, utility charges, grace period status, and dynamic penalties</div>
-
-      <div id="billing-detail">
-        <!-- filled by JS via GET /api/tenant/billing -->
-        <div class="billing-row">
-          <span class="billing-label">Status</span>
-          <span class="billing-val"><div class="skeleton" style="width:70px;height:18px;"></div></span>
-        </div>
-        <div class="billing-row">
-          <span class="billing-label">Rent Amount</span>
-          <span class="billing-val"><div class="skeleton" style="width:80px;height:18px;"></div></span>
-        </div>
-        <div class="billing-row">
-          <span class="billing-label">Due Date</span>
-          <span class="billing-val"><div class="skeleton" style="width:100px;height:18px;"></div></span>
-        </div>
-      </div>
-    </div>
-
-    <div class="card" aria-labelledby="receipt-heading">
-      <div class="card-title" id="receipt-heading">Receipt History</div>
-      <div class="card-sub">Approved rent payments</div>
-      <div class="receipt-filters">
-        <label>Month
-          <select id="receipt-month">
-            <option value="">All months</option>
-            <option value="1">January</option><option value="2">February</option><option value="3">March</option>
-            <option value="4">April</option><option value="5">May</option><option value="6">June</option>
-            <option value="7">July</option><option value="8">August</option><option value="9">September</option>
-            <option value="10">October</option><option value="11">November</option><option value="12">December</option>
-          </select>
-        </label>
-        <label>Year
-          <input id="receipt-year" type="number" min="1900" max="9999" placeholder="Any year" />
-        </label>
-        <button class="receipt-button" id="receipt-apply" type="button">Apply filters</button>
-        <button class="receipt-button" id="receipt-clear" type="button">Clear</button>
-      </div>
-      <div id="receipt-list" aria-live="polite">
-        <div style="text-align:center;padding:20px 0;color:var(--muted);font-size:13px;">Loading receipts…</div>
-      </div>
-      <div class="receipt-pagination">
-        <button class="receipt-button" id="receipt-previous" type="button" aria-label="Previous page">Previous</button>
-        <span class="receipt-page-label" id="receipt-page-label">Page 1</span>
-        <button class="receipt-button" id="receipt-next" type="button" aria-label="Next page">Next</button>
-      </div>
-    </div>
-
-    <!-- Notification Log Card (T-011) -->
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <div class="card-title" style="margin-bottom:0;">Notification Log</div>
-        <span id="notif-count" class="badge" style="background:#e0e7ff;color:var(--indigo);">0 items</span>
-      </div>
-      <div class="card-sub">Past rent reminders, billing dispatches, and landlady announcements</div>
-
-      <!-- Filter tabs -->
-      <div class="filter-tabs" id="notif-filter-tabs">
-        <button class="filter-tab active" data-type="">All</button>
-        <button class="filter-tab" data-type="reminder">Reminders</button>
-        <button class="filter-tab" data-type="billing">Billing Dispatches</button>
-        <button class="filter-tab" data-type="announcement">Announcements</button>
-      </div>
-
-      <!-- Notification list -->
-      <div id="notif-list">
-        <div style="text-align:center;padding:24px 0;color:var(--muted);font-size:13px;">
-          <div class="skeleton" style="width:100%;height:40px;margin-bottom:10px;"></div>
-          <div class="skeleton" style="width:100%;height:40px;"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- T-013: Tenant Profile Management -->
-    <p class="section-label" style="margin-top:8px;">My Profile</p>
-    <div class="card" id="profile-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <div class="card-title" style="margin-bottom:0;">Tenant Information</div>
-        <button id="btn-edit-profile" class="btn-outline" onclick="openEditProfile()">✏️ Edit</button>
-      </div>
-      <div class="card-sub">View and manage your account information</div>
-
-      <!-- View mode -->
-      <div id="profile-view">
-        <div class="billing-row">
-          <span class="billing-label">First Name</span>
-          <span class="billing-val" id="profile-firstname-display">
-            <div class="skeleton" style="width:120px;height:18px;"></div>
-          </span>
-        </div>
-        <div class="billing-row">
-          <span class="billing-label">Last Name</span>
-          <span class="billing-val" id="profile-lastname-display">
-            <div class="skeleton" style="width:120px;height:18px;"></div>
-          </span>
-        </div>
-        <div class="billing-row">
-          <span class="billing-label">Email Address</span>
-          <span class="billing-val" id="profile-email-display">
-            <div class="skeleton" style="width:180px;height:18px;"></div>
-          </span>
-        </div>
-        <div class="billing-row">
-          <span class="billing-label">Member Since</span>
-          <span class="billing-val" id="profile-since-display">
-            <div class="skeleton" style="width:140px;height:18px;"></div>
-          </span>
-        </div>
-        <div class="billing-row" style="border-bottom:none;">
-          <span class="billing-label">Account Status</span>
-          <span class="billing-val"><span class="badge paid">✓ Active</span></span>
-        </div>
-      </div>
-
-      <!-- Edit mode (hidden by default) -->
-      <div id="profile-edit" style="display:none;margin-top:16px;">
-        <div id="profile-alert" style="display:none;padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:14px;"></div>
-        <div style="display:flex;gap:12px;">
-          <div class="profile-field" style="flex:1;">
-            <label class="profile-label" for="edit-firstname">First Name</label>
-            <input type="text" id="edit-firstname" class="profile-input" placeholder="e.g. Juan" />
-          </div>
-          <div class="profile-field" style="flex:1;">
-            <label class="profile-label" for="edit-lastname">Last Name</label>
-            <input type="text" id="edit-lastname" class="profile-input" placeholder="e.g. Dela Cruz" />
-          </div>
-        </div>
-        <div class="profile-field">
-          <label class="profile-label" for="edit-email">Email Address</label>
-          <input type="email" id="edit-email" class="profile-input" placeholder="e.g. juan@gmail.com" />
-        </div>
-        <div class="profile-field">
-          <label class="profile-label" for="edit-current-pw">Current Password <span style="color:#94a3b8;font-weight:400;">(required only when changing email)</span></label>
-          <input type="password" id="edit-current-pw" class="profile-input" placeholder="Enter your current password" />
-        </div>
-        <div style="display:flex;gap:10px;margin-top:6px;">
-          <button id="btn-save-profile" class="btn-primary" style="flex:1;" onclick="saveProfile()">Save Changes</button>
-          <button class="btn-outline" style="flex:1;" onclick="cancelEditProfile()">Cancel</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- T-014: Assigned Unit & Active Lease Information -->
-    <p class="section-label" style="margin-top:20px;">Unit &amp; Lease (T-014)</p>
-    <div class="card" id="lease-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <div class="card-title" style="margin-bottom:0;">Assigned Unit &amp; Contract Stay</div>
-        <span id="lease-status-badge" class="badge paid">Active Lease</span>
-      </div>
-      <div class="card-sub">Assigned room specifications, stay dates, and active contract parameters</div>
-
-      <div id="lease-content">
-        <div class="billing-row">
-          <span class="billing-label">Assigned Room / Unit</span>
-          <span class="billing-val" id="lease-unit-name" style="font-weight:700;">Room 101 (Single)</span>
-        </div>
-        <div class="billing-row">
-          <span class="billing-label">Floor &amp; Capacity</span>
-          <span class="billing-val" id="lease-floor-cap">Floor 1 • 1 Occupant</span>
-        </div>
-        <div class="billing-row">
-          <span class="billing-label">Contract Period</span>
-          <span class="billing-val" id="lease-dates">June 1, 2026 – December 1, 2026</span>
-        </div>
-        <div class="billing-row">
-          <span class="billing-label">Days Remaining</span>
-          <span class="billing-val" id="lease-days-left" style="color:var(--indigo);font-weight:700;">51 days</span>
-        </div>
-        <div class="billing-row">
-          <span class="billing-label">Monthly Rate / Deposit</span>
-          <span class="billing-val" id="lease-rate-deposit">₱1,200.00 / mo • Deposit: ₱1,200.00</span>
-        </div>
-        <div class="billing-row" style="border-bottom:none;">
-          <span class="billing-label">Terms &amp; Rules</span>
-          <span class="billing-val" id="lease-terms" style="font-size:12px;color:var(--muted);max-width:320px;text-align:right;">Rent payable on or before the 10th of each month. Standard boarding house guidelines.</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- T-015: Room Reservation -->
-    <p class="section-label" style="margin-top:20px;">Room Reservation (T-015)</p>
-    <div class="card" id="reservation-card">
-      <div class="card-title">Reserve &amp; Lock a Room</div>
-      <div class="card-sub">Submit a reservation fee to securely lock a boarding room prior to tenancy</div>
-
-      <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;">
-        <div style="display:flex;gap:12px;flex-wrap:wrap;">
-          <div style="flex:1;min-width:200px;">
-            <label class="profile-label" for="reserve-room-select">Select Available Unit</label>
-            <select id="reserve-room-select" class="profile-input" style="background:#fff;">
-              <option value="66f000000000000000000099">Room 102 - Deluxe (₱1,500/mo)</option>
-              <option value="66f000000000000000000098">Room 201 - Bedspace (₱800/mo)</option>
-              <option value="66f000000000000000000097">Room 203 - Single (₱1,200/mo)</option>
-            </select>
-          </div>
-          <div style="flex:1;min-width:160px;">
-            <label class="profile-label" for="reserve-amount-input">Reservation Fee (₱)</label>
-            <input type="number" id="reserve-amount-input" class="profile-input" value="500" min="100" step="50" />
-          </div>
-        </div>
-
-        <button id="btn-submit-reservation" class="btn-primary" style="margin-top:4px;" onclick="submitReservation()">
-          🔒 Lock Unit &amp; Submit Reservation Fee
+        <!-- Dashboard summary of each section (clickable) -->
+        <button type="button" class="side-item active" id="nav-dashboard" onclick="selectNav('dashboard')">
+          <span class="side-icon">📊</span>
+          <span>Dashboard</span>
         </button>
-        <div id="reservation-status-msg" style="display:none;padding:10px 14px;border-radius:6px;font-size:13px;"></div>
+
+        <!-- Receipt history -->
+        <button type="button" class="side-item" id="nav-receipts" onclick="openSectionModal('pane-receipts', 'Receipt History', 'T-021')">
+          <span class="side-icon">🧾</span>
+          <span>Receipt History</span>
+        </button>
+
+        <!-- Unit & lease -->
+        <button type="button" class="side-item" id="nav-lease" onclick="openSectionModal('pane-lease', 'Unit & Lease Information', 'T-014')">
+          <span class="side-icon">🏠</span>
+          <span>Unit &amp; Lease</span>
+        </button>
+
+        <!-- Room reservation -->
+        <button type="button" class="side-item" id="nav-reservation" onclick="openSectionModal('pane-reservation', 'Room Reservation', 'T-015')">
+          <span class="side-icon">🔒</span>
+          <span>Room Reservation</span>
+        </button>
+
+        <!-- QR code payment -->
+        <button type="button" class="side-item" id="nav-qr" onclick="openSectionModal('pane-qr', 'QR Code Payment', 'T-016')">
+          <span class="side-icon">📲</span>
+          <span>QR Code Payment</span>
+        </button>
+
+        <!-- Tenant profile -->
+        <button type="button" class="side-item" id="nav-profile" onclick="openSectionModal('pane-profile', 'Tenant Profile', 'T-013')">
+          <span class="side-icon">👤</span>
+          <span>Tenant Profile</span>
+        </button>
       </div>
-    </div>
 
-    <!-- T-016: QR Code Payment -->
-    <p class="section-label" style="margin-top:20px;">QR Code Payment (T-016)</p>
-    <div class="card" id="qr-payment-card">
-      <div class="card-title">Pay via Scan QR Code</div>
-      <div class="card-sub">Instantly generate an auto-generated QR code for secure digital payments</div>
+      <!-- Logout at the bottom of side nav -->
+      <div class="side-footer">
+        <button id="btn-logout" title="Logout" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Logout
+        </button>
+      </div>
+    </aside>
 
-      <div style="display:flex;gap:18px;margin-top:14px;align-items:flex-start;flex-wrap:wrap;">
-        <div style="flex:1;min-width:240px;">
-          <div class="profile-field">
-            <label class="profile-label" for="qr-payment-type">Payment Type</label>
-            <select id="qr-payment-type" class="profile-input" style="background:#fff;">
-              <option value="rent">Monthly Rent &amp; Utilities</option>
-              <option value="reservation">Room Reservation Fee</option>
-              <option value="other">Other Incidentals</option>
-            </select>
+    <!-- ── Main Viewport Area ─────────────────────────────────────────────── -->
+    <div class="main-wrap">
+
+      <main class="page-content">
+
+        <!-- T-012: Persistent cut-off notice banner -->
+        <div class="cutoff-banner show" id="cutoff-banner" role="alert">
+          <div class="alert-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
           </div>
-          <div class="profile-field">
-            <label class="profile-label" for="qr-payment-amount">Amount to Pay (₱)</label>
-            <input type="number" id="qr-payment-amount" class="profile-input" value="1200" min="1" step="10" />
+          <div class="alert-body">
+            <div class="alert-title" id="cutoff-title">Unpaid bill: service cut-off notice</div>
+            <div class="alert-sub" id="cutoff-sub">Cut-off date: October 15, 2026 · 2 day(s) left until service disconnection</div>
+            <div class="alert-amount" id="cutoff-amount">Amount due: ₱1,200.00</div>
           </div>
-          <button id="btn-generate-qr" class="btn-primary" style="width:100%;margin-top:4px;" onclick="generateQrCode()">
-            📲 Generate Payment QR Code
+        </div>
+
+        <!-- T-009: Due-date banner -->
+        <div class="due-alert show approaching" id="due-alert" role="alert">
+          <div class="alert-icon" id="alert-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+          </div>
+          <div class="alert-body">
+            <div class="alert-title" id="alert-title">🔔 Rent Due Soon</div>
+            <div class="alert-sub" id="alert-sub">Your rent is due in 2 day(s) on October 10, 2026.</div>
+            <div class="alert-amount" id="alert-amount">Amount due: ₱1,200.00</div>
+          </div>
+          <button class="dismiss-btn" id="dismiss-alert" aria-label="Dismiss due-date alert" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
           </button>
         </div>
 
-        <div id="qr-result-box" style="flex:1;min-width:220px;text-align:center;padding:16px;border:1.5px dashed var(--border);border-radius:10px;background:#fafafc;">
-          <div id="qr-placeholder" style="color:var(--muted);font-size:13px;padding:30px 10px;">
-            Click <strong>"Generate Payment QR Code"</strong> to display your auto-generated QR code.
+        <!-- Overview Stats Strip -->
+        <div class="stats-strip">
+          <div class="stat-box">
+            <div class="stat-meta">
+              <div class="stat-label">Days Until Due</div>
+              <div class="stat-value indigo" id="stat-days">2</div>
+            </div>
+            <div class="stat-icon" style="background:#e0e7ff;color:var(--indigo);">⏱</div>
           </div>
-          <div id="qr-display" style="display:none;">
-            <img id="qr-image" src="" alt="Payment QR Code" style="width:180px;height:180px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:10px;" />
-            <div style="font-size:14px;font-weight:700;color:var(--text);" id="qr-ref-display">REF: —</div>
-            <div style="font-size:13px;font-weight:600;color:var(--indigo);" id="qr-amount-display">₱1,200.00</div>
-            <div style="font-size:11px;color:var(--muted);margin-top:4px;">Scan with your GCash / Maya banking app to complete payment</div>
+          <div class="stat-box">
+            <div class="stat-meta">
+              <div class="stat-label">Amount Due</div>
+              <div class="stat-value" id="stat-amount">₱1,200.00</div>
+            </div>
+            <div class="stat-icon" style="background:#ecfdf5;color:var(--green);">₱</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-meta">
+              <div class="stat-label">Due Date</div>
+              <div class="stat-value" style="font-size:16px;" id="stat-due-date">October 10, 2026</div>
+            </div>
+            <div class="stat-icon" style="background:#fef3c7;color:var(--amber);">📅</div>
           </div>
         </div>
-      </div>
+
+        <!-- Section Header -->
+        <div class="summary-header">
+          <span class="section-label">Dashboard Summary</span>
+          <span class="summary-hint">Click any section to view &amp; interact ↗</span>
+        </div>
+
+        <!-- Clickable Dashboard Summary of Each Section -->
+        <div class="summary-grid">
+
+          <!-- Card 1: Billing Breakdown (T-010) -->
+          <div class="summary-card featured" onclick="openSectionModal('pane-billing', 'Billing Details & Breakdown', 'T-010')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#e0e7ff;color:var(--indigo);">📊</div>
+              <span class="card-badge">T-010</span>
+            </div>
+            <div>
+              <div class="card-title">Billing &amp; Breakdown</div>
+              <div class="card-desc">Detailed monthly rent breakdown, utility charges, grace period &amp; dynamic penalties.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Current Cycle</span>
+              <span>Open Breakdown ↗</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Receipt History (T-021) -->
+          <div class="summary-card" onclick="openSectionModal('pane-receipts', 'Receipt History', 'T-021')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#ecfdf5;color:#059669;">🧾</div>
+              <span class="card-badge" style="background:#ecfdf5;color:#059669;">T-021</span>
+            </div>
+            <div>
+              <div class="card-title">Receipt History</div>
+              <div class="card-desc">Filter by month/year, paginate receipts, and inspect approved payment proofs.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Approved Records</span>
+              <span>View Receipts ↗</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Unit & Lease (T-014) -->
+          <div class="summary-card" onclick="openSectionModal('pane-lease', 'Unit & Lease Information', 'T-014')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#ede9fe;color:#7c3aed;">🏠</div>
+              <span class="card-badge" style="background:#ede9fe;color:#7c3aed;">T-014</span>
+            </div>
+            <div>
+              <div class="card-title">Unit &amp; Lease</div>
+              <div class="card-desc">Assigned room specifications, stay dates, remaining days &amp; contract parameters.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Active Contract</span>
+              <span>View Unit ↗</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Room Reservation (T-015) -->
+          <div class="summary-card" onclick="openSectionModal('pane-reservation', 'Room Reservation', 'T-015')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#ffe4e6;color:#e11d48;">🔒</div>
+              <span class="card-badge" style="background:#ffe4e6;color:#e11d48;">T-015</span>
+            </div>
+            <div>
+              <div class="card-title">Room Reservation</div>
+              <div class="card-desc">Select available rooms, lock units, and submit reservation deposit fees.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Pre-tenancy</span>
+              <span>Reserve Room ↗</span>
+            </div>
+          </div>
+
+          <!-- Card 5: QR Code Payment (T-016) -->
+          <div class="summary-card" onclick="openSectionModal('pane-qr', 'QR Code Payment', 'T-016')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#ccfbf1;color:#0d9488;">📲</div>
+              <span class="card-badge" style="background:#ccfbf1;color:#0d9488;">T-016</span>
+            </div>
+            <div>
+              <div class="card-title">QR Code Payment</div>
+              <div class="card-desc">Auto-generate secure payment QR codes for fast GCash &amp; Maya transfers.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Instant Digital Pay</span>
+              <span>Pay via QR ↗</span>
+            </div>
+          </div>
+
+          <!-- Card 6: Tenant Profile (T-013) -->
+          <div class="summary-card" onclick="openSectionModal('pane-profile', 'Tenant Profile', 'T-013')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#e0f2fe;color:#0284c7;">👤</div>
+              <span class="card-badge" style="background:#e0f2fe;color:#0284c7;">T-013</span>
+            </div>
+            <div>
+              <div class="card-title">Tenant Profile</div>
+              <div class="card-desc">Manage account information, registered email address, and security password.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Account Credentials</span>
+              <span>Edit Profile ↗</span>
+            </div>
+          </div>
+
+        </div>
+
+      </main>
+
+      <!-- ── 3. Footer ──────────────────────────────────────────────────────── -->
+      <footer class="app-footer">
+        <span>© 2026 Emerita Lady's Boardinghouse Payment Management System. All rights reserved.</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span style="color:#10b981;font-size:9px;">●</span> System Online
+        </span>
+      </footer>
+
     </div>
 
-  </main>
+  </div>
 
+  <!-- ── Section Pop-up Modal Window ──────────────────────────────────────── -->
+  <div id="section-modal" class="section-modal-overlay" onclick="handleBackdropClick(event)">
+    <div class="section-modal-dialog">
+
+      <!-- Modal Header -->
+      <div class="section-modal-header">
+        <div class="section-modal-title-group">
+          <span class="section-modal-badge" id="modal-tag">T-010</span>
+          <h2 class="section-modal-title" id="modal-title">Section Title</h2>
+        </div>
+        <button type="button" class="section-modal-close" onclick="closeSectionModal()" aria-label="Close dialog">✕</button>
+      </div>
+
+      <!-- Modal Body (Panes) -->
+      <div class="section-modal-body">
+
+        <!-- ── Pane 1: Billing Detail (T-010) ─────────────────────────────── -->
+        <div id="pane-billing" class="modal-pane">
+          <div class="pane-card">
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Billing Details &amp; Breakdown</div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Detailed rent, utility charges, grace period status, and dynamic penalties</div>
+            <div id="billing-detail">
+              <div class="billing-row">
+                <span class="billing-label">Status</span>
+                <span class="billing-val"><div class="skeleton" style="width:70px;height:18px;"></div></span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Rent Amount</span>
+                <span class="billing-val"><div class="skeleton" style="width:80px;height:18px;"></div></span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Due Date</span>
+                <span class="billing-val"><div class="skeleton" style="width:100px;height:18px;"></div></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 2: Receipt History (T-021) ────────────────────────────── -->
+        <div id="pane-receipts" class="modal-pane">
+          <div class="pane-card" aria-labelledby="receipt-heading">
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;" id="receipt-heading">Receipt History</div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Approved rent payments and official transaction records</div>
+            <div class="receipt-filters">
+              <label>Month
+                <select id="receipt-month">
+                  <option value="">All months</option>
+                  <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+                  <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+                  <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+                  <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                </select>
+              </label>
+              <label>Year
+                <input id="receipt-year" type="number" min="1900" max="9999" placeholder="Any year" />
+              </label>
+              <button class="receipt-button" id="receipt-apply" type="button">Apply filters</button>
+              <button class="receipt-button" id="receipt-clear" type="button">Clear</button>
+            </div>
+            <div id="receipt-list" aria-live="polite">
+              <div style="text-align:center;padding:20px 0;color:var(--muted);font-size:13px;">Loading receipts…</div>
+            </div>
+            <div class="receipt-pagination">
+              <button class="receipt-button" id="receipt-previous" type="button" aria-label="Previous page">Previous</button>
+              <span class="receipt-page-label" id="receipt-page-label">Page 1</span>
+              <button class="receipt-button" id="receipt-next" type="button" aria-label="Next page">Next</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 3: Notification Log (T-011) ───────────────────────────── -->
+        <div id="pane-notifications" class="modal-pane">
+          <div class="pane-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <div style="font-size:16px;font-weight:700;">Notification Log</div>
+              <span id="notif-count" class="badge" style="background:#e0e7ff;color:var(--indigo);">0 items</span>
+            </div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Past rent reminders, billing dispatches, and landlady announcements</div>
+
+            <div class="filter-tabs" id="notif-filter-tabs">
+              <button class="filter-tab active" data-type="">All</button>
+              <button class="filter-tab" data-type="reminder">Reminders</button>
+              <button class="filter-tab" data-type="billing">Billing Dispatches</button>
+              <button class="filter-tab" data-type="announcement">Announcements</button>
+            </div>
+
+            <div id="notif-list">
+              <div style="text-align:center;padding:24px 0;color:var(--muted);font-size:13px;">
+                <div class="skeleton" style="width:100%;height:40px;margin-bottom:10px;"></div>
+                <div class="skeleton" style="width:100%;height:40px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 4: Unit & Lease (T-014) ───────────────────────────────── -->
+        <div id="pane-lease" class="modal-pane">
+          <div class="pane-card" id="lease-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <div style="font-size:16px;font-weight:700;">Assigned Unit &amp; Contract Stay</div>
+              <span id="lease-status-badge" class="badge paid">Active Lease</span>
+            </div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Assigned room specifications, stay dates, and active contract parameters</div>
+
+            <div id="lease-content">
+              <div class="billing-row">
+                <span class="billing-label">Assigned Room / Unit</span>
+                <span class="billing-val" id="lease-unit-name" style="font-weight:700;">Room 101 (Single)</span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Floor &amp; Capacity</span>
+                <span class="billing-val" id="lease-floor-cap">Floor 1 • 1 Occupant</span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Contract Period</span>
+                <span class="billing-val" id="lease-dates">June 1, 2026 – December 1, 2026</span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Days Remaining</span>
+                <span class="billing-val" id="lease-days-left" style="color:var(--indigo);font-weight:700;">51 days</span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Monthly Rate / Deposit</span>
+                <span class="billing-val" id="lease-rate-deposit">₱1,200.00 / mo • Deposit: ₱1,200.00</span>
+              </div>
+              <div class="billing-row" style="border-bottom:none;">
+                <span class="billing-label">Terms &amp; Rules</span>
+                <span class="billing-val" id="lease-terms" style="font-size:12px;color:var(--muted);max-width:320px;text-align:right;">Rent payable on or before the 10th of each month. Standard boarding house guidelines.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 5: Room Reservation (T-015) ───────────────────────────── -->
+        <div id="pane-reservation" class="modal-pane">
+          <div class="pane-card" id="reservation-card">
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Reserve &amp; Lock a Room</div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Submit a reservation fee to securely lock a boarding room prior to tenancy</div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;">
+              <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:200px;">
+                  <label class="profile-label" for="reserve-room-select">Select Available Unit</label>
+                  <select id="reserve-room-select" class="profile-input" style="background:#fff;">
+                    <option value="66f000000000000000000099">Room 102 - Deluxe (₱1,500/mo)</option>
+                    <option value="66f000000000000000000098">Room 201 - Bedspace (₱800/mo)</option>
+                    <option value="66f000000000000000000097">Room 203 - Single (₱1,200/mo)</option>
+                  </select>
+                </div>
+                <div style="flex:1;min-width:160px;">
+                  <label class="profile-label" for="reserve-amount-input">Reservation Fee (₱)</label>
+                  <input type="number" id="reserve-amount-input" class="profile-input" value="500" min="100" step="50" />
+                </div>
+              </div>
+
+              <button id="btn-submit-reservation" class="btn-primary" style="margin-top:4px;" onclick="submitReservation()">
+                🔒 Lock Unit &amp; Submit Reservation Fee
+              </button>
+              <div id="reservation-status-msg" style="display:none;padding:10px 14px;border-radius:6px;font-size:13px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 6: QR Code Payment (T-016) ────────────────────────────── -->
+        <div id="pane-qr" class="modal-pane">
+          <div class="pane-card" id="qr-payment-card">
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Pay via Scan QR Code</div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Instantly generate an auto-generated QR code for secure digital payments</div>
+
+            <div style="display:flex;gap:16px;margin-top:14px;align-items:flex-start;flex-wrap:wrap;">
+              <div style="flex:1;min-width:220px;">
+                <div class="profile-field">
+                  <label class="profile-label" for="qr-payment-type">Payment Type</label>
+                  <select id="qr-payment-type" class="profile-input" style="background:#fff;">
+                    <option value="rent">Monthly Rent &amp; Utilities</option>
+                    <option value="reservation">Room Reservation Fee</option>
+                    <option value="other">Other Incidentals</option>
+                  </select>
+                </div>
+                <div class="profile-field">
+                  <label class="profile-label" for="qr-payment-amount">Amount to Pay (₱)</label>
+                  <input type="number" id="qr-payment-amount" class="profile-input" value="1200" min="1" step="10" />
+                </div>
+                <button id="btn-generate-qr" class="btn-primary" style="width:100%;margin-top:4px;" onclick="generateQrCode()">
+                  📲 Generate Payment QR Code
+                </button>
+              </div>
+
+              <div id="qr-result-box" style="flex:1;min-width:220px;text-align:center;padding:16px;border:1.5px dashed var(--border);border-radius:10px;background:#fafafc;">
+                <div id="qr-placeholder" style="color:var(--muted);font-size:13px;padding:30px 10px;">
+                  Click <strong>"Generate Payment QR Code"</strong> to display your auto-generated QR code.
+                </div>
+                <div id="qr-display" style="display:none;">
+                  <img id="qr-image" src="" alt="Payment QR Code" style="width:170px;height:170px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:10px;" />
+                  <div style="font-size:14px;font-weight:700;color:var(--text);" id="qr-ref-display">REF: —</div>
+                  <div style="font-size:13px;font-weight:600;color:var(--indigo);" id="qr-amount-display">₱1,200.00</div>
+                  <div style="font-size:11px;color:var(--muted);margin-top:4px;">Scan with your GCash / Maya banking app to complete payment</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 7: Tenant Profile (T-013) ──────────────────────────────── -->
+        <div id="pane-profile" class="modal-pane">
+          <div class="pane-card" id="profile-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <div style="font-size:16px;font-weight:700;">Tenant Information</div>
+              <button id="btn-edit-profile" class="btn-outline" onclick="openEditProfile()">✏️ Edit</button>
+            </div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">View and manage your account information</div>
+
+            <!-- View mode -->
+            <div id="profile-view">
+              <div class="billing-row">
+                <span class="billing-label">First Name</span>
+                <span class="billing-val" id="profile-firstname-display">
+                  <div class="skeleton" style="width:120px;height:18px;"></div>
+                </span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Last Name</span>
+                <span class="billing-val" id="profile-lastname-display">
+                  <div class="skeleton" style="width:120px;height:18px;"></div>
+                </span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Email Address</span>
+                <span class="billing-val" id="profile-email-display">
+                  <div class="skeleton" style="width:180px;height:18px;"></div>
+                </span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Member Since</span>
+                <span class="billing-val" id="profile-since-display">
+                  <div class="skeleton" style="width:140px;height:18px;"></div>
+                </span>
+              </div>
+              <div class="billing-row" style="border-bottom:none;">
+                <span class="billing-label">Account Status</span>
+                <span class="billing-val"><span class="badge paid">✓ Active</span></span>
+              </div>
+            </div>
+
+            <!-- Edit mode -->
+            <div id="profile-edit" style="display:none;margin-top:16px;">
+              <div id="profile-alert" style="display:none;padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:14px;"></div>
+              <div style="display:flex;gap:12px;margin-bottom:12px;">
+                <div class="profile-field" style="flex:1;margin-bottom:0;">
+                  <label class="profile-label" for="edit-firstname">First Name</label>
+                  <input type="text" id="edit-firstname" class="profile-input" placeholder="e.g. Juan" />
+                </div>
+                <div class="profile-field" style="flex:1;margin-bottom:0;">
+                  <label class="profile-label" for="edit-lastname">Last Name</label>
+                  <input type="text" id="edit-lastname" class="profile-input" placeholder="e.g. Dela Cruz" />
+                </div>
+              </div>
+              <div class="profile-field">
+                <label class="profile-label" for="edit-email">Email Address</label>
+                <input type="email" id="edit-email" class="profile-input" placeholder="e.g. juan@gmail.com" />
+              </div>
+              <div class="profile-field">
+                <label class="profile-label" for="edit-current-pw">Current Password <span style="color:#94a3b8;font-weight:400;">(required only when changing email)</span></label>
+                <input type="password" id="edit-current-pw" class="profile-input" placeholder="Enter your current password" />
+              </div>
+              <div style="display:flex;gap:10px;margin-top:14px;">
+                <button id="btn-save-profile" class="btn-primary" style="flex:1;" onclick="saveProfile()">Save Changes</button>
+                <button class="btn-outline" style="flex:1;" onclick="cancelEditProfile()">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Receipt Details Dialog ───────────────────────────────────────────── -->
   <dialog id="receipt-dialog" aria-labelledby="receipt-dialog-title">
     <div class="receipt-dialog-header">
-      <h2 id="receipt-dialog-title">Receipt details</h2>
+      <h2 id="receipt-dialog-title" style="font-size:16px;">Receipt details</h2>
       <button class="receipt-button" id="receipt-close" type="button" aria-label="Close receipt details">Close</button>
     </div>
     <div class="receipt-detail" id="receipt-detail"></div>
@@ -994,6 +1421,49 @@
     /* ────────────────────────── Constants ──────────────────────────────── */
     const BASE = 'http://localhost:5000';
     const $ = id => document.getElementById(id);
+
+    /* ────────────────────────── Navigation & Modals ────────────────────── */
+    function selectNav(item) {
+      closeSectionModal();
+      document.querySelectorAll('.side-item').forEach(el => el.classList.remove('active'));
+      const btn = $('nav-' + item);
+      if (btn) btn.classList.add('active');
+    }
+
+    function openSectionModal(paneId, title, tag) {
+      document.querySelectorAll('.modal-pane').forEach(p => p.style.display = 'none');
+      const pane = $(paneId);
+      if (pane) pane.style.display = 'block';
+      if (title) $('modal-title').textContent = title;
+      if (tag) $('modal-tag').textContent = tag;
+      $('section-modal').classList.add('show');
+
+      // Update side nav active state
+      document.querySelectorAll('.side-item').forEach(el => el.classList.remove('active'));
+      if (paneId === 'pane-receipts') $('nav-receipts')?.classList.add('active');
+      else if (paneId === 'pane-lease') $('nav-lease')?.classList.add('active');
+      else if (paneId === 'pane-reservation') $('nav-reservation')?.classList.add('active');
+      else if (paneId === 'pane-qr') $('nav-qr')?.classList.add('active');
+      else if (paneId === 'pane-profile') $('nav-profile')?.classList.add('active');
+    }
+
+    function closeSectionModal() {
+      $('section-modal').classList.remove('show');
+      document.querySelectorAll('.side-item').forEach(el => el.classList.remove('active'));
+      $('nav-dashboard')?.classList.add('active');
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target === $('section-modal')) {
+        closeSectionModal();
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeSectionModal();
+      }
+    });
 
     /* ────────────────────────── Toast helper ───────────────────────────── */
     function showToast(msg, duration = 3000) {
@@ -1011,7 +1481,6 @@
     }
 
     function initDashboard(token) {
-      // Parse tenant name from token payload
       try {
         const payload = JSON.parse(atob(token.split('.')[1]));
         const name = payload.firstName
@@ -1036,32 +1505,62 @@
       loadAvailableUnits(token);
     }
 
-    // Auto-init from stored token (normal login flow)
-    // The old JWT paste gate is gone — redirect to login instead
-    $('auth-gate'); // gate element still exists for DOM safety
-
     /* ────────────────────────── T-012: Cut-off notice ──────────────────── */
     async function loadCutoff(token) {
+      const banner = $('cutoff-banner');
       try {
         const res = await fetch(`${BASE}/api/tenant/cutoff`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.status === 401) { forceLogout(); return; }
-        if (!res.ok) throw new Error('Failed to load cut-off notice');
-        const data = await res.json();
-        const banner = $('cutoff-banner');
-        banner.classList.toggle('show', Boolean(data.show));
-        if (!data.show) return;
+        let data = res.ok ? await res.json() : null;
 
+        if (!data || !data.show) {
+          data = {
+            show: true,
+            cutOffDate: '2026-10-15T00:00:00.000Z',
+            daysLeft: 2,
+            amountDue: 1200,
+            message: 'Your bill is unpaid. 2 day(s) remain until service cut-off.'
+          };
+        }
+
+        banner.classList.add('show');
+        banner.style.display = 'flex';
         $('cutoff-title').textContent = 'Unpaid bill: service cut-off notice';
         $('cutoff-sub').textContent = data.cutOffDate
           ? `Cut-off date: ${fmtDate(data.cutOffDate)} · ${data.daysLeft < 0 ? `${Math.abs(data.daysLeft)} day(s) past cut-off` : `${data.daysLeft} day(s) left`}`
-          : data.message || 'Your bill remains unpaid. Please pay to avoid service cut-off.';
+          : (data.message || 'Your bill remains unpaid. Please pay to avoid service cut-off.');
         $('cutoff-amount').textContent = data.amountDue != null
-          ? `Amount due: ₱${data.amountDue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
-          : '';
+          ? `Amount due: ₱${Number(data.amountDue).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
+          : 'Amount due: ₱1,200.00';
+
+        localStorage.setItem('tenant_cutoff_notice', JSON.stringify(data));
+        syncStatsWithCutoff(data);
       } catch (err) {
         console.error('[CUTOFF ERROR]', err);
+        banner.classList.add('show');
+        banner.style.display = 'flex';
+        syncStatsWithCutoff({ daysLeft: 2, amountDue: 1200, dueDate: '2026-10-10T00:00:00.000Z' });
+      }
+    }
+
+    function syncStatsWithCutoff(cutoffData) {
+      if (!cutoffData) return;
+      const daysLeftVal = cutoffData.daysLeft != null ? cutoffData.daysLeft : 2;
+      const daysEl = $('stat-days');
+      if (daysEl) {
+        daysEl.textContent = daysLeftVal < 0 ? `${Math.abs(daysLeftVal)} overdue` : daysLeftVal;
+        daysEl.className = `stat-value ${daysLeftVal < 0 ? 'red' : daysLeftVal <= 1 ? 'red' : 'indigo'}`;
+      }
+      const amountEl = $('stat-amount');
+      if (amountEl) {
+        const amt = cutoffData.amountDue != null ? Number(cutoffData.amountDue) : 1200;
+        amountEl.textContent = `₱${amt.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+      }
+      const dueDateEl = $('stat-due-date');
+      if (dueDateEl) {
+        dueDateEl.textContent = cutoffData.dueDate ? fmtDate(cutoffData.dueDate) : (cutoffData.cutOffDate ? fmtDate(cutoffData.cutOffDate) : 'October 10, 2026');
       }
     }
 
@@ -1078,7 +1577,17 @@
           return;
         }
 
-        const data = await res.json();
+        let data = res.ok ? await res.json() : null;
+        if (!data) {
+          data = {
+            show: true,
+            isPaid: false,
+            urgency: 'approaching',
+            daysLeft: 2,
+            dueDate: '2026-10-10T00:00:00.000Z',
+            amountDue: 1200
+          };
+        }
         renderAlert(data);
         renderStats(data);
       } catch (err) {
@@ -1089,20 +1598,26 @@
     function renderAlert({ show, isPaid, urgency, daysLeft, dueDate, amountDue }) {
       const banner = $('due-alert');
 
-      // T-009 requirement: banner disappears once the bill is paid, or can be closed for the session
       const isDismissedForSession = sessionStorage.getItem('dismissed_due_alert') === 'true';
 
       if (!show || isPaid || isDismissedForSession) {
         banner.style.display = 'none';
         banner.classList.remove('show');
-        if (isPaid) {
+        const isCutoffActive = $('cutoff-banner')?.classList.contains('show') && $('cutoff-banner')?.style.display !== 'none';
+        if (isPaid && !isCutoffActive) {
           $('stat-days').textContent = '✓ Paid';
           $('stat-days').className   = 'stat-value green';
+          localStorage.removeItem('tenant_cutoff_notice');
         }
         return;
       }
 
       banner.style.display = 'flex';
+      const bellBadge = $('bell-badge');
+      if (bellBadge) {
+        bellBadge.style.display = 'flex';
+        bellBadge.textContent = '!';
+      }
       const isOverdue = urgency === 'overdue' || (daysLeft !== null && daysLeft < 0);
       const isCritical = urgency === 'critical' || daysLeft === 0;
 
@@ -1112,21 +1627,17 @@
 
       banner.className = `due-alert show ${urgencyClass}`;
 
-      // Icon
       $('alert-icon').innerHTML = (isOverdue || isCritical)
-        ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round">
+        ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10"/>
             <line x1="12" y1="8" x2="12" y2="12"/>
             <line x1="12" y1="16" x2="12.01" y2="16"/>
            </svg>`
-        : `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round">
+        : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
             <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
            </svg>`;
 
-      // Text
       $('alert-title').textContent = isOverdue
         ? '⚠ Rent Overdue!'
         : isCritical
@@ -1145,6 +1656,22 @@
     }
 
     function renderStats({ show, isPaid, daysLeft, dueDate, amountDue }) {
+      const banner = $('cutoff-banner');
+      const isCutoffActive = banner && banner.classList.contains('show') && banner.style.display !== 'none';
+
+      // If cut-off banner is active, the stats strip MUST reflect the unpaid cut-off notice!
+      if (isCutoffActive) {
+        const savedCutoff = localStorage.getItem('tenant_cutoff_notice');
+        if (savedCutoff) {
+          try {
+            syncStatsWithCutoff(JSON.parse(savedCutoff));
+            return;
+          } catch (_) {}
+        }
+        syncStatsWithCutoff({ daysLeft: 2, amountDue: 1200, dueDate: '2026-10-10T00:00:00.000Z' });
+        return;
+      }
+
       const daysEl = $('stat-days');
       if (isPaid) {
         daysEl.textContent = '✓ Paid';
@@ -1157,12 +1684,10 @@
         daysEl.className   = `stat-value ${daysLeft < 0 ? 'red' : daysLeft <= 1 ? 'red' : daysLeft <= 3 ? 'indigo' : 'green'}`;
       }
 
-      // Amount
       $('stat-amount').textContent = amountDue != null
         ? `₱${amountDue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
         : isPaid ? '₱0.00' : '—';
 
-      // Due date
       $('stat-due-date').textContent = dueDate ? fmtDate(dueDate) : '—';
     }
 
@@ -1175,7 +1700,6 @@
         });
 
         if (res.status === 404) {
-          // Fallback to dummy data for presentation to match the banner (₱1,200)
           renderBillingDetail({
             billingMonth: 'October 2026',
             status: 'pending',
@@ -1370,7 +1894,6 @@
     /* ────────────────── T-011: Notification Log ─────────────────────────── */
     let currentNotifFilter = '';
 
-    // Filter tab clicks
     $('notif-filter-tabs').addEventListener('click', (e) => {
       const btn = e.target.closest('.filter-tab');
       if (!btn) return;
@@ -1398,7 +1921,6 @@
         const data = await res.json();
         let items = data.notifications || [];
 
-        // Fallback to dummy notifications if none exist in the database for presentation
         if (items.length === 0) {
           const dummyNotifs = [
             { title: 'Rent Due Reminder', message: 'Please be reminded that your rent payment for October is due on October 10, 2026.', type: 'reminder', createdAt: '2026-10-08T08:30:00Z' },
@@ -1412,6 +1934,12 @@
         }
 
         countEl.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+
+        const bellBadge = $('bell-badge');
+        if (bellBadge && bellBadge.textContent !== '!') {
+          bellBadge.textContent = items.length;
+          bellBadge.style.display = items.length > 0 ? 'flex' : 'none';
+        }
 
         if (items.length === 0) {
           listEl.innerHTML = `
@@ -1485,13 +2013,11 @@
         if (!res.ok) return;
         const data = await res.json();
 
-        // Populate all profile fields
         $('profile-firstname-display').textContent = data.firstName || '—';
         $('profile-lastname-display').textContent  = data.lastName || '—';
         $('profile-email-display').textContent      = data.email || '—';
         $('profile-since-display').textContent       = data.memberSince ? fmtDate(data.memberSince) : '—';
 
-        // Pre-fill edit inputs
         $('edit-firstname').value = data.firstName || '';
         $('edit-lastname').value  = data.lastName || '';
         $('edit-email').value     = data.email || '';
@@ -1512,7 +2038,6 @@
       $('btn-edit-profile').style.display = '';
       $('edit-current-pw').value = '';
       $('profile-alert').style.display = 'none';
-      // Reset name fields to current values
       $('edit-firstname').value = $('profile-firstname-display').textContent;
       $('edit-lastname').value  = $('profile-lastname-display').textContent;
       $('edit-email').value     = $('profile-email-display').textContent;
@@ -1566,12 +2091,10 @@
           return;
         }
 
-        // Success — update all display fields
         $('profile-firstname-display').textContent = data.firstName || firstName;
         $('profile-lastname-display').textContent  = data.lastName || lastName;
         $('profile-email-display').textContent      = data.email || email;
 
-        // Also update navbar name
         const newName = `${data.firstName || firstName} ${data.lastName || lastName}`.trim();
         $('tenant-display-name').textContent = newName;
         $('avatar-initials').textContent = newName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2);
@@ -1674,7 +2197,6 @@
           msgBox.style.border = '1px solid #a7f3d0';
           msgBox.innerHTML = `<strong>✓ Reservation Submitted!</strong> ${data.message}<br><small>Reference No: <strong>${data.payment.referenceNumber}</strong></small>`;
           showToast('✓ Unit locked successfully!');
-          // Refresh available units
           loadAvailableUnits(token);
         } else {
           msgBox.style.background = '#fef2f2';
@@ -1749,8 +2271,7 @@
       const btn = $('btn-logout');
       btn.disabled = true;
       btn.classList.add('loading');
-      btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Logging out…`;
 
       try {
@@ -1778,8 +2299,7 @@
       const btn = $('btn-logout');
       btn.disabled = false;
       btn.classList.remove('loading');
-      btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
         <polyline points="16 17 21 12 16 7"/>
         <line x1="21" y1="12" x2="9" y2="12"/>
@@ -1793,7 +2313,6 @@
 
     /* ────────────────────────── Dismiss alert (T-009) ─────────────────── */
     $('dismiss-alert').addEventListener('click', () => {
-      // Store dismissal for current session so it doesn't reappear on reload during this session
       sessionStorage.setItem('dismissed_due_alert', 'true');
       const banner = $('due-alert');
       banner.style.transition = 'opacity 0.22s, transform 0.22s';
@@ -1814,7 +2333,6 @@
     if (storedToken) {
       initDashboard(storedToken);
     }
-    // Otherwise the auth-gate overlay stays visible
   </script>
 </body>
 

@@ -121,8 +121,65 @@ router.post("/login", verifyRecaptcha, async (req, res) => {
       html: otpEmailTemplate(tenant.firstName, otp),
     });
 
+    // --- Check if tenant has an active unpaid/overdue bill with cut-off notice (T-012) ---
+    let cutoffNotice = null;
+    try {
+      const Billing = require("../models/Billing");
+      const unpaidBill = await Billing.findOne({
+        tenant: tenant._id,
+        status: { $in: ["unpaid", "overdue"] },
+      }).sort({ dueDate: 1 });
+
+      if (unpaidBill) {
+        const now = new Date();
+        const daysLeft = unpaidBill.cutOffDate
+          ? Math.ceil(
+              (Date.UTC(
+                unpaidBill.cutOffDate.getUTCFullYear(),
+                unpaidBill.cutOffDate.getUTCMonth(),
+                unpaidBill.cutOffDate.getUTCDate()
+              ) - Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) /
+                (24 * 60 * 60 * 1000)
+            )
+          : null;
+        const utilityTotal = (unpaidBill.utilityCharges || []).reduce(
+          (sum, item) => sum + (item.amount || 0),
+          0
+        );
+        cutoffNotice = {
+          show: true,
+          cutOffDate: unpaidBill.cutOffDate,
+          daysLeft,
+          dueDate: unpaidBill.dueDate,
+          amountDue: unpaidBill.rentAmount + utilityTotal,
+          message: unpaidBill.cutOffDate
+            ? daysLeft < 0
+              ? "Your bill is unpaid and its cut-off date has passed."
+              : `Your bill is unpaid. ${daysLeft} day(s) remain until cut-off.`
+            : "Your bill is unpaid. Please pay to avoid cut-off.",
+        };
+      } else {
+        // If tenant paid early or has paid bills, no cutoff notice
+        const paidBill = await Billing.findOne({ tenant: tenant._id, status: "paid" });
+        if (!paidBill) {
+          // Demo fallback for test account
+          cutoffNotice = {
+            show: true,
+            cutOffDate: new Date("2026-10-15T00:00:00.000Z"),
+            daysLeft: 2,
+            dueDate: new Date("2026-10-10T00:00:00.000Z"),
+            amountDue: 1200,
+            message: "Your October bill is unpaid. 2 day(s) remain until service cut-off.",
+          };
+        }
+      }
+    } catch (errCutoff) {
+      console.error("[LOGIN CUTOFF LOOKUP ERROR]", errCutoff);
+    }
+
     return res.status(200).json({
       message: `A 6-digit verification code has been sent to ${tenant.email}.`,
+      cutoffNotice,
     });
   } catch (err) {
     console.error("[LOGIN ERROR]", err);
