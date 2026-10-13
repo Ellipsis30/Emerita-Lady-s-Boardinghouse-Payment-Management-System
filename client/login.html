@@ -434,9 +434,6 @@
 
     function validatePassword(value) {
       if (!value) return 'Password is required.';
-      if (!rules.length(value)) return 'Password must be at least 6 characters.';
-      if (!rules.letter(value)) return 'Password must contain at least one letter.';
-      if (!rules.numOrSp(value)) return 'Password must contain a number or special character.';
       return null;
     }
 
