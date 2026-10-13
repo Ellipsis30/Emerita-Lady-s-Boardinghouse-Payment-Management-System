@@ -9,63 +9,91 @@ const router = express.Router();
 // Returns a due-date alert payload for the authenticated tenant.
 //
 // Response shape:
-//   { show: boolean, daysLeft: number|null, dueDate: string|null, amountDue: number|null }
+//   {
+//     show: boolean,
+//     isPaid: boolean,
+//     urgency: 'overdue' | 'critical' | 'approaching' | 'normal' | null,
+//     daysLeft: number|null,
+//     dueDate: string|null,
+//     amountDue: number|null,
+//     billingMonth: string|null
+//   }
 //
 // Rules:
-//   - Looks for the *latest* billing record with status "unpaid" or "overdue".
-//   - `show` = true when the unpaid due date is within 3 days (including today
-//     and days past due — negative daysLeft).
-//   - `amountDue` = rentAmount + sum(utilityCharges)
+//   - Disappears once the bill is paid (if latest bill is paid, show = false, isPaid = true).
+//   - If unpaid bill exists:
+//       * overdue: daysLeft < 0
+//       * critical: daysLeft === 0
+//       * approaching: 1 <= daysLeft <= 3
+//       * normal: daysLeft > 3
+//   - Shows days left and amount due.
 // ─────────────────────────────────────────────────────────────────────────────
 router.get("/due-date", authTenant, async (req, res) => {
   try {
     const tenantId = req.tenant.id;
 
-    // Find the most recent unpaid/overdue billing record for this tenant
-    const billing = await Billing.findOne({
+    // Check the most recent billing record for this tenant overall
+    const latestBill = await Billing.findOne({ tenant: tenantId }).sort({ dueDate: -1 });
+
+    // If there is no bill at all, or if the latest bill is paid and no unpaid bills exist
+    const unpaidBill = await Billing.findOne({
       tenant: tenantId,
       status: { $in: ["unpaid", "overdue"] },
-    }).sort({ dueDate: 1 }); // earliest due date first (most urgent)
+    }).sort({ dueDate: 1 }); // Earliest due first
 
-    // No outstanding bill → no alert
-    if (!billing) {
+    if (!unpaidBill) {
+      const isPaid = latestBill ? latestBill.status === "paid" : true;
       return res.status(200).json({
         show: false,
+        isPaid,
+        urgency: null,
         daysLeft: null,
         dueDate: null,
-        amountDue: null,
+        amountDue: 0,
+        billingMonth: latestBill ? latestBill.billingMonth : null,
       });
     }
 
-    // Calculate days remaining until the due date
+    // Unpaid bill is present
     const now = new Date();
-    // Strip time components so comparison is date-only
     const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const dueMidnight = new Date(
-      billing.dueDate.getFullYear(),
-      billing.dueDate.getMonth(),
-      billing.dueDate.getDate()
+      unpaidBill.dueDate.getFullYear(),
+      unpaidBill.dueDate.getMonth(),
+      unpaidBill.dueDate.getDate()
     );
 
     const msPerDay = 1000 * 60 * 60 * 24;
     const daysLeft = Math.round((dueMidnight - todayMidnight) / msPerDay);
 
-    // Show the alert only when the due date is within 3 days
-    // (includes today = 0, and overdue = negative daysLeft)
-    const show = daysLeft <= 3;
+    // Urgency categorization
+    let urgency = "normal";
+    if (daysLeft < 0) {
+      urgency = "overdue";
+    } else if (daysLeft === 0) {
+      urgency = "critical";
+    } else if (daysLeft <= 3) {
+      urgency = "approaching";
+    }
 
     // Total amount due = rent + all utility charges
-    const utilityTotal = (billing.utilityCharges || []).reduce(
+    const utilityTotal = (unpaidBill.utilityCharges || []).reduce(
       (sum, item) => sum + (item.amount || 0),
       0
     );
-    const amountDue = billing.rentAmount + utilityTotal;
+    const amountDue = unpaidBill.rentAmount + utilityTotal;
+
+    // The alert is displayed when approaching (within 3 days), critical, or overdue
+    const show = daysLeft <= 3;
 
     return res.status(200).json({
       show,
+      isPaid: false,
+      urgency,
       daysLeft,
-      dueDate: billing.dueDate.toISOString().split("T")[0], // "YYYY-MM-DD"
+      dueDate: unpaidBill.dueDate.toISOString().split("T")[0],
       amountDue,
+      billingMonth: unpaidBill.billingMonth,
     });
   } catch (err) {
     console.error("[DUE DATE ALERT ERROR]", err);
