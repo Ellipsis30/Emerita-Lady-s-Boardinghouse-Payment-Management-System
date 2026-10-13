@@ -6,39 +6,192 @@
   <title>Admin Dashboard - Emerita Boardinghouse</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    body { background-color: #f8fafc; color: #1e293b; display: flex; flex-direction: column; align-items: center; min-height: 100vh; padding: 40px 20px; }
-    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; max-width: 600px; width: 100%; padding: 32px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); text-align: center; }
-    h1 { font-size: 24px; color: #0f172a; margin-bottom: 8px; }
-    p { color: #64748b; margin-bottom: 24px; line-height: 1.5; }
-    .btn-logout { padding: 10px 20px; background: #ef4444; color: white; border: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
-    .btn-logout:hover { background: #dc2626; }
-    .alert { padding: 10px 14px; border-radius: 6px; font-size: 13px; margin-bottom: 16px; display: none; }
-    .alert.success { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
-    .alert.error { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    :root { color-scheme: light; --ink: #17252d; --muted: #62727a; --line: #dce4e6; --paper: #fff; --ground: #f2f6f5; --teal: #087e75; --red: #b4232f; --amber: #a65b08; --green: #16734b; }
+    body { background: var(--ground); color: var(--ink); min-height: 100vh; }
+    header { height: 64px; background: var(--paper); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 max(22px, calc((100vw - 1120px) / 2)); }
+    .brand { font-size: 15px; font-weight: 700; }
+    .btn-logout { padding: 8px 12px; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-logout:hover { border-color: var(--red); color: var(--red); }
+    main { max-width: 1120px; padding: 32px 20px 52px; margin: 0 auto; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+    h1 { font-size: 24px; margin-bottom: 5px; }
+    .subheading { color: var(--muted); font-size: 14px; }
+    .calendar-layout { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(260px, .85fr); border: 1px solid var(--line); background: var(--paper); }
+    .calendar-panel { min-width: 0; }
+    .calendar-toolbar { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; border-bottom: 1px solid var(--line); }
+    .month-label { font-size: 17px; font-weight: 700; }
+    .month-controls { display: flex; gap: 6px; }
+    .icon-button { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); font-size: 20px; line-height: 1; cursor: pointer; }
+    .icon-button:hover, .icon-button:focus-visible { border-color: var(--teal); color: var(--teal); }
+    .weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .weekdays { padding: 10px 12px 0; }
+    .weekday { text-align: center; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 6px 0; }
+    .calendar-grid { padding: 0 12px 14px; }
+    .day-cell { min-width: 0; min-height: 76px; padding: 7px; border: 0; border-top: 1px solid var(--line); border-right: 1px solid var(--line); background: #fff; text-align: left; cursor: pointer; color: var(--ink); }
+    .day-cell:nth-child(7n) { border-right: 0; }
+    .day-cell:disabled { cursor: default; background: #f8faf9; }
+    .day-cell:not(:disabled):hover { background: #f0faf8; }
+    .day-cell.selected { box-shadow: inset 0 0 0 2px var(--teal); background: #effaf8; }
+    .day-number { display: block; font-size: 13px; font-weight: 600; }
+    .day-count { display: block; margin-top: 7px; color: var(--muted); font-size: 10px; line-height: 1.3; }
+    .day-markers { display: flex; gap: 3px; margin-top: 5px; }
+    .marker { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .marker.unpaid { background: var(--amber); }
+    .marker.overdue { background: var(--red); }
+    .day-detail { min-height: 360px; padding: 20px; border-left: 1px solid var(--line); background: #fbfcfc; }
+    .detail-date { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+    .detail-count { color: var(--muted); font-size: 12px; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
+    .tenant-row { padding: 13px 0; border-bottom: 1px solid var(--line); }
+    .tenant-name { font-size: 13px; font-weight: 650; }
+    .tenant-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; color: var(--muted); font-size: 12px; }
+    .status { font-weight: 700; text-transform: capitalize; }
+    .status.paid { color: var(--green); }
+    .status.unpaid { color: var(--amber); }
+    .status.overdue { color: var(--red); }
+    .legend { display: flex; gap: 18px; padding: 12px 18px 16px; color: var(--muted); font-size: 11px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .alert { padding: 10px 14px; margin-bottom: 16px; color: #8d1e28; background: #fff1f1; border: 1px solid #f0c7cb; font-size: 13px; }
+    .empty, .loading { color: var(--muted); font-size: 13px; line-height: 1.5; padding: 20px 0; }
+    @media (max-width: 760px) { .calendar-layout { grid-template-columns: 1fr; } .day-detail { min-height: 180px; border-left: 0; border-top: 1px solid var(--line); } .day-cell { min-height: 64px; padding: 5px; } .day-count { font-size: 9px; } }
+    @media (max-width: 420px) { main { padding: 22px 12px 36px; } header { padding: 0 12px; } .day-cell { min-height: 58px; } .day-count { overflow: hidden; max-height: 24px; } .legend { gap: 10px; padding-inline: 12px; } }
   </style>
 </head>
 <body>
-
-  <div class="card">
-    <div id="alert-box" class="alert"></div>
-    <h1>Welcome, Admin!</h1>
-    <p>You have successfully logged into the Emerita Boardinghouse Management System.</p>
-    
-    <button onclick="handleLogout()" id="btn-logout" class="btn-logout">Log Out</button>
-  </div>
+  <header>
+    <div class="brand">Emerita Boardinghouse</div>
+    <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+  </header>
+  <main>
+    <div id="alert-box" class="alert" hidden></div>
+    <div class="page-heading">
+      <div><h1>Rent calendar</h1><div class="subheading">Monthly due dates and tenant payment status</div></div>
+    </div>
+    <section class="calendar-layout" aria-label="Rent due date calendar">
+      <div class="calendar-panel">
+        <div class="calendar-toolbar">
+          <div class="month-label" id="month-label">Loading…</div>
+          <div class="month-controls">
+            <button class="icon-button" id="previous-month" type="button" title="Previous month" aria-label="Previous month">‹</button>
+            <button class="icon-button" id="next-month" type="button" title="Next month" aria-label="Next month">›</button>
+          </div>
+        </div>
+        <div class="weekdays" aria-hidden="true">
+          <span class="weekday">Sun</span><span class="weekday">Mon</span><span class="weekday">Tue</span><span class="weekday">Wed</span><span class="weekday">Thu</span><span class="weekday">Fri</span><span class="weekday">Sat</span>
+        </div>
+        <div class="calendar-grid" id="calendar-grid" aria-live="polite"></div>
+        <div class="legend"><span><i class="marker"></i> Paid</span><span><i class="marker unpaid"></i> Unpaid</span><span><i class="marker overdue"></i> Overdue</span></div>
+      </div>
+      <aside class="day-detail" id="day-detail" aria-live="polite"><div class="loading">Loading calendar…</div></aside>
+    </section>
+  </main>
 
   <script>
-    // Security check: Ensure the user is actually logged in
     const token = localStorage.getItem("landladyToken");
     if (!token) {
       window.location.href = "login.html";
     }
 
-    function showAlert(msg, isSuccess = true) {
+    const API = "http://localhost:5000/api/landlady/calendar";
+    const monthCursor = new Date();
+    let dueDates = [];
+    let selectedDate = null;
+
+    function showAlert(msg) {
       const box = document.getElementById("alert-box");
-      box.className = `alert ${isSuccess ? 'success' : 'error'}`;
+      box.className = "alert";
+      box.hidden = false;
       box.textContent = msg;
     }
+
+    function dateKey(date) {
+      return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+    }
+
+    async function loadCalendar() {
+      const year = monthCursor.getUTCFullYear();
+      const month = monthCursor.getUTCMonth() + 1;
+      document.getElementById("month-label").textContent = monthCursor.toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
+      document.getElementById("calendar-grid").innerHTML = '<div class="loading">Loading dates…</div>';
+      document.getElementById("day-detail").innerHTML = '<div class="loading">Loading tenant statuses…</div>';
+      try {
+        const response = await fetch(`${API}?year=${year}&month=${month}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.status === 401 || response.status === 403) {
+          localStorage.removeItem("landladyToken");
+          window.location.href = "login.html";
+          return;
+        }
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Could not load the rent calendar.");
+        dueDates = data.dueDates || [];
+        selectedDate = selectedDate && selectedDate.startsWith(`${year}-${String(month).padStart(2, "0")}`)
+          ? selectedDate
+          : dateKey(new Date(Date.UTC(year, month - 1, 1)));
+        renderCalendar(year, month);
+        renderSelectedDate();
+      } catch (error) {
+        showAlert(error.message || "Could not connect to the server.");
+        document.getElementById("calendar-grid").innerHTML = "";
+        document.getElementById("day-detail").innerHTML = '<div class="empty">Calendar data is unavailable.</div>';
+      }
+    }
+
+    function renderCalendar(year, month) {
+      const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+      const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      const byDate = new Map();
+      dueDates.forEach((item) => {
+        const key = dateKey(new Date(item.dueDate));
+        if (!byDate.has(key)) byDate.set(key, []);
+        byDate.get(key).push(item);
+      });
+      let html = "";
+      for (let slot = 0; slot < firstWeekday; slot += 1) html += '<button class="day-cell" disabled aria-hidden="true"></button>';
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const key = dateKey(new Date(Date.UTC(year, month - 1, day)));
+        const items = byDate.get(key) || [];
+        const markers = items.map((item) => `<i class="marker ${item.status}" aria-hidden="true"></i>`).join("");
+        const dueLabel = items.length ? `${items.length} due` : "";
+        html += `<button class="day-cell ${key === selectedDate ? "selected" : ""}" data-date="${key}" type="button" aria-label="${key}${items.length ? `, ${items.length} tenants due` : ""}" aria-pressed="${key === selectedDate}"><span class="day-number">${day}</span><span class="day-count">${dueLabel}</span><span class="day-markers">${markers}</span></button>`;
+      }
+      document.getElementById("calendar-grid").innerHTML = html;
+    }
+
+    function renderSelectedDate() {
+      const selected = new Date(`${selectedDate}T00:00:00Z`);
+      const items = dueDates.filter((item) => dateKey(new Date(item.dueDate)) === selectedDate);
+      const heading = selected.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+      const content = items.length ? items.map((item) => {
+        const tenant = item.tenant || {};
+        const tenantName = [tenant.firstName, tenant.lastName].filter(Boolean).join(" ") || "Tenant";
+        const amount = Number(item.amountDue || 0).toLocaleString("en-PH", { style: "currency", currency: "PHP" });
+        return `<div class="tenant-row"><div class="tenant-name">${escapeHtml(tenantName)}</div><div class="tenant-meta"><span>${amount}</span><span class="status ${item.status}">${item.status}</span></div></div>`;
+      }).join("") : '<div class="empty">No tenants are due on this date.</div>';
+      document.getElementById("day-detail").innerHTML = `<div class="detail-date">${heading}</div><div class="detail-count">${items.length} tenant${items.length === 1 ? "" : "s"} due</div>${content}`;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    }
+
+    document.getElementById("calendar-grid").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-date]");
+      if (!button) return;
+      selectedDate = button.dataset.date;
+      renderCalendar(monthCursor.getUTCFullYear(), monthCursor.getUTCMonth() + 1);
+      renderSelectedDate();
+    });
+    document.getElementById("previous-month").addEventListener("click", () => {
+      monthCursor.setUTCMonth(monthCursor.getUTCMonth() - 1);
+      selectedDate = null;
+      loadCalendar();
+    });
+    document.getElementById("next-month").addEventListener("click", () => {
+      monthCursor.setUTCMonth(monthCursor.getUTCMonth() + 1);
+      selectedDate = null;
+      loadCalendar();
+    });
 
     async function handleLogout() {
       const btn = document.getElementById("btn-logout");
@@ -46,7 +199,6 @@
       btn.textContent = "Logging out...";
 
       try {
-        // Optional: Call the backend logout route
         await fetch("http://localhost:5000/api/landlady/logout", {
           method: "POST",
           headers: {
@@ -55,23 +207,18 @@
           }
         });
 
-        // 1. Clear the token from local storage
         localStorage.removeItem("landladyToken");
-
-        showAlert("You have been logged out successfully. Redirecting...", true);
-        
-        // 2. Redirect back to login
-        setTimeout(() => {
-          window.location.href = "login.html";
-        }, 1200);
+        window.location.href = "login.html";
 
       } catch (err) {
         console.error("Logout error:", err);
-        // Even if the server request fails, we should clear local token and redirect
         localStorage.removeItem("landladyToken");
         window.location.href = "login.html";
       }
     }
+
+    document.getElementById("btn-logout").addEventListener("click", handleLogout);
+    if (token) loadCalendar();
   </script>
 </body>
 </html>

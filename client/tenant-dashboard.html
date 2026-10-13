@@ -160,9 +160,12 @@
       padding: 14px 18px;
       border-radius: 10px;
       margin-bottom: 24px;
-      background: #fff7ed;
-      border: 1.5px solid #fed7aa;
-      color: #7c2d12;
+      background: #991b1b;
+      border: 1.5px solid #7f1d1d;
+      color: #fff;
+      border-radius: 6px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 12px rgba(127, 29, 29, .2);
       animation: slideDown 0.28s ease;
     }
 
@@ -612,6 +615,28 @@
       border-color: var(--indigo);
       color: var(--indigo);
     }
+
+    .receipt-filters { display: flex; align-items: end; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .receipt-filters label { display: grid; gap: 5px; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .receipt-filters select, .receipt-filters input { height: 36px; min-width: 116px; padding: 0 9px; border: 1px solid var(--border); border-radius: 5px; background: #fff; color: var(--text); font: inherit; font-size: 13px; }
+    .receipt-button { min-height: 34px; padding: 0 11px; border: 1px solid var(--border); border-radius: 5px; background: #fff; color: var(--text); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+    .receipt-button:hover:not(:disabled) { border-color: var(--indigo); color: var(--indigo); }
+    .receipt-button:disabled { opacity: .45; cursor: default; }
+    .receipt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--border); }
+    .receipt-main { min-width: 0; }
+    .receipt-title { color: var(--text); font-size: 13px; font-weight: 700; }
+    .receipt-meta { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .receipt-amount { white-space: nowrap; font-size: 13px; font-weight: 700; }
+    .receipt-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding-top: 14px; }
+    .receipt-page-label { color: var(--muted); font-size: 12px; }
+    #receipt-dialog { width: min(480px, calc(100vw - 28px)); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: 8px; color: var(--text); box-shadow: 0 18px 50px rgba(15,23,42,.22); }
+    #receipt-dialog::backdrop { background: rgba(15,23,42,.48); }
+    .receipt-dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 17px 20px; border-bottom: 1px solid var(--border); }
+    .receipt-dialog-header h2 { font-size: 17px; }
+    .receipt-detail { padding: 18px 20px 22px; }
+    .receipt-detail-row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .receipt-detail-row span:first-child { color: var(--muted); }
+    @media (max-width: 540px) { .receipt-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .receipt-row .receipt-button { grid-column: 1 / -1; justify-self: start; } }
   </style>
 </head>
 
@@ -652,8 +677,8 @@
   <!-- ── Main content ─────────────────────────────────────────────────────── -->
   <main class="page">
 
-    <!-- T-012: Cut-off Notice Banner (always displayed as demo preview) -->
-    <div class="cutoff-banner show" id="cutoff-banner" role="alert">
+  <!-- T-012: Persistent cut-off notice -->
+  <div class="cutoff-banner" id="cutoff-banner" role="alert">
       <div class="alert-icon">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
           stroke-linecap="round" stroke-linejoin="round">
@@ -663,32 +688,27 @@
         </svg>
       </div>
       <div class="alert-body">
-        <div class="alert-title" id="cutoff-title">⚡ Service Cut-off Notice — October 10, 2026</div>
-        <div class="alert-sub" id="cutoff-sub">Electricity and water service may be interrupted due to non-payment. Please settle your outstanding balance immediately to avoid disconnection.</div>
+        <div class="alert-title" id="cutoff-title">Service cut-off notice</div>
+        <div class="alert-sub" id="cutoff-sub"></div>
+        <div class="alert-amount" id="cutoff-amount"></div>
       </div>
     </div>
 
-    <!-- T-009: Due-date Alert Banner (always displayed as demo preview) -->
-    <div class="due-alert show approaching" id="due-alert" role="alert">
-      <div class="alert-icon" id="alert-icon">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-        </svg>
-      </div>
+    <!-- T-009: Due-date alert -->
+    <div class="due-alert" id="due-alert" role="alert">
+      <div class="alert-icon" id="alert-icon"></div>
       <div class="alert-body">
-        <div class="alert-title" id="alert-title">🔔 Rent Due Soon</div>
-        <div class="alert-sub"  id="alert-sub">Your rent is due in 2 day(s) on October 10, 2026.</div>
-        <div class="alert-amount" id="alert-amount">Amount due: ₱1,200.00</div>
+        <div class="alert-title" id="alert-title"></div>
+        <div class="alert-sub" id="alert-sub"></div>
+        <div class="alert-amount" id="alert-amount"></div>
       </div>
-      <button class="dismiss-btn" id="dismiss-alert" aria-label="Dismiss alert">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
-          stroke-linecap="round" stroke-linejoin="round">
+      <button class="dismiss-btn" id="dismiss-alert" aria-label="Dismiss due-date alert" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
         </svg>
       </button>
     </div>
+
 
     <!-- Summary stats -->
     <p class="section-label">Overview</p>
@@ -726,6 +746,35 @@
           <span class="billing-label">Due Date</span>
           <span class="billing-val"><div class="skeleton" style="width:100px;height:18px;"></div></span>
         </div>
+      </div>
+    </div>
+
+    <div class="card" aria-labelledby="receipt-heading">
+      <div class="card-title" id="receipt-heading">Receipt History</div>
+      <div class="card-sub">Approved rent payments</div>
+      <div class="receipt-filters">
+        <label>Month
+          <select id="receipt-month">
+            <option value="">All months</option>
+            <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+            <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+            <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+            <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+          </select>
+        </label>
+        <label>Year
+          <input id="receipt-year" type="number" min="1900" max="9999" placeholder="Any year" />
+        </label>
+        <button class="receipt-button" id="receipt-apply" type="button">Apply filters</button>
+        <button class="receipt-button" id="receipt-clear" type="button">Clear</button>
+      </div>
+      <div id="receipt-list" aria-live="polite">
+        <div style="text-align:center;padding:20px 0;color:var(--muted);font-size:13px;">Loading receipts…</div>
+      </div>
+      <div class="receipt-pagination">
+        <button class="receipt-button" id="receipt-previous" type="button" aria-label="Previous page">Previous</button>
+        <span class="receipt-page-label" id="receipt-page-label">Page 1</span>
+        <button class="receipt-button" id="receipt-next" type="button" aria-label="Next page">Next</button>
       </div>
     </div>
 
@@ -930,6 +979,14 @@
 
   </main>
 
+  <dialog id="receipt-dialog" aria-labelledby="receipt-dialog-title">
+    <div class="receipt-dialog-header">
+      <h2 id="receipt-dialog-title">Receipt details</h2>
+      <button class="receipt-button" id="receipt-close" type="button" aria-label="Close receipt details">Close</button>
+    </div>
+    <div class="receipt-detail" id="receipt-detail"></div>
+  </dialog>
+
   <!-- ── Toast ────────────────────────────────────────────────────────────── -->
   <div id="toast"></div>
 
@@ -972,6 +1029,7 @@
       loadCutoff(token);
       loadDueAlert(token);
       loadBilling(token);
+      loadReceipts(token);
       loadNotifications(token);
       loadProfile(token);
       loadLease(token);
@@ -988,20 +1046,26 @@
         const res = await fetch(`${BASE}/api/tenant/cutoff`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (!res.ok) return;
+        if (res.status === 401) { forceLogout(); return; }
+        if (!res.ok) throw new Error('Failed to load cut-off notice');
         const data = await res.json();
-        if (data.show) {
-          const banner = $('cutoff-banner');
-          $('cutoff-title').textContent = data.title || 'Service Cut-off Notice';
-          $('cutoff-sub').textContent   = data.message || '';
-          banner.classList.add('show');
-        }
+        const banner = $('cutoff-banner');
+        banner.classList.toggle('show', Boolean(data.show));
+        if (!data.show) return;
+
+        $('cutoff-title').textContent = 'Unpaid bill: service cut-off notice';
+        $('cutoff-sub').textContent = data.cutOffDate
+          ? `Cut-off date: ${fmtDate(data.cutOffDate)} · ${data.daysLeft < 0 ? `${Math.abs(data.daysLeft)} day(s) past cut-off` : `${data.daysLeft} day(s) left`}`
+          : data.message || 'Your bill remains unpaid. Please pay to avoid service cut-off.';
+        $('cutoff-amount').textContent = data.amountDue != null
+          ? `Amount due: ₱${data.amountDue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
+          : '';
       } catch (err) {
         console.error('[CUTOFF ERROR]', err);
       }
     }
 
-    /* ────────────────────────── T-009: Due-date alert ──────────────────── */
+    /* ────────────────────────── T-009: Due-date stats ─────────────────── */
     async function loadDueAlert(token) {
       try {
         const res = await fetch(`${BASE}/api/tenant/alerts/due-date`, {
@@ -1077,7 +1141,7 @@
 
       $('alert-amount').textContent = amountDue != null
         ? `Amount due: ₱${amountDue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
-        : 'Amount due: ₱1,200.00';
+        : '';
     }
 
     function renderStats({ show, isPaid, daysLeft, dueDate, amountDue }) {
@@ -1086,8 +1150,8 @@
         daysEl.textContent = '✓ Paid';
         daysEl.className   = 'stat-value green';
       } else if (daysLeft === null) {
-        daysEl.textContent = '2';
-        daysEl.className   = 'stat-value indigo';
+        daysEl.textContent = '—';
+        daysEl.className   = 'stat-value';
       } else {
         daysEl.textContent = daysLeft < 0 ? `${Math.abs(daysLeft)} overdue` : daysLeft;
         daysEl.className   = `stat-value ${daysLeft < 0 ? 'red' : daysLeft <= 1 ? 'red' : daysLeft <= 3 ? 'indigo' : 'green'}`;
@@ -1096,10 +1160,10 @@
       // Amount
       $('stat-amount').textContent = amountDue != null
         ? `₱${amountDue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
-        : '₱1,200.00';
+        : isPaid ? '₱0.00' : '—';
 
       // Due date
-      $('stat-due-date').textContent = dueDate ? fmtDate(dueDate) : 'October 10, 2026';
+      $('stat-due-date').textContent = dueDate ? fmtDate(dueDate) : '—';
     }
 
     /* ────────────────── T-010: Detailed Billing & Penalties ─────────────── */
@@ -1207,6 +1271,100 @@
           </span>
         </div>
       `;
+    }
+
+    /* ────────────────────────── T-021: Receipt history ────────────────── */
+    let receiptPage = 1;
+    let receiptPages = 1;
+
+    $('receipt-apply').addEventListener('click', () => loadReceipts(getToken(), 1));
+    $('receipt-clear').addEventListener('click', () => {
+      $('receipt-month').value = '';
+      $('receipt-year').value = '';
+      loadReceipts(getToken(), 1);
+    });
+    $('receipt-previous').addEventListener('click', () => loadReceipts(getToken(), receiptPage - 1));
+    $('receipt-next').addEventListener('click', () => loadReceipts(getToken(), receiptPage + 1));
+    $('receipt-list').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-receipt-id]');
+      if (button) loadReceiptDetail(button.dataset.receiptId, getToken());
+    });
+    $('receipt-close').addEventListener('click', () => $('receipt-dialog').close());
+
+    async function loadReceipts(token, page = 1) {
+      if (!token) return;
+      const params = new URLSearchParams({ page: String(Math.max(1, page)), limit: '10' });
+      const month = $('receipt-month').value;
+      const year = $('receipt-year').value.trim();
+      if (month) params.set('month', month);
+      if (year) params.set('year', year);
+      $('receipt-list').innerHTML = '<div style="padding:20px 0;color:var(--muted);font-size:13px;">Loading receipts…</div>';
+
+      try {
+        const res = await fetch(`${BASE}/api/tenant/receipts?${params}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) { forceLogout(); return; }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Could not load receipts.');
+        receiptPage = data.pagination.page;
+        receiptPages = Math.max(1, data.pagination.pages);
+        renderReceipts(data.payments || []);
+        $('receipt-page-label').textContent = `Page ${receiptPage} of ${receiptPages}`;
+        $('receipt-previous').disabled = receiptPage <= 1;
+        $('receipt-next').disabled = receiptPage >= receiptPages;
+      } catch (err) {
+        $('receipt-list').innerHTML = `<div style="padding:20px 0;color:var(--muted);font-size:13px;">${escapeHtml(err.message)}</div>`;
+        $('receipt-page-label').textContent = 'Page 1';
+        $('receipt-previous').disabled = true;
+        $('receipt-next').disabled = true;
+      }
+    }
+
+    function renderReceipts(payments) {
+      if (!payments.length) {
+        $('receipt-list').innerHTML = '<div style="padding:22px 0;color:var(--muted);font-size:13px;">No approved receipts found.</div>';
+        return;
+      }
+      $('receipt-list').innerHTML = payments.map((payment) => {
+        const date = payment.paymentDate || payment.paidAt || payment.createdAt;
+        const reference = payment.receiptNumber || payment.referenceNumber || 'Receipt';
+        const amount = Number(payment.amount || 0).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
+        return `<div class="receipt-row"><div class="receipt-main"><div class="receipt-title">${escapeHtml(reference)}</div><div class="receipt-meta">${fmtDate(date)} · Approved</div></div><div class="receipt-amount">${amount}</div><button class="receipt-button" type="button" data-receipt-id="${escapeHtml(payment._id)}">View receipt</button></div>`;
+      }).join('');
+    }
+
+    async function loadReceiptDetail(paymentId, token) {
+      try {
+        const res = await fetch(`${BASE}/api/tenant/receipts/${encodeURIComponent(paymentId)}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) { forceLogout(); return; }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Could not load receipt details.');
+        const receipt = data.receipt;
+        const billing = receipt.billing || {};
+        const date = receipt.paymentDate || receipt.paidAt || receipt.createdAt;
+        const amount = Number(receipt.amount || 0).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
+        const method = receipt.paymentMethod || receipt.method || 'Not provided';
+        const reference = receipt.receiptNumber || receipt.referenceNumber || 'Not provided';
+        const receiptImage = typeof receipt.receiptImage === 'string' &&
+          (/^data:image\/(png|jpeg|webp);base64,/.test(receipt.receiptImage) || /^https?:\/\//.test(receipt.receiptImage))
+          ? `<div style="padding-top:14px;"><img src="${escapeHtml(receipt.receiptImage)}" alt="Payment receipt image" style="display:block;max-width:100%;max-height:320px;object-fit:contain;"></div>`
+          : '';
+        $('receipt-detail').innerHTML = `
+          <div class="receipt-detail-row"><span>Status</span><strong>Approved</strong></div>
+          <div class="receipt-detail-row"><span>Amount</span><strong>${amount}</strong></div>
+          <div class="receipt-detail-row"><span>Payment date</span><strong>${fmtDate(date)}</strong></div>
+          <div class="receipt-detail-row"><span>Method</span><strong>${escapeHtml(method)}</strong></div>
+          <div class="receipt-detail-row"><span>Reference</span><strong>${escapeHtml(reference)}</strong></div>
+          ${billing.billingMonth ? `<div class="receipt-detail-row"><span>Billing month</span><strong>${fmtDate(billing.billingMonth)}</strong></div>` : ''}
+          ${receiptImage}
+        `;
+        $('receipt-dialog').showModal();
+      } catch (err) {
+        showToast(err.message || 'Could not load receipt details.');
+      }
     }
 
     /* ────────────────── T-011: Notification Log ─────────────────────────── */

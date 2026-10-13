@@ -34,10 +34,12 @@ app.use("/api/tenant/alerts", require("./routes/tenantAlerts"));
 app.use("/api/tenant/billing", tenantBillingRoutes);
 app.use("/api/tenant/notifications", tenantNotificationRoutes);
 app.use("/api/tenant/cutoff", require("./routes/tenantCutoff"));
+app.use("/api/tenant/receipts", require("./routes/tenantReceiptHistory"));
 app.use("/api/tenant/profile", require("./routes/tenantProfile"));
 app.use("/api/tenant/lease", require("./routes/tenantLease"));
 app.use("/api/tenant/reservation", require("./routes/tenantReservation"));
 app.use("/api/tenant/payment/qr", require("./routes/tenantQrPayment"));
+app.use("/api/landlady/calendar", require("./routes/landladyCalendar"));
 
 // ── Database + Server ─────────────────────────────────────────────────────────
 mongoose
