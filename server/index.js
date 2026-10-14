@@ -18,10 +18,14 @@ app.use(express.json());
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use("/api/tenant/auth", authRateLimiter);
-app.use("/api/landlady", authRateLimiter);
+app.use("/api/landlady/login", authRateLimiter);
+app.use("/api/landlady/forgot-password", authRateLimiter);
+app.use("/api/landlady/verify-reset-code", authRateLimiter);
+app.use("/api/landlady/reset-password", authRateLimiter);
 
 app.use("/api/landlady", require("./routes/landladyAuth"));
 app.use("/api/landlady", require("./routes/landladyPasswordReset"));
+app.use("/api/landlady/tenants", require("./routes/landladyTenants"));
 
 app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");

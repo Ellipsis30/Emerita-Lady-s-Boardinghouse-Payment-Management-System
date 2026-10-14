@@ -3,6 +3,7 @@
 const express = require("express");
 const router = express.Router();
 const Landlady = require("../models/Landlady");
+const bcrypt = require("bcrypt");
 
 const crypto = require("crypto");
 const sendEmail = require("../utils/sendEmail");
@@ -61,9 +62,18 @@ router.post("/forgot-password", async (req, res) => {
           `,
         });
       } catch (emailErr) {
-        // Even if the email fails to send, we still return the generic success
-        // message below, so we don't reveal anything about the account's state.
         console.error("[Password Reset] Failed to send email:", emailErr);
+        try {
+          const cleanup = await Landlady.updateOne(
+            { _id: landlady._id, resetCodeHash },
+            { $set: { resetCodeHash: null, resetCodeExpires: null } }
+          );
+          if (cleanup.matchedCount === 0) {
+            console.warn("[Password Reset] Failed code was already replaced before cleanup.");
+          }
+        } catch (cleanupErr) {
+          console.error("[Password Reset] Failed to clear undelivered reset code:", cleanupErr);
+        }
       }
 
       console.log(`[Password Reset] Request matched landlady: ${landlady.email}`);
@@ -77,6 +87,80 @@ router.post("/forgot-password", async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: "Server error during password reset request." });
+  }
+});
+
+router.post("/verify-reset-code", async (req, res) => {
+  try {
+    const code = typeof req.body.code === "string" ? req.body.code.trim() : "";
+    if (!/^\d{6}$/.test(code)) {
+      return res.status(400).json({ message: "Enter the 6-digit code from your email." });
+    }
+
+    const resetCodeHash = crypto.createHash("sha256").update(code).digest("hex");
+    const landlady = await Landlady.findOne({
+      resetCodeHash,
+      resetCodeExpires: { $gt: new Date() },
+    }).select("_id");
+
+    if (!landlady) {
+      return res.status(400).json({ message: "That code is invalid or expired. Request a new code and try again." });
+    }
+
+    return res.status(200).json({ message: "Code verified. You may now continue to reset your password." });
+  } catch (err) {
+    console.error("[LANDLADY RESET CODE VERIFICATION ERROR]", err);
+    return res.status(500).json({ message: "Could not verify the code. Please try again." });
+  }
+});
+
+router.post("/reset-password", async (req, res) => {
+  try {
+    const code = typeof req.body.code === "string" ? req.body.code.trim() : "";
+    const newPassword = typeof req.body.newPassword === "string" ? req.body.newPassword : "";
+
+    if (!/^\d{6}$/.test(code) || !newPassword) {
+      return res.status(400).json({ message: "A valid 6-digit code and new password are required." });
+    }
+    if (newPassword.length < 8 || Buffer.byteLength(newPassword, "utf8") > 72) {
+      return res.status(400).json({ message: "Use a password of at least 8 characters and no more than 72 bytes." });
+    }
+
+    const resetCodeHash = crypto.createHash("sha256").update(code).digest("hex");
+    const now = new Date();
+    const landlady = await Landlady.findOne({
+      resetCodeHash,
+      resetCodeExpires: { $gt: now },
+    }).select("_id");
+
+    if (!landlady) {
+      return res.status(400).json({ message: "That code is invalid or expired. Request a new code and try again." });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const updatedLandlady = await Landlady.findOneAndUpdate(
+      {
+        _id: landlady._id,
+        resetCodeHash,
+        resetCodeExpires: { $gt: new Date() },
+      },
+      {
+        $set: { passwordHash },
+        $unset: { resetCodeHash: 1, resetCodeExpires: 1 },
+      },
+      { new: true }
+    ).select("_id");
+
+    if (!updatedLandlady) {
+      return res.status(400).json({ message: "That code has already been used or expired. Request a new code." });
+    }
+
+    return res.status(200).json({
+      message: "Password reset successfully. You can now sign in with your new password.",
+    });
+  } catch (err) {
+    console.error("[LANDLADY PASSWORD RESET ERROR]", err);
+    return res.status(500).json({ message: "Could not reset the password. Please try again." });
   }
 });
 

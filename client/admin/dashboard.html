@@ -10,6 +10,8 @@
     body { background: var(--ground); color: var(--ink); min-height: 100vh; }
     header { height: 64px; background: var(--paper); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; padding: 0 max(22px, calc((100vw - 1120px) / 2)); }
     .brand { font-size: 15px; font-weight: 700; }
+    .nav-link { margin-left: 18px; color: var(--teal); font-size: 13px; font-weight: 650; text-decoration: none; }
+    .nav-link:hover { text-decoration: underline; }
     .btn-logout { padding: 8px 12px; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; font-size: 13px; font-weight: 600; cursor: pointer; }
     .btn-logout:hover { border-color: var(--red); color: var(--red); }
     main { max-width: 1120px; padding: 32px 20px 52px; margin: 0 auto; }
@@ -58,7 +60,7 @@
 </head>
 <body>
   <header>
-    <div class="brand">Emerita Boardinghouse</div>
+    <div><span class="brand">Emerita Boardinghouse</span><a class="nav-link" href="tenants.html">Tenants</a></div>
     <button id="btn-logout" class="btn-logout" type="button">Log out</button>
   </header>
   <main>
@@ -194,6 +196,9 @@
     });
 
     async function handleLogout() {
+      const confirmed = window.confirm("Are you sure you want to log out?");
+      if (!confirmed) return;
+
       const btn = document.getElementById("btn-logout");
       btn.disabled = true;
       btn.textContent = "Logging out...";
