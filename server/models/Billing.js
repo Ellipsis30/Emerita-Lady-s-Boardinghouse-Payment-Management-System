@@ -43,6 +43,18 @@ const billingSchema = new mongoose.Schema(
       },
     ],
 
+    // Appliance fees (e.g. electric fan, rice cooker)
+    applianceFees: [
+      {
+        name: { type: String, required: true, trim: true },
+        amount: {
+          type: Number,
+          required: true,
+          min: [0, "Appliance fee cannot be negative"],
+        },
+      },
+    ],
+
     // ── Deadline & penalty config ─────────────────────────────────────────────
     dueDate: {
       type: Date,
