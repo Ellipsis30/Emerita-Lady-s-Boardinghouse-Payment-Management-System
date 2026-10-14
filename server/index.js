@@ -12,6 +12,12 @@ const authRateLimiter = require("./middleware/authRateLimiter");
 const tenantBillingRoutes = require("./routes/tenantBilling");
 const tenantNotificationRoutes = require("./routes/tenantNotifications");
 
+const tenantCashNoticeRoutes = require("./routes/tenantCashNotice");
+const tenantDigitalPaymentRoutes = require("./routes/tenantDigitalPayment");
+const tenantStatementRoutes = require("./routes/tenantStatement");
+const tenantReceiptsRoutes = require("./routes/tenantReceipts");
+
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -26,6 +32,11 @@ app.use("/api/landlady/reset-password", authRateLimiter);
 app.use("/api/landlady", require("./routes/landladyAuth"));
 app.use("/api/landlady", require("./routes/landladyPasswordReset"));
 app.use("/api/landlady/tenants", require("./routes/landladyTenants"));
+
+app.use("/api/tenant/cash-notice", tenantCashNoticeRoutes);
+app.use("/api/tenant/digital-payment", tenantDigitalPaymentRoutes);
+app.use("/api/tenant/statement", tenantStatementRoutes);
+app.use("/api/tenant/receipts", tenantReceiptsRoutes);
 
 app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");
