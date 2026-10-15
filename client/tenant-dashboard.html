@@ -1871,10 +1871,17 @@
         const date = receipt.paymentDate || receipt.paidAt || receipt.createdAt;
         const amount = Number(receipt.amount || 0).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
         const method = receipt.paymentMethod || receipt.method || 'Not provided';
-        const reference = receipt.receiptNumber || receipt.referenceNumber || 'Not provided';
-        const receiptImage = typeof receipt.receiptImage === 'string' &&
-          (/^data:image\/(png|jpeg|webp);base64,/.test(receipt.receiptImage) || /^https?:\/\//.test(receipt.receiptImage))
-          ? `<div style="padding-top:14px;"><img src="${escapeHtml(receipt.receiptImage)}" alt="Payment receipt image" style="display:block;max-width:100%;max-height:320px;object-fit:contain;"></div>`
+        let receiptImgSrc = '';
+        if (typeof receipt.receiptImage === 'string' && receipt.receiptImage.trim()) {
+          const imgStr = receipt.receiptImage.trim();
+          if (/^data:image\/(png|jpeg|webp);base64,/.test(imgStr) || /^https?:\/\//.test(imgStr)) {
+            receiptImgSrc = imgStr;
+          } else if (imgStr.startsWith('uploads/') || imgStr.startsWith('/uploads/')) {
+            receiptImgSrc = `${BASE}/${imgStr.replace(/^\/+/, '')}`;
+          }
+        }
+        const receiptImage = receiptImgSrc
+          ? `<div style="padding-top:14px;"><img src="${escapeHtml(receiptImgSrc)}" alt="Payment receipt image" style="display:block;max-width:100%;max-height:320px;object-fit:contain;border-radius:6px;border:1px solid var(--border);"></div>`
           : '';
         $('receipt-detail').innerHTML = `
           <div class="receipt-detail-row"><span>Status</span><strong>Approved</strong></div>

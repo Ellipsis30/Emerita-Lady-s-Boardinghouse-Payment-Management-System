@@ -12,6 +12,8 @@ const authRateLimiter = require("./middleware/authRateLimiter");
 const tenantBillingRoutes = require("./routes/tenantBilling");
 const tenantNotificationRoutes = require("./routes/tenantNotifications");
 
+const path = require("path");
+
 const tenantCashNoticeRoutes = require("./routes/tenantCashNotice");
 const tenantDigitalPaymentRoutes = require("./routes/tenantDigitalPayment");
 const tenantStatementRoutes = require("./routes/tenantStatement");
@@ -21,6 +23,8 @@ const tenantReceiptsRoutes = require("./routes/tenantReceipts");
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use(express.static(path.join(__dirname, "..", "client")));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use("/api/tenant/auth", authRateLimiter);
@@ -36,7 +40,7 @@ app.use("/api/landlady/tenants", require("./routes/landladyTenants"));
 app.use("/api/tenant/cash-notice", tenantCashNoticeRoutes);
 app.use("/api/tenant/digital-payment", tenantDigitalPaymentRoutes);
 app.use("/api/tenant/statement", tenantStatementRoutes);
-app.use("/api/tenant/receipts", tenantReceiptsRoutes);
+app.use("/api/tenant/recent-receipts", tenantReceiptsRoutes);
 
 app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");

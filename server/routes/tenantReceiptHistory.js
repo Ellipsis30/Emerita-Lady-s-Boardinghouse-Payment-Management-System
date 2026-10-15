@@ -68,23 +68,52 @@ router.get("/", authTenant, async (req, res) => {
       filter.$expr = { $eq: [{ $month: `$${dateField}` }, Number(month)] };
     }
 
+    const query = Payment.find(filter)
+      .sort({ [dateField]: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .select(getReceiptFields(Payment));
+    if (Payment.schema.path("billing")) {
+      query.populate("billing", "billingMonth dueDate");
+    }
+
     const [payments, total] = await Promise.all([
-      Payment.find(filter)
-        .sort({ [dateField]: -1, _id: -1 })
-        .skip((page - 1) * limit)
-        .limit(limit)
-        .select(getReceiptFields(Payment))
-        .lean(),
+      query.lean(),
       Payment.countDocuments(filter),
     ]);
 
     return res.status(200).json({
       payments,
+      receipts: payments,
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
       filters: { month: month === undefined ? null : Number(month), year: year === undefined ? null : Number(year) },
     });
   } catch (err) {
     console.error("[TENANT RECEIPT HISTORY ERROR]", err);
+    return res.status(500).json({ message: "Server error. Please try again later." });
+  }
+});
+
+// GET /api/tenant/receipts/recent -> returns last 5 approved receipts (T-020 compatibility)
+router.get("/recent", authTenant, async (req, res) => {
+  try {
+    const Payment = getPaymentModel();
+    if (!Payment) {
+      return res.status(503).json({ message: "Payment records are not available until the payment integration is installed." });
+    }
+    const dateField = getDateField(Payment);
+    const filter = { [getTenantField(Payment)]: req.tenant.id, status: "approved" };
+    const query = Payment.find(filter)
+      .sort({ [dateField]: -1, _id: -1 })
+      .limit(5)
+      .select(getReceiptFields(Payment));
+    if (Payment.schema.path("billing")) {
+      query.populate("billing", "billingMonth dueDate");
+    }
+    const receipts = await query.lean();
+    return res.status(200).json({ receipts, payments: receipts });
+  } catch (err) {
+    console.error("[RECENT RECEIPTS ERROR]", err);
     return res.status(500).json({ message: "Server error. Please try again later." });
   }
 });
