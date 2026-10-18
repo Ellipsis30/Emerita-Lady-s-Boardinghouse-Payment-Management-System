@@ -1,45 +1,93 @@
 const express = require("express");
 const crypto = require("crypto");
+const mongoose = require("mongoose");
 const QRCode = require("qrcode");
 const authTenant = require("../middleware/authTenant");
 const Payment = require("../models/Payment");
 const Billing = require("../models/Billing");
+const PAYMENT_TYPES = require("../config/paymentTypes");
 
 const router = express.Router();
+
+// ── EMVCo QRPh (BSP National Standard for GCash / Maya) ──────────────────────
+function crc16(str) {
+  let crc = 0xFFFF;
+  for (let c = 0; c < str.length; c++) {
+    crc ^= str.charCodeAt(c) << 8;
+    for (let i = 0; i < 8; i++) {
+      if (crc & 0x8000) {
+        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+      } else {
+        crc = (crc << 1) & 0xFFFF;
+      }
+    }
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function tlv(tag, val) {
+  const len = String(val.length).padStart(2, "0");
+  return tag + len + val;
+}
+
+function buildQRPhPayload(amount, referenceNumber) {
+  const amtStr = Number(amount).toFixed(2);
+  const sub28 = tlv("00", "ph.gov.bsp.qrph") + tlv("01", "09171234567");
+  const sub62 = tlv("01", referenceNumber) + tlv("05", referenceNumber);
+
+  let raw = "";
+  raw += tlv("00", "01"); // format indicator
+  raw += tlv("01", "12"); // dynamic QR with amount
+  raw += tlv("28", sub28); // QRPh National Merchant Identifier
+  raw += tlv("52", "6513"); // MCC
+  raw += tlv("53", "608"); // Currency: PHP
+  raw += tlv("54", amtStr); // Amount
+  raw += tlv("58", "PH"); // Country
+  raw += tlv("59", "EMERITA BOARDINGHOUSE"); // Merchant Name
+  raw += tlv("60", "MALAYBALAY"); // City
+  raw += tlv("62", sub62); // Additional reference number
+  raw += "6304"; // CRC placeholder
+
+  const crc = crc16(raw);
+  return raw + crc;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // T-016 | POST /api/tenant/payment/qr
 // Tenant pays by scanning an auto-generated QR code.
 //
 // Rules:
-//   - Generates the QR code in the backend using the qrcode package.
-//   - Returns the QR code data URL, amount, reference number, and payment ID.
+//   - Amount is determined server-side from PAYMENT_TYPES config.
+//   - Client-supplied amount is IGNORED.
+//   - Only 'rent' and 'reservation' types are accepted.
 // ─────────────────────────────────────────────────────────────────────────────
 router.post("/", authTenant, async (req, res) => {
   try {
     const tenantId = req.tenant.id;
-    const { amount, billingId, type = "rent" } = req.body;
+    const { billingId, type = "rent" } = req.body;
 
-    let payableAmount = Number(amount);
-
-    // If billingId provided, verify billing record
-    let billingRecord = null;
-    if (billingId) {
-      billingRecord = await Billing.findOne({ _id: billingId, tenant: tenantId });
-      if (!billingRecord) {
-        return res.status(404).json({ message: "Billing record not found for this tenant." });
-      }
-      if (!payableAmount || isNaN(payableAmount)) {
-        const utilityTotal = (billingRecord.utilityCharges || []).reduce(
-          (sum, u) => sum + (u.amount || 0),
-          0
-        );
-        payableAmount = billingRecord.rentAmount + utilityTotal;
-      }
+    // Validate type against server-side config
+    const typeConfig = PAYMENT_TYPES[type];
+    if (!typeConfig) {
+      return res.status(400).json({
+        message: `Invalid payment type. Allowed types: ${Object.keys(PAYMENT_TYPES).join(", ")}.`,
+      });
     }
 
-    if (!payableAmount || isNaN(payableAmount) || payableAmount <= 0) {
-      return res.status(400).json({ message: "A valid positive payment amount is required." });
+    // Amount is ALWAYS derived from server config — client value is ignored
+    const payableAmount = typeConfig.amount;
+
+    // If billingId provided for rent, verify billing record belongs to this tenant
+    let billingRecord = null;
+    if (billingId && type === "rent" && mongoose.isValidObjectId(billingId)) {
+      billingRecord = await Billing.findOne({ _id: billingId, tenant: tenantId });
+    }
+    // If not found or not passed, attempt to link with latest unpaid or overdue bill
+    if (!billingRecord && type === "rent") {
+      billingRecord = await Billing.findOne({
+        tenant: tenantId,
+        status: { $in: ["unpaid", "overdue"] },
+      }).sort({ dueDate: -1 });
     }
 
     // Generate unique reference number: PAY-YYYYMMDD-HEX
@@ -47,20 +95,41 @@ router.post("/", authTenant, async (req, res) => {
     const randomHex = crypto.randomBytes(3).toString("hex").toUpperCase();
     const referenceNumber = `PAY-${dateStr}-${randomHex}`;
 
-    // Payload encoded inside QR code
-    const qrPayload = JSON.stringify({
-      merchant: "Emerita Lady's Boardinghouse",
-      referenceNumber,
-      amount: payableAmount,
-      tenantId,
-      billingId: billingRecord ? billingRecord._id : null,
-      type,
-      generatedAt: new Date().toISOString(),
-    });
+const os = require("os");
 
-    // Auto-generate QR code as a base64 Data URL
-    const qrCodeDataUrl = await QRCode.toDataURL(qrPayload, {
-      errorCorrectionLevel: "H",
+function getLocalIp() {
+  const interfaces = os.networkInterfaces();
+  for (const name of Object.keys(interfaces)) {
+    if (/wi-?fi|wlan/i.test(name)) {
+      for (const iface of interfaces[name]) {
+        if (iface.family === "IPv4" && !iface.internal) {
+          return iface.address;
+        }
+      }
+    }
+  }
+  for (const name of Object.keys(interfaces)) {
+    if (/virtual|vmware|vbox|vethernet/i.test(name)) continue;
+    for (const iface of interfaces[name]) {
+      if (iface.family === "IPv4" && !iface.internal && !iface.address.startsWith("192.168.56.")) {
+        return iface.address;
+      }
+    }
+  }
+  return "localhost";
+}
+
+    // Host determination: if accessed via localhost or local network, resolve LAN IP so phone scan works!
+    const clientHost = req.headers.host || "localhost:5000";
+    const port = clientHost.includes(":") ? clientHost.split(":")[1] : "5000";
+    const lanIp = getLocalIp();
+    const hostForPhone = lanIp !== "localhost" ? `${lanIp}:${port}` : clientHost;
+
+    const checkoutUrl = `http://${hostForPhone}/demo-checkout.html?ref=${referenceNumber}&amount=${payableAmount}&type=${type}`;
+
+    // Auto-generate QR code as a base64 Data URL encoding the mobile checkout URL
+    const qrCodeDataUrl = await QRCode.toDataURL(checkoutUrl, {
+      errorCorrectionLevel: "M",
       type: "image/png",
       margin: 2,
       color: {
@@ -88,6 +157,7 @@ router.post("/", authTenant, async (req, res) => {
       referenceNumber,
       amount: payableAmount,
       qrCode: qrCodeDataUrl,
+      checkoutUrl,
       paymentId: payment._id,
       status: payment.status,
       type: payment.type,
@@ -97,6 +167,72 @@ router.post("/", authTenant, async (req, res) => {
   } catch (err) {
     console.error("[TENANT QR PAYMENT ERROR]", err);
     return res.status(500).json({ message: "Server error generating QR code payment." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/tenant/payment/qr/status/:referenceNumber
+// Allows the tenant dashboard (and mobile UI) to poll the status of a payment.
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/status/:referenceNumber", async (req, res) => {
+  try {
+    const { referenceNumber } = req.params;
+    const payment = await Payment.findOne({ referenceNumber });
+    if (!payment) {
+      return res.status(404).json({ message: "Payment record not found." });
+    }
+    return res.status(200).json({
+      status: payment.status,
+      referenceNumber: payment.referenceNumber,
+      amount: payment.amount,
+      type: payment.type,
+      updatedAt: payment.updatedAt,
+    });
+  } catch (err) {
+    console.error("[PAYMENT STATUS ERROR]", err);
+    return res.status(500).json({ message: "Server error checking payment status." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/tenant/payment/qr/confirm-demo
+// Triggered when the user taps "Pay" on the phone or simulator UI.
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/confirm-demo", async (req, res) => {
+  try {
+    const { referenceNumber } = req.body;
+    if (!referenceNumber) {
+      return res.status(400).json({ message: "Reference number is required." });
+    }
+    const payment = await Payment.findOne({ referenceNumber });
+    if (!payment) {
+      return res.status(404).json({ message: "Payment record not found." });
+    }
+
+    payment.status = "approved";
+    await payment.save();
+
+    // If associated billing, mark billing as paid
+    if (payment.billing) {
+      await Billing.findByIdAndUpdate(payment.billing, { status: "paid" });
+    }
+
+    // If reservation, mark unit status as reserved
+    if (payment.type === "reservation") {
+      const Unit = require("../models/Unit");
+      await Unit.findOneAndUpdate({ status: { $in: ["available", "locked"] } }, { status: "reserved" });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Payment successfully transacted and approved!",
+      referenceNumber: payment.referenceNumber,
+      amount: payment.amount,
+      status: payment.status,
+    });
+  } catch (err) {
+    console.error("[CONFIRM DEMO ERROR]", err);
+    return res.status(500).json({ message: "Server error confirming payment." });
   }
 });
 

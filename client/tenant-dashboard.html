@@ -844,6 +844,180 @@
       width: 90%;
       text-align: center;
     }
+
+    /* ── T-016 & T-018: Pay Now & Digital Payment Styles ────────────────────── */
+    .profile-input[readonly] {
+      background: #f1f5f9 !important;
+      color: #334155 !important;
+      cursor: not-allowed;
+      border-color: #cbd5e1;
+      font-weight: 700;
+    }
+    .payment-stepper {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pay-card-section {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .pay-step-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .pay-step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--indigo);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .qr-hero-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+    }
+    .qr-hero-box img {
+      width: 170px;
+      height: 170px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      margin-bottom: 8px;
+    }
+    .upload-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .upload-zone:hover {
+      border-color: var(--indigo);
+      background: #f5f3ff;
+    }
+    .receipt-preview-wrap {
+      margin-top: 10px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 7px;
+    }
+    .receipt-preview-img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 5px;
+      border: 1px solid #10b981;
+    }
+    .field-error-msg {
+      font-size: 11px;
+      color: var(--red-txt);
+      margin-top: 4px;
+      display: none;
+      font-weight: 600;
+    }
+
+    /* ── T-019: Itemized Statement Styles ───────────────────────────────────── */
+    .stmt-header-card {
+      background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .stmt-header-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+    }
+    .stmt-meta-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .stmt-meta-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stmt-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .stmt-table th {
+      background: #f1f5f9;
+      padding: 8px 12px;
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .stmt-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      color: var(--text);
+    }
+    .stmt-table tr:last-child td {
+      border-bottom: 1px solid var(--border);
+    }
+    .stmt-cat-row {
+      background: #fafafc;
+      font-weight: 700;
+      color: var(--indigo);
+      font-size: 12px;
+    }
+    .stmt-total-card {
+      background: #fff;
+      border: 2px solid var(--indigo);
+      border-radius: 9px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .stmt-total-amount {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--indigo);
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      #pane-statement, #pane-statement * { visibility: visible !important; }
+      #pane-statement { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
+      .stmt-actions { display: none !important; }
+    }
   </style>
 </head>
 
@@ -895,6 +1069,18 @@
         <button type="button" class="side-item active" id="nav-dashboard" onclick="selectNav('dashboard')">
           <span class="side-icon">📊</span>
           <span>Dashboard</span>
+        </button>
+
+        <!-- Billing Statement (T-019) -->
+        <button type="button" class="side-item" id="nav-billing" onclick="openSectionModal('pane-statement', 'Current Billing Statement', 'T-019')">
+          <span class="side-icon">📄</span>
+          <span>Billing Statement</span>
+        </button>
+
+        <!-- Pay Now (T-016 & T-018) -->
+        <button type="button" class="side-item" id="nav-pay" onclick="openPayNow('rent')">
+          <span class="side-icon">💳</span>
+          <span>Pay Now</span>
         </button>
 
         <!-- Receipt history -->
@@ -957,8 +1143,8 @@
           </div>
           <div class="alert-body">
             <div class="alert-title" id="cutoff-title">Unpaid bill: service cut-off notice</div>
-            <div class="alert-sub" id="cutoff-sub">Cut-off date: October 15, 2026 · 2 day(s) left until service disconnection</div>
-            <div class="alert-amount" id="cutoff-amount">Amount due: ₱1,200.00</div>
+            <div class="alert-sub" id="cutoff-sub">Cut-off date: October 15, 2026 · 2 day(s) left until service disconnection <a href="#" onclick="event.preventDefault(); openSectionModal('pane-statement', 'Current Billing Statement', 'T-019');" style="color:#b91c1c;font-weight:700;text-decoration:underline;margin-left:6px;">View Bill →</a></div>
+            <div class="alert-amount" id="cutoff-amount">Amount due: ₱1,800.00</div>
           </div>
         </div>
 
@@ -972,8 +1158,8 @@
           </div>
           <div class="alert-body">
             <div class="alert-title" id="alert-title">🔔 Rent Due Soon</div>
-            <div class="alert-sub" id="alert-sub">Your rent is due in 2 day(s) on October 10, 2026.</div>
-            <div class="alert-amount" id="alert-amount">Amount due: ₱1,200.00</div>
+            <div class="alert-sub" id="alert-sub">Your rent is due in 2 day(s) on October 10, 2026. <a href="#" onclick="event.preventDefault(); openSectionModal('pane-statement', 'Current Billing Statement', 'T-019');" style="color:var(--indigo);font-weight:700;text-decoration:underline;margin-left:6px;">View Bill →</a></div>
+            <div class="alert-amount" id="alert-amount">Amount due: ₱1,800.00</div>
           </div>
           <button class="dismiss-btn" id="dismiss-alert" aria-label="Dismiss due-date alert" type="button">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -994,7 +1180,7 @@
           <div class="stat-box">
             <div class="stat-meta">
               <div class="stat-label">Amount Due</div>
-              <div class="stat-value" id="stat-amount">₱1,200.00</div>
+              <div class="stat-value" id="stat-amount">₱1,800.00</div>
             </div>
             <div class="stat-icon" style="background:#ecfdf5;color:var(--green);">₱</div>
           </div>
@@ -1144,6 +1330,83 @@
       <!-- Modal Body (Panes) -->
       <div class="section-modal-body">
 
+        <!-- ── Pane: Itemized Billing Statement (T-019) ─────────────────────── -->
+        <div id="pane-statement" class="modal-pane">
+          <div class="pane-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div style="font-size:17px;font-weight:800;color:var(--text);">Current Billing Statement</div>
+                <div style="font-size:12px;color:var(--muted);">Itemized statement including rent, appliances, and dynamic late penalties</div>
+              </div>
+              <div class="stmt-actions" style="display:flex;gap:8px;">
+                <button type="button" class="btn-outline" onclick="printStatement()" style="display:inline-flex;align-items:center;gap:5px;padding:6px 11px;">
+                  🖨️ Print / Download
+                </button>
+                <button type="button" class="btn-primary" onclick="openPayNow('rent')" style="width:auto;padding:6px 14px;">
+                  Pay Now →
+                </button>
+              </div>
+            </div>
+
+            <!-- Statement Header Meta -->
+            <div class="stmt-header-card">
+              <div class="stmt-header-grid">
+                <div>
+                  <div class="stmt-meta-label">Tenant Name</div>
+                  <div class="stmt-meta-val" id="stmt-tenant-name">—</div>
+                </div>
+                <div>
+                  <div class="stmt-meta-label">Room / Unit</div>
+                  <div class="stmt-meta-val" id="stmt-unit">—</div>
+                </div>
+                <div>
+                  <div class="stmt-meta-label">Billing Period</div>
+                  <div class="stmt-meta-val" id="stmt-period">—</div>
+                </div>
+                <div>
+                  <div class="stmt-meta-label">Due Date</div>
+                  <div class="stmt-meta-val" id="stmt-due-date">—</div>
+                </div>
+                <div>
+                  <div class="stmt-meta-label">Billing Status</div>
+                  <div><span id="stmt-status-badge" class="badge unpaid">Loading…</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Itemized Charges Table -->
+            <table class="stmt-table" aria-label="Itemized billing breakdown">
+              <thead>
+                <tr>
+                  <th style="width:55%;">Description</th>
+                  <th style="width:20%;text-align:center;">Category</th>
+                  <th style="width:25%;text-align:right;">Amount (PHP)</th>
+                </tr>
+              </thead>
+              <tbody id="stmt-table-body">
+                <tr><td colspan="3" style="text-align:center;padding:18px;color:var(--muted);">Loading itemized statement…</td></tr>
+              </tbody>
+            </table>
+
+            <!-- Total Amount Due Card -->
+            <div class="stmt-total-card">
+              <div>
+                <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Total Amount Due</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">Sum of monthly rent, appliance fees, utilities &amp; penalties</div>
+              </div>
+              <div class="stmt-total-amount" id="stmt-total-due">₱0.00</div>
+            </div>
+
+            <!-- Notice & Pay Now Button -->
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#f8fafc;border:1px solid var(--border);border-radius:7px;font-size:12px;color:var(--muted);">
+              <span>ℹ️ Rent amounts, appliance fees, and penalties are verified and configured server-side.</span>
+              <button type="button" class="btn-primary" onclick="openPayNow('rent')" style="width:auto;padding:7px 18px;">
+                💳 Pay Now
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- ── Pane 1: Billing Detail (T-010) ─────────────────────────────── -->
         <div id="pane-billing" class="modal-pane">
           <div class="pane-card">
@@ -1251,7 +1514,7 @@
               </div>
               <div class="billing-row">
                 <span class="billing-label">Monthly Rate / Deposit</span>
-                <span class="billing-val" id="lease-rate-deposit">₱1,200.00 / mo • Deposit: ₱1,200.00</span>
+                <span class="billing-val" id="lease-rate-deposit">₱1,800.00 / mo • Deposit: ₱1,800.00</span>
               </div>
               <div class="billing-row" style="border-bottom:none;">
                 <span class="billing-label">Terms &amp; Rules</span>
@@ -1278,8 +1541,8 @@
                   </select>
                 </div>
                 <div style="flex:1;min-width:160px;">
-                  <label class="profile-label" for="reserve-amount-input">Reservation Fee (₱)</label>
-                  <input type="number" id="reserve-amount-input" class="profile-input" value="500" min="100" step="50" />
+                  <label class="profile-label" for="reserve-amount-input">Reservation Fee (Locked by Admin)</label>
+                  <input type="text" id="reserve-amount-input" class="profile-input" value="PHP 500.00" readonly disabled style="background:#f1f5f9;cursor:not-allowed;font-weight:700;color:var(--text);" />
                 </div>
               </div>
 
@@ -1291,43 +1554,135 @@
           </div>
         </div>
 
-        <!-- ── Pane 6: QR Code Payment (T-016) ────────────────────────────── -->
+        <!-- ── Pane 6: Pay Now / Digital & Cash Payment (T-016 & T-018) ──────── -->
         <div id="pane-qr" class="modal-pane">
           <div class="pane-card" id="qr-payment-card">
-            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Pay via Scan QR Code</div>
-            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Instantly generate an auto-generated QR code for secure digital payments</div>
-
-            <div style="display:flex;gap:16px;margin-top:14px;align-items:flex-start;flex-wrap:wrap;">
-              <div style="flex:1;min-width:220px;">
-                <div class="profile-field">
-                  <label class="profile-label" for="qr-payment-type">Payment Type</label>
-                  <select id="qr-payment-type" class="profile-input" style="background:#fff;">
-                    <option value="rent">Monthly Rent &amp; Utilities</option>
-                    <option value="reservation">Room Reservation Fee</option>
-                    <option value="other">Other Incidentals</option>
-                  </select>
-                </div>
-                <div class="profile-field">
-                  <label class="profile-label" for="qr-payment-amount">Amount to Pay (₱)</label>
-                  <input type="number" id="qr-payment-amount" class="profile-input" value="1200" min="1" step="10" />
-                </div>
-                <button id="btn-generate-qr" class="btn-primary" style="width:100%;margin-top:4px;" onclick="generateQrCode()">
-                  📲 Generate Payment QR Code
-                </button>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div style="font-size:17px;font-weight:800;color:var(--text);">Pay Now</div>
+                <div style="font-size:12px;color:var(--muted);">Scan QR to pay and submit proof, or schedule cash handover</div>
               </div>
-
-              <div id="qr-result-box" style="flex:1;min-width:220px;text-align:center;padding:16px;border:1.5px dashed var(--border);border-radius:10px;background:#fafafc;">
-                <div id="qr-placeholder" style="color:var(--muted);font-size:13px;padding:30px 10px;">
-                  Click <strong>"Generate Payment QR Code"</strong> to display your auto-generated QR code.
-                </div>
-                <div id="qr-display" style="display:none;">
-                  <img id="qr-image" src="" alt="Payment QR Code" style="width:170px;height:170px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:10px;" />
-                  <div style="font-size:14px;font-weight:700;color:var(--text);" id="qr-ref-display">REF: —</div>
-                  <div style="font-size:13px;font-weight:600;color:var(--indigo);" id="qr-amount-display">₱1,200.00</div>
-                  <div style="font-size:11px;color:var(--muted);margin-top:4px;">Scan with your GCash / Maya banking app to complete payment</div>
-                </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="filter-tab active" id="tab-pay-qr" onclick="switchPayMethod('qr')">📲 Digital / QR</button>
+                <button type="button" class="filter-tab" id="tab-pay-cash" onclick="switchPayMethod('cash')">💵 Cash Notice</button>
               </div>
             </div>
+
+            <!-- Digital QR Payment Flow -->
+            <div id="flow-digital-qr" class="payment-stepper">
+
+              <!-- a. QR Code section -->
+              <div class="pay-card-section">
+                <div class="pay-step-header">
+                  <span class="pay-step-num">1</span>
+                  <span>Payment QR Code</span>
+                </div>
+                <div class="qr-hero-box">
+                  <div id="qr-loading-spinner" style="display:none;padding:30px;color:var(--muted);font-size:13px;">Generating QR Code…</div>
+                  <img id="qr-image" src="" alt="Payment QR Code" style="width:170px;height:170px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:6px;display:none;" />
+                  <div id="qr-placeholder" style="color:var(--muted);font-size:13px;padding:24px 10px;">
+                    Loading auto-generated QR code…
+                  </div>
+                  <div style="font-size:13px;font-weight:700;color:var(--text);margin-top:4px;" id="qr-ref-display">REF: —</div>
+                  <div style="font-size:11px;color:var(--muted);margin-top:2px;">Scan using your phone's camera, GCash, or Maya</div>
+
+                  <!-- Direct link to open demo checkout in browser -->
+                  <div id="qr-direct-link-container" style="display:none;margin-top:10px;">
+                    <a id="qr-direct-link" href="#" target="_blank" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:7px 16px;background:#f0fdf4;border:1.5px solid #86efac;color:#15803d;border-radius:20px;text-decoration:none;font-weight:700;transition:all 0.2s ease;">
+                      📱 Open Demo Payment Screen ↗
+                    </a>
+                  </div>
+
+                  <!-- Real-time phone scan listener indicator -->
+                  <div id="qr-poll-status" style="display:none;align-items:center;justify-content:center;gap:6px;font-size:11px;color:#059669;margin-top:8px;font-weight:600;">
+                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;"></span>
+                    <span>Listening for phone payment…</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- b. Payment Type + Read-Only Amount (T-016) -->
+              <div class="pay-card-section">
+                <div class="pay-step-header">
+                  <span class="pay-step-num">2</span>
+                  <span>Payment Type &amp; Fixed Amount</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                  <div>
+                    <label class="profile-label" for="qr-payment-type">Payment Type</label>
+                    <select id="qr-payment-type" class="profile-input" style="background:#fff;" onchange="handlePaymentTypeChanged()">
+                      <option value="rent">Monthly Rent Payment</option>
+                      <option value="reservation">Room Reservation Fee</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="profile-label" for="qr-payment-amount">Amount to Pay</label>
+                    <input type="text" id="qr-payment-amount" class="profile-input" value="PHP 1,800.00" readonly disabled />
+                  </div>
+                </div>
+              </div>
+
+              <!-- c. Upload Payment Receipt section (T-018) -->
+              <div class="pay-card-section">
+                <div class="pay-step-header">
+                  <span class="pay-step-num">3</span>
+                  <span>Upload Payment Receipt</span>
+                </div>
+                <label class="upload-zone" for="pay-receipt-file-input" id="dropzone-label">
+                  <div style="font-size:24px;margin-bottom:4px;">📎</div>
+                  <div style="font-size:13px;font-weight:700;color:var(--text);" id="pay-upload-prompt">Click to select payment receipt (JPG, PNG, PDF)</div>
+                  <div style="font-size:11px;color:var(--muted);margin-top:2px;">Maximum file size: 5 MB</div>
+                  <input type="file" id="pay-receipt-file-input" accept=".jpg,.jpeg,.png,.pdf" style="display:none;" onchange="handleReceiptFileChosen(event)" />
+                </label>
+                <div id="receipt-upload-error" class="field-error-msg">Please attach your payment receipt (JPG, PNG, or PDF).</div>
+
+                <div id="receipt-preview-container" class="receipt-preview-wrap">
+                  <img id="receipt-preview-thumbnail" class="receipt-preview-img" src="" alt="Proof preview" />
+                  <div style="flex:1;min-width:0;">
+                    <div id="receipt-preview-filename" style="font-size:12px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">proof.jpg</div>
+                    <div id="receipt-preview-filesize" style="font-size:11px;color:var(--muted);">0 KB</div>
+                  </div>
+                  <button type="button" class="btn-outline" style="padding:4px 8px;font-size:11px;" onclick="removeChosenReceipt()">✕ Remove</button>
+                </div>
+              </div>
+
+              <!-- d. Transaction Reference Number text field (T-018) -->
+              <div class="pay-card-section">
+                <div class="pay-step-header">
+                  <span class="pay-step-num">4</span>
+                  <span>Transaction Reference Number</span>
+                </div>
+                <label class="profile-label" for="pay-reference-input">Reference number provided by your payment provider</label>
+                <input type="text" id="pay-reference-input" class="profile-input" placeholder="e.g. 102938475829" maxlength="80" autocomplete="off" oninput="hideFieldError('reference-error')" />
+                <div id="reference-error" class="field-error-msg">Transaction reference number is required.</div>
+              </div>
+
+              <!-- e. Submit button & status confirmation (T-018) -->
+              <div id="payment-submit-feedback" style="display:none;padding:12px 14px;border-radius:7px;font-size:13px;"></div>
+
+              <button type="button" id="btn-submit-digital-pay" class="btn-primary" onclick="submitDigitalPaymentProof()" style="padding:12px;font-size:14px;">
+                🚀 Submit Payment Proof
+              </button>
+            </div>
+
+            <!-- Cash Payment Notice Flow (Existing Cash Notice) -->
+            <div id="flow-cash-notice" style="display:none;flex-direction:column;gap:14px;">
+              <div class="pay-card-section">
+                <div style="font-size:14px;font-weight:700;margin-bottom:6px;">💵 In-Person Cash Payment</div>
+                <div style="font-size:13px;color:var(--muted);line-height:1.5;">
+                  You may hand over cash directly to the landlady. Once you submit this notice, your payment will be marked pending landlady verification. No digital receipt upload is required.
+                </div>
+              </div>
+              <div class="pay-card-section">
+                <label class="profile-label" for="cash-remarks">Optional Note / Handover Time</label>
+                <input type="text" id="cash-remarks" class="profile-input" placeholder="e.g. Will pay cash at the office on due date" maxlength="160" />
+              </div>
+              <div id="cash-feedback" style="display:none;padding:12px 14px;border-radius:7px;font-size:13px;"></div>
+              <button type="button" id="btn-submit-cash" class="btn-primary" onclick="submitCashNotice()">
+                Submit Cash Payment Notice
+              </button>
+            </div>
+
           </div>
         </div>
 
@@ -1440,14 +1795,35 @@
 
       // Update side nav active state
       document.querySelectorAll('.side-item').forEach(el => el.classList.remove('active'));
-      if (paneId === 'pane-receipts') $('nav-receipts')?.classList.add('active');
-      else if (paneId === 'pane-lease') $('nav-lease')?.classList.add('active');
-      else if (paneId === 'pane-reservation') $('nav-reservation')?.classList.add('active');
-      else if (paneId === 'pane-qr') $('nav-qr')?.classList.add('active');
-      else if (paneId === 'pane-profile') $('nav-profile')?.classList.add('active');
+      const token = getToken();
+      if (paneId === 'pane-statement') {
+        $('nav-billing')?.classList.add('active');
+        if (token) loadStatement(token);
+      }
+      else if (paneId === 'pane-qr' || paneId === 'pane-pay') {
+        $('nav-pay')?.classList.add('active');
+        handlePaymentTypeChanged();
+      }
+      else if (paneId === 'pane-receipts') {
+        $('nav-receipts')?.classList.add('active');
+        if (token) loadReceipts(token);
+      }
+      else if (paneId === 'pane-lease') {
+        $('nav-lease')?.classList.add('active');
+        if (token) loadLease(token);
+      }
+      else if (paneId === 'pane-reservation') {
+        $('nav-reservation')?.classList.add('active');
+        if (token) loadAvailableUnits(token);
+      }
+      else if (paneId === 'pane-profile') {
+        $('nav-profile')?.classList.add('active');
+        if (token) loadProfile(token);
+      }
     }
 
     function closeSectionModal() {
+      stopPaymentStatusPolling();
       $('section-modal').classList.remove('show');
       document.querySelectorAll('.side-item').forEach(el => el.classList.remove('active'));
       $('nav-dashboard')?.classList.add('active');
@@ -1495,9 +1871,11 @@
       }
 
       gate.style.display = 'none';
+      fetchPaymentTypes(token);
       loadCutoff(token);
       loadDueAlert(token);
       loadBilling(token);
+      loadStatement(token);
       loadReceipts(token);
       loadNotifications(token);
       loadProfile(token);
@@ -1520,7 +1898,7 @@
             show: true,
             cutOffDate: '2026-10-15T00:00:00.000Z',
             daysLeft: 2,
-            amountDue: 1200,
+            amountDue: 1800,
             message: 'Your bill is unpaid. 2 day(s) remain until service cut-off.'
           };
         }
@@ -1533,7 +1911,7 @@
           : (data.message || 'Your bill remains unpaid. Please pay to avoid service cut-off.');
         $('cutoff-amount').textContent = data.amountDue != null
           ? `Amount due: ₱${Number(data.amountDue).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
-          : 'Amount due: ₱1,200.00';
+          : 'Amount due: ₱1,800.00';
 
         localStorage.setItem('tenant_cutoff_notice', JSON.stringify(data));
         syncStatsWithCutoff(data);
@@ -1541,7 +1919,7 @@
         console.error('[CUTOFF ERROR]', err);
         banner.classList.add('show');
         banner.style.display = 'flex';
-        syncStatsWithCutoff({ daysLeft: 2, amountDue: 1200, dueDate: '2026-10-10T00:00:00.000Z' });
+        syncStatsWithCutoff({ daysLeft: 2, amountDue: 1800, dueDate: '2026-10-10T00:00:00.000Z' });
       }
     }
 
@@ -1555,7 +1933,7 @@
       }
       const amountEl = $('stat-amount');
       if (amountEl) {
-        const amt = cutoffData.amountDue != null ? Number(cutoffData.amountDue) : 1200;
+        const amt = cutoffData.amountDue != null ? Number(cutoffData.amountDue) : 1800;
         amountEl.textContent = `₱${amt.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
       }
       const dueDateEl = $('stat-due-date');
@@ -1585,7 +1963,7 @@
             urgency: 'approaching',
             daysLeft: 2,
             dueDate: '2026-10-10T00:00:00.000Z',
-            amountDue: 1200
+            amountDue: 1800
           };
         }
         renderAlert(data);
@@ -1668,7 +2046,7 @@
             return;
           } catch (_) {}
         }
-        syncStatsWithCutoff({ daysLeft: 2, amountDue: 1200, dueDate: '2026-10-10T00:00:00.000Z' });
+        syncStatsWithCutoff({ daysLeft: 2, amountDue: 1800, dueDate: '2026-10-10T00:00:00.000Z' });
         return;
       }
 
@@ -1704,18 +2082,15 @@
             billingMonth: 'October 2026',
             status: 'pending',
             dueDate: '2026-10-10T00:00:00Z',
-            rentAmount: 900,
-            utilitiesTotal: 300,
-            utilityCharges: [
-              { name: 'Electricity', amount: 200 },
-              { name: 'Water', amount: 100 }
-            ],
+            rentAmount: 1800,
+            utilitiesTotal: 0,
+            utilityCharges: [],
             graceStatus: 'within grace period',
             gracePeriodDays: 5,
             daysLate: 0,
             penaltyPerDay: 50,
             penalty: 0,
-            totalDue: 1200
+            totalDue: 1800
           });
           return;
         }
@@ -1931,7 +2306,7 @@
         if (items.length === 0) {
           const dummyNotifs = [
             { title: 'Rent Due Reminder', message: 'Please be reminded that your rent payment for October is due on October 10, 2026.', type: 'reminder', createdAt: '2026-10-08T08:30:00Z' },
-            { title: 'Billing Dispatch: October 2026', message: 'Your new billing statement of ₱1,200.00 is now available for viewing.', type: 'billing', createdAt: '2026-10-01T10:00:00Z' },
+            { title: 'Billing Dispatch: October 2026', message: 'Your new billing statement of ₱1,800.00 is now available for viewing.', type: 'billing', createdAt: '2026-10-01T10:00:00Z' },
             { title: 'Scheduled Maintenance', message: 'The main gate will be under maintenance on October 12. Please use the back gate.', type: 'announcement', createdAt: '2026-10-05T14:15:00Z' }
           ];
           
@@ -2170,16 +2545,12 @@
       if (!token) { forceLogout(); return; }
 
       const unitId = $('reserve-room-select').value;
-      const amount = Number($('reserve-amount-input').value);
+      const amount = 500;
       const msgBox = $('reservation-status-msg');
       const btn = $('btn-submit-reservation');
 
       if (!unitId) {
         showToast('Please select a unit to reserve.');
-        return;
-      }
-      if (!amount || amount <= 0) {
-        showToast('Please specify a positive reservation fee.');
         return;
       }
 
@@ -2219,49 +2590,486 @@
       }
     }
 
-    /* ────────────────────── T-016: QR Code Payment ─────────────────────── */
-    async function generateQrCode() {
+    /* ────────────────────────── T-016: Payment Config ─────────────────── */
+    const PAYMENT_CONFIG = {
+      rent: { label: 'Monthly Rent Payment', amount: 1800 },
+      reservation: { label: 'Room Reservation Fee', amount: 500 }
+    };
+
+    async function fetchPaymentTypes(token) {
+      try {
+        const res = await fetch(`${BASE}/api/tenant/digital-payment/types`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.paymentTypes) {
+            Object.assign(PAYMENT_CONFIG, data.paymentTypes);
+          }
+        }
+      } catch (_) {}
+    }
+
+    /* ────────────────── T-019: Itemized Billing Statement ───────────────── */
+    let currentStatementData = null;
+
+    async function loadStatement(token) {
+      const tbody = $('stmt-table-body');
+      try {
+        const res = await fetch(`${BASE}/api/tenant/statement`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.status === 401) { forceLogout(); return; }
+        if (!res.ok) {
+          if (tbody) tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--muted);">No active billing statement found.</td></tr>`;
+          return;
+        }
+
+        const data = await res.json();
+        currentStatementData = data;
+        renderStatement(data);
+      } catch (err) {
+        console.error('[STATEMENT ERROR]', err);
+        if (tbody) tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--muted);">Could not load billing statement. Check that the server is running.</td></tr>`;
+      }
+    }
+
+    function renderStatement(data) {
+      if (!data) return;
+      $('stmt-tenant-name').textContent = data.tenantName || 'Tenant';
+      $('stmt-unit').textContent = data.roomUnit || 'Not assigned';
+      $('stmt-period').textContent = data.billingMonth ? new Date(data.billingMonth).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' }) : 'Current Cycle';
+      $('stmt-due-date').textContent = data.dueDate ? fmtDate(data.dueDate) : '—';
+
+      const badge = $('stmt-status-badge');
+      if (badge) {
+        badge.textContent = data.status || 'Unpaid';
+        const s = (data.status || '').toLowerCase();
+        badge.className = `badge ${s.includes('paid') ? 'paid' : s.includes('overdue') ? 'overdue' : s.includes('pending') ? 'approaching' : 'unpaid'}`;
+      }
+
+      const tbody = $('stmt-table-body');
+      let html = '';
+
+      // 1. Monthly Room Rent (from T-016 config)
+      const rentAmt = data.lines?.rent ?? 1800;
+      html += `
+        <tr>
+          <td>
+            <strong>Monthly Room Rent</strong>
+            <div style="font-size:11px;color:var(--muted);">Standard monthly accommodation charge</div>
+          </td>
+          <td style="text-align:center;"><span class="badge paid" style="font-size:10px;">Rent</span></td>
+          <td style="text-align:right;font-weight:700;">₱${rentAmt.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+        </tr>
+      `;
+
+      // 2. Appliance Fees
+      const applianceFees = data.lines?.applianceFees || [];
+      if (applianceFees.length > 0) {
+        applianceFees.forEach(a => {
+          html += `
+            <tr>
+              <td>
+                <span>${escapeHtml(a.name)}</span>
+                <div style="font-size:11px;color:var(--muted);">Approved tenant appliance charge</div>
+              </td>
+              <td style="text-align:center;"><span class="badge" style="background:#f3e8ff;color:#7e22ce;font-size:10px;">Appliance</span></td>
+              <td style="text-align:right;font-weight:600;">₱${(a.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+            </tr>
+          `;
+        });
+      } else {
+        html += `
+          <tr style="color:var(--muted);font-style:italic;">
+            <td>Additional Appliance Fees</td>
+            <td style="text-align:center;">—</td>
+            <td style="text-align:right;">None</td>
+          </tr>
+        `;
+      }
+
+      // 3. Late Payment Penalty Items
+      const penalty = data.lines?.penalty;
+      if (penalty && penalty.amount > 0) {
+        html += `
+          <tr style="background:#fef2f2;">
+            <td>
+              <strong style="color:var(--red-txt);">Late Payment Penalty</strong>
+              <div style="font-size:11px;color:var(--red-txt);">${escapeHtml(penalty.reason || `${penalty.daysLate} days past grace period`)}</div>
+            </td>
+            <td style="text-align:center;"><span class="badge overdue" style="font-size:10px;">Penalty</span></td>
+            <td style="text-align:right;font-weight:700;color:var(--red-txt);">₱${penalty.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+          </tr>
+        `;
+      } else {
+        html += `
+          <tr style="color:var(--muted);font-style:italic;">
+            <td>Late Payment Penalty</td>
+            <td style="text-align:center;">—</td>
+            <td style="text-align:right;">None (₱0.00)</td>
+          </tr>
+        `;
+      }
+
+      // 4. Utility Charges
+      const utilities = data.lines?.utilities || [];
+      if (utilities.length > 0) {
+        utilities.forEach(u => {
+          html += `
+            <tr>
+              <td>
+                <span>${escapeHtml(u.label)}</span>
+                <div style="font-size:11px;color:var(--muted);">Monthly shared utility</div>
+              </td>
+              <td style="text-align:center;"><span class="badge" style="background:#e0f2fe;color:#0369a1;font-size:10px;">Utility</span></td>
+              <td style="text-align:right;font-weight:600;">₱${(u.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+            </tr>
+          `;
+        });
+      }
+
+      if (tbody) tbody.innerHTML = html;
+      $('stmt-total-due').textContent = `₱${(data.totalDue || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+    }
+
+    function printStatement() {
+      window.print();
+    }
+
+    /* ─────────────── T-016 & T-018: Pay Now & Digital Payment Flow ─────── */
+    let chosenReceiptFile = null;
+
+    function openPayNow(type = 'rent') {
+      openSectionModal('pane-qr', 'Pay Now (Digital / QR)', 'T-016 / T-018');
+      const select = $('qr-payment-type');
+      if (select) {
+        select.value = type;
+      }
+      handlePaymentTypeChanged();
+    }
+
+    function handlePaymentTypeChanged() {
+      const select = $('qr-payment-type');
+      const type = select ? select.value : 'rent';
+      const cfg = PAYMENT_CONFIG[type] || PAYMENT_CONFIG.rent;
+      const amountInput = $('qr-payment-amount');
+
+      if (amountInput) {
+        if (cfg) {
+          amountInput.value = `PHP ${cfg.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+        } else {
+          amountInput.value = 'PHP 0.00';
+        }
+      }
+
+      generateQrCodeForType(type);
+    }
+
+    async function generateQrCodeForType(type = 'rent') {
+      const img = $('qr-image');
+      const placeholder = $('qr-placeholder');
+      const spinner = $('qr-loading-spinner');
+      const refDisplay = $('qr-ref-display');
+
       const token = getToken();
-      if (!token) { forceLogout(); return; }
-
-      const type = $('qr-payment-type').value;
-      const amount = Number($('qr-payment-amount').value);
-      const btn = $('btn-generate-qr');
-
-      if (!amount || amount <= 0) {
-        showToast('Please enter a valid payment amount.');
+      if (!token) {
+        if (spinner) spinner.style.display = 'none';
+        if (img) img.style.display = 'none';
+        if (placeholder) {
+          placeholder.innerHTML = '<span style="color:var(--amber-txt);">⚠️ Please log in to generate payment QR code.</span>';
+          placeholder.style.display = 'block';
+        }
+        if (refDisplay) refDisplay.textContent = 'REF: —';
         return;
       }
 
-      btn.disabled = true;
-      btn.textContent = 'Generating QR…';
+      if (spinner) spinner.style.display = 'block';
+      if (placeholder) placeholder.style.display = 'none';
+      if (img) img.style.display = 'none';
+      if (refDisplay) refDisplay.textContent = 'REF: Generating…';
 
       try {
+        const billingId = (type === 'rent' && currentStatementData?.billingId) ? currentStatementData.billingId : undefined;
         const res = await fetch(`${BASE}/api/tenant/payment/qr`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
+            Authorization: `Bearer ${token}`
           },
-          body: JSON.stringify({ amount, type }),
+          body: JSON.stringify({ type, billingId })
         });
+        const data = await res.json();
+        if (res.ok && data.qrCode) {
+          if (img) {
+            img.src = data.qrCode;
+            img.style.display = 'block';
+          }
+          if (placeholder) placeholder.style.display = 'none';
+          if (refDisplay) {
+            refDisplay.textContent = `REF: ${data.referenceNumber}`;
+          }
+          if (data.checkoutUrl) {
+            const directLink = $('qr-direct-link');
+            const linkBox = $('qr-direct-link-container');
+            if (directLink) directLink.href = data.checkoutUrl;
+            if (linkBox) linkBox.style.display = 'block';
+          }
+          // Start live listener for phone scanning confirmation
+          startPaymentStatusPolling(data.referenceNumber, data.amount);
+          // Pre-populate reference number input as a convenience
+          const refInput = $('pay-reference-input');
+          if (refInput && !refInput.value) {
+            refInput.value = data.referenceNumber;
+          }
+        } else {
+          if (img) img.style.display = 'none';
+          if (placeholder) {
+            placeholder.innerHTML = `<span style="color:var(--red);">⚠️ ${data.message || 'Failed to generate QR code.'}</span><br><button type="button" class="btn-outline" style="margin-top:8px;padding:4px 10px;font-size:11px;" onclick="generateQrCodeForType('${type}')">🔄 Retry</button>`;
+            placeholder.style.display = 'block';
+          }
+          if (refDisplay) refDisplay.textContent = 'REF: —';
+        }
+      } catch (err) {
+        console.error('[QR GENERATE ERROR]', err);
+        if (img) img.style.display = 'none';
+        if (placeholder) {
+          placeholder.innerHTML = `<span style="color:var(--red);">⚠️ Server connection failed. Please ensure the backend is running.</span><br><button type="button" class="btn-outline" style="margin-top:8px;padding:4px 10px;font-size:11px;" onclick="generateQrCodeForType('${type}')">🔄 Retry</button>`;
+          placeholder.style.display = 'block';
+        }
+        if (refDisplay) refDisplay.textContent = 'REF: —';
+      } finally {
+        if (spinner) spinner.style.display = 'none';
+      }
+    }
+
+    function switchPayMethod(method) {
+      const qrFlow = $('flow-digital-qr');
+      const cashFlow = $('flow-cash-notice');
+      const tabQr = $('tab-pay-qr');
+      const tabCash = $('tab-pay-cash');
+
+      if (method === 'qr') {
+        if (qrFlow) qrFlow.style.display = 'flex';
+        if (cashFlow) cashFlow.style.display = 'none';
+        tabQr?.classList.add('active');
+        tabCash?.classList.remove('active');
+      } else {
+        if (qrFlow) qrFlow.style.display = 'none';
+        if (cashFlow) cashFlow.style.display = 'flex';
+        tabCash?.classList.add('active');
+        tabQr?.classList.remove('active');
+      }
+    }
+
+    function handleReceiptFileChosen(e) {
+      const file = e.target.files && e.target.files[0];
+      const errBox = $('receipt-upload-error');
+      const preview = $('receipt-preview-container');
+
+      if (!file) {
+        chosenReceiptFile = null;
+        if (preview) preview.style.display = 'none';
+        return;
+      }
+
+      const validExtensions = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
+      const maxBytes = 5 * 1024 * 1024; // 5 MB
+
+      if (!validExtensions.includes(file.type) && !file.name.match(/\.(jpg|jpeg|png|pdf)$/i)) {
+        chosenReceiptFile = null;
+        e.target.value = '';
+        if (errBox) {
+          errBox.textContent = 'Invalid file type. Please upload a JPG, PNG, or PDF receipt.';
+          errBox.style.display = 'block';
+        }
+        if (preview) preview.style.display = 'none';
+        return;
+      }
+
+      if (file.size > maxBytes) {
+        chosenReceiptFile = null;
+        e.target.value = '';
+        if (errBox) {
+          errBox.textContent = `File size exceeds 5 MB limit (${(file.size / (1024 * 1024)).toFixed(1)} MB). Please select a smaller file.`;
+          errBox.style.display = 'block';
+        }
+        if (preview) preview.style.display = 'none';
+        return;
+      }
+
+      if (errBox) errBox.style.display = 'none';
+      chosenReceiptFile = file;
+
+      $('receipt-preview-filename').textContent = file.name;
+      $('receipt-preview-filesize').textContent = `${(file.size / 1024).toFixed(0)} KB`;
+
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          $('receipt-preview-thumbnail').src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      } else {
+        $('receipt-preview-thumbnail').src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="%23b91c1c" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><text x="7" y="17" font-size="6" font-family="sans-serif" font-weight="bold" fill="%23b91c1c">PDF</text></svg>';
+      }
+
+      if (preview) preview.style.display = 'flex';
+    }
+
+    function removeChosenReceipt() {
+      chosenReceiptFile = null;
+      const input = $('pay-receipt-file-input');
+      if (input) input.value = '';
+      const preview = $('receipt-preview-container');
+      if (preview) preview.style.display = 'none';
+    }
+
+    function hideFieldError(id) {
+      const el = $(id);
+      if (el) el.style.display = 'none';
+    }
+
+    async function submitDigitalPaymentProof() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const refInput = $('pay-reference-input');
+      const refNumber = refInput ? refInput.value.trim() : '';
+      const type = $('qr-payment-type') ? $('qr-payment-type').value : 'rent';
+      const fileErr = $('receipt-upload-error');
+      const refErr = $('reference-error');
+      const feedback = $('payment-submit-feedback');
+      const btn = $('btn-submit-digital-pay');
+
+      let hasError = false;
+
+      if (!chosenReceiptFile) {
+        if (fileErr) {
+          fileErr.textContent = 'Please attach your payment receipt proof (JPG, PNG, or PDF).';
+          fileErr.style.display = 'block';
+        }
+        hasError = true;
+      } else {
+        if (fileErr) fileErr.style.display = 'none';
+      }
+
+      if (!refNumber) {
+        if (refErr) {
+          refErr.textContent = 'Transaction reference number is required.';
+          refErr.style.display = 'block';
+        }
+        hasError = true;
+      } else {
+        if (refErr) refErr.style.display = 'none';
+      }
+
+      if (hasError) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Submitting Proof…';
+
+      try {
+        const formData = new FormData();
+        formData.append('type', type);
+        formData.append('referenceNumber', refNumber);
+        formData.append('method', 'qr');
+        formData.append('receipt', chosenReceiptFile);
+        if (currentStatementData?.billingId) {
+          formData.append('billingId', currentStatementData.billingId);
+        }
+
+        const res = await fetch(`${BASE}/api/tenant/digital-payment`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          body: formData
+        });
+
         const data = await res.json();
 
         if (res.ok) {
-          $('qr-placeholder').style.display = 'none';
-          $('qr-display').style.display = 'block';
-          $('qr-image').src = data.qrCode;
-          $('qr-ref-display').textContent = `REF: ${data.referenceNumber}`;
-          $('qr-amount-display').textContent = `₱${Number(data.amount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
-          showToast('✓ Payment QR Code generated!');
+          feedback.style.display = 'block';
+          feedback.style.background = '#ecfdf5';
+          feedback.style.color = '#065f46';
+          feedback.style.border = '1px solid #a7f3d0';
+          feedback.innerHTML = `<strong>✓ Payment Submitted!</strong> ${data.message || "Please wait for the landlady's approval."}<br><small>Status: <strong>Pending Verification</strong> · Reference: ${refNumber}</small>`;
+
+          showToast('✓ Payment submitted for verification!');
+          removeChosenReceipt();
+          if (refInput) refInput.value = '';
+
+          // Refresh statement and receipts
+          loadStatement(token);
+          loadReceipts(token);
         } else {
-          showToast(data.message || 'Failed to generate QR code.');
+          feedback.style.display = 'block';
+          feedback.style.background = '#fef2f2';
+          feedback.style.color = '#991b1b';
+          feedback.style.border = '1px solid #fecaca';
+          feedback.textContent = data.message || 'Payment submission failed.';
         }
       } catch (err) {
-        showToast('Network error generating QR code.');
+        console.error('[SUBMIT PAYMENT ERROR]', err);
+        feedback.style.display = 'block';
+        feedback.style.background = '#fef2f2';
+        feedback.style.color = '#991b1b';
+        feedback.style.border = '1px solid #fecaca';
+        feedback.textContent = 'Network error while submitting payment. Please try again.';
       } finally {
         btn.disabled = false;
-        btn.textContent = '📲 Generate Payment QR Code';
+        btn.textContent = '🚀 Submit Payment Proof';
+      }
+    }
+
+    async function submitCashNotice() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const remarks = $('cash-remarks') ? $('cash-remarks').value.trim() : '';
+      const feedback = $('cash-feedback');
+      const btn = $('btn-submit-cash');
+
+      btn.disabled = true;
+      btn.textContent = 'Submitting…';
+
+      try {
+        const amount = currentStatementData?.totalDue || 1800;
+        const billingId = currentStatementData?.billingId || undefined;
+        const res = await fetch(`${BASE}/api/tenant/cash-notice`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ amount, billingId, remarks, method: 'cash' })
+        });
+        const data = await res.json();
+
+        feedback.style.display = 'block';
+        if (res.ok) {
+          feedback.style.background = '#ecfdf5';
+          feedback.style.color = '#065f46';
+          feedback.style.border = '1px solid #a7f3d0';
+          feedback.innerHTML = `<strong>✓ Cash Notice Submitted!</strong> ${data.message || 'The landlady has been notified.'}<br><small>Reference: <strong>${data.referenceNumber || 'Pending'}</strong> · Status: Pending Approval</small>`;
+          showToast('✓ Cash notice submitted.');
+          loadStatement(token);
+        } else {
+          feedback.style.background = '#fef2f2';
+          feedback.style.color = '#991b1b';
+          feedback.style.border = '1px solid #fecaca';
+          feedback.textContent = data.message || 'Failed to submit cash notice.';
+        }
+      } catch (err) {
+        feedback.style.display = 'block';
+        feedback.style.background = '#fef2f2';
+        feedback.style.color = '#991b1b';
+        feedback.style.border = '1px solid #fecaca';
+        feedback.textContent = 'Network error submitting cash notice.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Submit Cash Payment Notice';
       }
     }
 
@@ -2335,12 +3143,105 @@
       return d.toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' });
     }
 
+    /* ────────────────────────── Payment Status Listener & Celebration Modal ── */
+    let paymentPollTimer = null;
+
+    function startPaymentStatusPolling(refNumber, amount) {
+      stopPaymentStatusPolling();
+      const pollStatus = $('qr-poll-status');
+      if (pollStatus) pollStatus.style.display = 'flex';
+
+      paymentPollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`${BASE}/api/tenant/payment/qr/status/${refNumber}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.status === 'approved') {
+            stopPaymentStatusPolling();
+            showPaymentSuccessModal(refNumber, amount || data.amount);
+            const token = getToken();
+            if (token) {
+              loadStatement(token);
+              loadReceipts(token);
+            }
+          }
+        } catch (e) {
+          // ignore transient poll error
+        }
+      }, 2000);
+    }
+
+    function stopPaymentStatusPolling() {
+      if (paymentPollTimer) {
+        clearInterval(paymentPollTimer);
+        paymentPollTimer = null;
+      }
+      const pollStatus = $('qr-poll-status');
+      if (pollStatus) pollStatus.style.display = 'none';
+    }
+
+    function showPaymentSuccessModal(ref, amount) {
+      const modal = $('payment-success-modal');
+      const refEl = $('success-modal-ref');
+      const amtEl = $('success-modal-amount');
+      if (refEl) refEl.textContent = ref;
+      if (amtEl) {
+        amtEl.textContent = typeof amount === 'number'
+          ? `PHP ${amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+          : amount;
+      }
+      if (modal) {
+        modal.style.display = 'flex';
+      }
+      showToast(`🎉 Payment ${ref} successfully processed!`);
+    }
+
+    function closePaymentSuccessModal() {
+      const modal = $('payment-success-modal');
+      if (modal) modal.style.display = 'none';
+      closeSectionModal();
+      openSectionModal('pane-receipts', 'Payment Receipts', 'T-020 / T-021');
+    }
+
     /* ────────────────────────── Bootstrap ──────────────────────────────── */
     const storedToken = getToken();
     if (storedToken) {
       initDashboard(storedToken);
     }
   </script>
+
+  <!-- Green Payment Success Celebration Modal -->
+  <div id="payment-success-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);backdrop-filter:blur(6px);z-index:99999;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#fff;border-radius:24px;max-width:440px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);position:relative;border:2px solid #86efac;animation:popIn 0.35s ease;">
+      <div style="width:76px;height:76px;background:#dcfce7;border-radius:50%;color:#16a34a;display:flex;align-items:center;justify-content:center;font-size:38px;margin:0 auto 16px;box-shadow:0 8px 24px rgba(22,163,74,0.25);">
+        ✓
+      </div>
+      <div style="font-size:22px;font-weight:800;color:#0f172a;margin-bottom:6px;">Payment Successful!</div>
+      <div style="font-size:13px;color:#64748b;margin-bottom:20px;line-height:1.5;">
+        Your payment was received, verified, and officially recorded in the system.
+      </div>
+
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-align:left;font-size:13px;margin-bottom:20px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span style="color:#64748b;">Amount Paid</span>
+          <span style="font-weight:800;color:#16a34a;font-size:16px;" id="success-modal-amount">PHP 1,800.00</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span style="color:#64748b;">Reference No.</span>
+          <span style="font-weight:700;color:#0f172a;font-family:monospace;" id="success-modal-ref">—</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:#64748b;">Verification Status</span>
+          <span style="font-weight:700;color:#16a34a;background:#dcfce7;padding:3px 10px;border-radius:12px;font-size:11px;">APPROVED / PAID</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" onclick="closePaymentSuccessModal()" style="width:100%;padding:14px;font-size:15px;border-radius:14px;background:#16a34a;border:none;color:white;font-weight:700;cursor:pointer;">
+        Awesome, View Updated Statement &amp; Receipts
+      </button>
+    </div>
+  </div>
 </body>
 
 </html>
+

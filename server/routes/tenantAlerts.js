@@ -60,7 +60,7 @@ router.get("/due-date", authTenant, async (req, res) => {
         urgency: "approaching",
         daysLeft: 2,
         dueDate: "2026-10-10T00:00:00.000Z",
-        amountDue: 1200,
+        amountDue: 1800,
         billingMonth: "October 2026",
       });
     }

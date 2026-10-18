@@ -29,19 +29,19 @@ router.get("/units", authTenant, async (req, res) => {
 //   - Creates a pending payment (type: 'reservation', status: 'pending').
 //   - Marks unit status as 'locked'.
 // ─────────────────────────────────────────────────────────────────────────────
+const PAYMENT_TYPES = require("../config/paymentTypes");
+
 router.post("/", authTenant, async (req, res) => {
   try {
     const tenantId = req.tenant.id;
-    const { unitId, amount, method = "qr" } = req.body;
+    const { unitId, method = "qr" } = req.body;
 
     if (!unitId) {
       return res.status(400).json({ message: "Unit ID is required for reservation." });
     }
 
-    const reservationFee = Number(amount);
-    if (isNaN(reservationFee) || reservationFee <= 0) {
-      return res.status(400).json({ message: "A valid positive reservation fee is required." });
-    }
+    // Reservation fee is strictly locked to admin config — client input is ignored
+    const reservationFee = PAYMENT_TYPES.reservation?.amount || 500;
 
     // Find the unit
     const unit = await Unit.findById(unitId);
