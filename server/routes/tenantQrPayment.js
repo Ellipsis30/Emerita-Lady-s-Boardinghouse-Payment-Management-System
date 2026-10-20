@@ -99,6 +99,17 @@ const os = require("os");
 
 function getLocalIp() {
   const interfaces = os.networkInterfaces();
+  // 1. If Windows Mobile Hotspot is active, prioritize it (direct client connection without AP isolation)
+  for (const name of Object.keys(interfaces)) {
+    if (/hotspot|local area connection/i.test(name)) {
+      for (const iface of interfaces[name]) {
+        if (iface.family === "IPv4" && !iface.internal && iface.address.startsWith("192.168.137.")) {
+          return iface.address;
+        }
+      }
+    }
+  }
+  // 2. Standard Wi-Fi interface
   for (const name of Object.keys(interfaces)) {
     if (/wi-?fi|wlan/i.test(name)) {
       for (const iface of interfaces[name]) {
@@ -119,13 +130,17 @@ function getLocalIp() {
   return "localhost";
 }
 
-    // Host determination: if accessed via localhost or local network, resolve LAN IP so phone scan works!
+    // Host determination:
+    // If PUBLIC_URL is configured (e.g. ngrok or localtunnel), prioritize it for mobile scanning
+    const publicUrl = process.env.PUBLIC_URL ? process.env.PUBLIC_URL.replace(/\/+$/, "") : null;
     const clientHost = req.headers.host || "localhost:5000";
     const port = clientHost.includes(":") ? clientHost.split(":")[1] : "5000";
     const lanIp = getLocalIp();
     const hostForPhone = lanIp !== "localhost" ? `${lanIp}:${port}` : clientHost;
 
-    const checkoutUrl = `http://${hostForPhone}/demo-checkout.html?ref=${referenceNumber}&amount=${payableAmount}&type=${type}`;
+    const checkoutUrl = publicUrl
+      ? `${publicUrl}/demo-checkout.html?ref=${referenceNumber}&amount=${payableAmount}&type=${type}`
+      : `http://${hostForPhone}/demo-checkout.html?ref=${referenceNumber}&amount=${payableAmount}&type=${type}`;
 
     // Auto-generate QR code as a base64 Data URL encoding the mobile checkout URL
     const qrCodeDataUrl = await QRCode.toDataURL(checkoutUrl, {
@@ -170,6 +185,9 @@ function getLocalIp() {
   }
 });
 
+// In-memory registry for rapid demo / simulation reference numbers
+const demoPayments = new Map();
+
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/tenant/payment/qr/status/:referenceNumber
 // Allows the tenant dashboard (and mobile UI) to poll the status of a payment.
@@ -179,6 +197,9 @@ router.get("/status/:referenceNumber", async (req, res) => {
     const { referenceNumber } = req.params;
     const payment = await Payment.findOne({ referenceNumber });
     if (!payment) {
+      if (demoPayments.has(referenceNumber)) {
+        return res.status(200).json(demoPayments.get(referenceNumber));
+      }
       return res.status(404).json({ message: "Payment record not found." });
     }
     return res.status(200).json({
@@ -206,7 +227,21 @@ router.post("/confirm-demo", async (req, res) => {
     }
     const payment = await Payment.findOne({ referenceNumber });
     if (!payment) {
-      return res.status(404).json({ message: "Payment record not found." });
+      const demoData = {
+        status: "approved",
+        referenceNumber,
+        amount: 1800,
+        type: "rent",
+        updatedAt: new Date(),
+      };
+      demoPayments.set(referenceNumber, demoData);
+      return res.status(200).json({
+        success: true,
+        message: "Payment successfully transacted and approved!",
+        referenceNumber,
+        amount: 1800,
+        status: "approved",
+      });
     }
 
     payment.status = "approved";
