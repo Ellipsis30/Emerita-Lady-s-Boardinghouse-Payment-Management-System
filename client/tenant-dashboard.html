@@ -14,6 +14,8 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
+      --primary:   #005ce6;
+      --primary-hover: #004bc2;
       --bg:        #f8fafc;
       --surface:   #ffffff;
       --border:    #e2e8f0;
@@ -1560,6 +1562,41 @@
                 🔒 Lock Unit &amp; Submit Reservation Fee
               </button>
               <div id="reservation-status-msg" style="display:none;padding:10px 14px;border-radius:6px;font-size:13px;"></div>
+
+              <!-- Dynamic QR Code & Demo Checkout Launch Section -->
+              <div id="reservation-qr-view" style="display:none;margin-top:14px;padding:18px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;text-align:center;animation:popIn 0.3s ease;">
+                <div style="display:inline-flex;align-items:center;gap:6px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:12px;">
+                  <span>✓ Unit Locked</span> • <span>Pending Reservation Payment</span>
+                </div>
+
+                <div style="font-size:14px;color:var(--text);font-weight:700;margin-bottom:4px;">
+                  Scan QR with GCash / Maya
+                </div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+                  Point your phone camera to scan, or test using the interactive demo screen
+                </div>
+
+                <div style="display:flex;justify-content:center;margin-bottom:12px;">
+                  <img id="reservation-qr-img" src="" alt="Reservation QR Code" style="width:190px;height:190px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,0.08);background:#fff;padding:8px;border:1px solid #e2e8f0;display:block;" />
+                </div>
+
+                <div style="font-size:14px;font-weight:800;color:var(--text);" id="reservation-ref-display">REF: —</div>
+                <div style="font-size:13px;color:var(--muted);margin-top:2px;">Reservation Fee: <strong style="color:#059669;font-weight:800;">PHP 500.00</strong></div>
+
+                <!-- Launch Demo Payment Button -->
+                <div style="margin-top:14px;">
+                  <button type="button" id="btn-open-res-checkout" class="btn-primary" style="background:#005ce6;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 22px;border-radius:8px;font-size:13px;font-weight:700;box-shadow:0 3px 10px rgba(0,92,230,0.3);cursor:pointer;border:none;">
+                    <span>📱 Open Demo E-Wallet Checkout</span>
+                    <span>→</span>
+                  </button>
+                </div>
+
+                <!-- Live Phone Scan Listener Status -->
+                <div id="reservation-poll-status" style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;color:#059669;margin-top:12px;font-weight:600;">
+                  <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;"></span>
+                  <span>Listening for payment confirmation…</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -1907,6 +1944,13 @@
       loadProfile(token);
       loadLease(token);
       loadAvailableUnits(token);
+
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('payment') === 'success') {
+        const paidRef = urlParams.get('ref') || '';
+        showToast('✓ Payment completed and verified successfully!' + (paidRef ? ' (' + paidRef + ')' : ''), 5000);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
 
       const pendingRef = sessionStorage.getItem('pending_upload_ref');
       if (pendingRef) {
@@ -2605,8 +2649,9 @@
         });
         if (!res.ok) return;
         const units = await res.json();
+        const select = $('reserve-room-select');
+        const btn = $('btn-submit-reservation');
         if (Array.isArray(units) && units.length > 0) {
-          const select = $('reserve-room-select');
           select.innerHTML = '';
           units.forEach(u => {
             const opt = document.createElement('option');
@@ -2614,6 +2659,10 @@
             opt.textContent = `${u.unitNumber} - ${u.roomType} (₱${Number(u.monthlyRent).toLocaleString()}/mo)`;
             select.appendChild(opt);
           });
+          if (btn) btn.disabled = false;
+        } else {
+          select.innerHTML = '<option value="" disabled selected>No rooms currently available</option>';
+          if (btn) btn.disabled = true;
         }
       } catch (err) {
         console.error('[LOAD UNITS ERROR]', err);
@@ -2653,9 +2702,46 @@
           msgBox.style.background = '#ecfdf5';
           msgBox.style.color = '#065f46';
           msgBox.style.border = '1px solid #a7f3d0';
-          msgBox.innerHTML = `<strong>✓ Reservation Submitted!</strong> ${data.message}<br><small>Reference No: <strong>${data.payment.referenceNumber}</strong></small>`;
-          showToast('✓ Unit locked successfully!');
+          msgBox.innerHTML = `<strong>✓ Unit Locked!</strong> ${data.message}`;
+          showToast('✓ Unit locked! QR Code ready.');
           loadAvailableUnits(token);
+
+          // Render QR Code view
+          const qrView = $('reservation-qr-view');
+          const qrImg = $('reservation-qr-img');
+          const refDisplay = $('reservation-ref-display');
+          const openCheckoutBtn = $('btn-open-res-checkout');
+
+          const checkoutUrl = `demo-checkout.html?ref=${encodeURIComponent(data.payment.referenceNumber)}&amount=${encodeURIComponent(data.payment.amount)}&type=reservation`;
+
+          if (qrImg && data.qrCode) {
+            qrImg.src = data.qrCode;
+          }
+          if (refDisplay) {
+            refDisplay.textContent = `REF: ${data.payment.referenceNumber}`;
+          }
+          if (openCheckoutBtn) {
+            openCheckoutBtn.onclick = () => {
+              window.open(checkoutUrl, 'demoPaymentWindow', 'width=460,height=780,scrollbars=yes,resizable=yes');
+            };
+          }
+
+          if (qrView) {
+            qrView.style.display = 'block';
+            qrView.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+
+          // Listen for real-time payment confirmation
+          startPaymentStatusPolling(data.payment.referenceNumber, data.payment.amount);
+
+          // Once QR code appears, automatically launch demo checkout UI
+          setTimeout(() => {
+            const win = window.open(checkoutUrl, 'demoPaymentWindow', 'width=460,height=780,scrollbars=yes,resizable=yes');
+            if (!win || win.closed || typeof win.closed === 'undefined') {
+              // If popup blocked, notify user to click button
+              showToast('📱 Click "Open Demo E-Wallet Checkout" to complete simulated payment.');
+            }
+          }, 700);
         } else {
           msgBox.style.background = '#fef2f2';
           msgBox.style.color = '#991b1b';
