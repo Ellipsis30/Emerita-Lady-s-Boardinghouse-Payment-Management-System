@@ -7,7 +7,12 @@ const Payment = require("../models/Payment");
 const Billing = require("../models/Billing");
 const PAYMENT_TYPES = require("../config/paymentTypes");
 
+// ── FEATURE FLAG: blocks all QR payment routes when toggled OFF ──
+const featureFlag = require("../middleware/featureFlag");
+
 const router = express.Router();
+// Apply flag guard to every route in this file
+router.use(featureFlag("qr_payment"));
 
 // ── EMVCo QRPh (BSP National Standard for GCash / Maya) ──────────────────────
 function crc16(str) {

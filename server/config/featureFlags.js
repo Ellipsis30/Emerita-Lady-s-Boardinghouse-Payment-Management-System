@@ -1,0 +1,96 @@
+// ============================================================
+// server/config/featureFlags.js
+// ── FEATURE FLAGS / API KILL SWITCH ──────────────────────────
+//
+// Each flag controls a group of tenant-facing API routes.
+// When a flag is set to FALSE, the route returns a friendly
+// "feature disabled" message (503) instead of running.
+//
+// HOW TO TOGGLE:
+//   • Via Admin UI  → Technical Settings panel (recommended)
+//   • Via API       → POST /api/admin/feature-flags
+//   • Manually      → Edit server/data/featureFlags.json
+//     (server reads that file on every request, no restart needed)
+// ============================================================
+
+const fs   = require("fs");
+const path = require("path");
+
+// ── Where the persisted ON/OFF state lives ───────────────────
+const DATA_DIR  = path.join(__dirname, "..", "data");
+const FLAGS_FILE = path.join(DATA_DIR, "featureFlags.json");
+
+// ── Default values (used when the JSON file doesn't exist yet)
+const DEFAULTS = {
+  // T-015: Room reservation flow
+  reservation: true,
+
+  // T-016: QR code payment generation + demo checkout confirm
+  qr_payment: true,
+
+  // T-017: Cash payment notice submission
+  cash_notice: true,
+
+  // T-018: Digital payment receipt upload + proof submission
+  digital_payment: true,
+
+  // T-020 / T-021: Tenant receipt history + single receipt view
+  receipt_history: true,
+
+  // T-011: Tenant notification log
+  tenant_notifications: true,
+};
+
+// ── Human-readable label for each flag (used in the admin UI) ─
+const LABELS = {
+  reservation:          "Room Reservation (T-015)",
+  qr_payment:           "QR / Digital Payment (T-016)",
+  cash_notice:          "Cash Notice (T-017)",
+  digital_payment:      "Receipt Upload & Proof (T-018)",
+  receipt_history:      "Receipt History (T-020 / T-021)",
+  tenant_notifications: "Tenant Notifications (T-011)",
+};
+
+// ─────────────────────────────────────────────────────────────
+// Read the current flags from disk.
+// Falls back to DEFAULTS if the file is missing or corrupted.
+// ─────────────────────────────────────────────────────────────
+function readFlags() {
+  try {
+    if (fs.existsSync(FLAGS_FILE)) {
+      const raw = fs.readFileSync(FLAGS_FILE, "utf8");
+      return { ...DEFAULTS, ...JSON.parse(raw) };
+    }
+  } catch (err) {
+    console.error("[FEATURE FLAGS] Could not read flags file, using defaults:", err.message);
+  }
+  return { ...DEFAULTS };
+}
+
+// ─────────────────────────────────────────────────────────────
+// Persist flags to disk so they survive server restarts.
+// ─────────────────────────────────────────────────────────────
+function writeFlags(flags) {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(FLAGS_FILE, JSON.stringify(flags, null, 2), "utf8");
+  } catch (err) {
+    console.error("[FEATURE FLAGS] Could not save flags file:", err.message);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────
+// isEnabled(flagName) → boolean
+//   Call this anywhere to check if a feature is ON.
+//   Re-reads from disk every time so changes take effect
+//   instantly without a server restart.
+// ─────────────────────────────────────────────────────────────
+function isEnabled(flagName) {
+  const flags = readFlags();
+  // If the flag doesn't exist in the file, default to TRUE (safe)
+  return flags[flagName] !== false;
+}
+
+module.exports = { readFlags, writeFlags, isEnabled, DEFAULTS, LABELS };

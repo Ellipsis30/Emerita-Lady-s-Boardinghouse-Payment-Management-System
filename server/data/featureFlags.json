@@ -1,0 +1,8 @@
+{
+  "reservation": true,
+  "qr_payment": true,
+  "cash_notice": true,
+  "digital_payment": true,
+  "receipt_history": true,
+  "tenant_notifications": true
+}

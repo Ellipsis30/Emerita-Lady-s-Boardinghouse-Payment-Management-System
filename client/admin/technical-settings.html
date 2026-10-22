@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Technical Settings - Emerita Boardinghouse</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    :root {
+      color-scheme: light;
+      --ink: #17252d;
+      --muted: #62727a;
+      --line: #dce4e6;
+      --paper: #ffffff;
+      --ground: #f2f6f5;
+      --teal: #087e75;
+      --teal-light: #e6f6f4;
+      --red: #b4232f;
+      --red-light: #fff1f1;
+      --amber: #a65b08;
+      --green: #16734b;
+      --green-light: #eaf7f0;
+    }
+    body { background: var(--ground); color: var(--ink); min-height: 100vh; }
+    header {
+      min-height: 64px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px max(22px, calc((100vw - 1120px) / 2));
+    }
+    .header-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+    .brand { font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .nav-link { color: var(--teal); font-size: 13px; font-weight: 650; text-decoration: none; }
+    .nav-link:hover { text-decoration: underline; }
+    .nav-link[aria-current="page"] { color: var(--ink); text-decoration: none; border-bottom: 2px solid var(--teal); padding-bottom: 2px; }
+    .btn-logout { padding: 8px 12px; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-logout:hover { border-color: var(--red); color: var(--red); }
+
+    main { max-width: 1120px; padding: 32px 20px 52px; margin: 0 auto; }
+    .page-heading { margin-bottom: 24px; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+    h1 { font-size: 24px; margin-bottom: 6px; }
+    .subheading { color: var(--muted); font-size: 14px; }
+    
+    .demo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .alert { padding: 12px 16px; margin-bottom: 20px; border-radius: 6px; font-size: 14px; line-height: 1.4; display: flex; align-items: center; justify-content: space-between; }
+    .alert-error { color: #8d1e28; background: var(--red-light); border: 1px solid #f0c7cb; }
+    .alert-success { color: var(--green); background: var(--green-light); border: 1px solid #c3e6cb; }
+    [hidden] { display: none !important; }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .switches-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 16px;
+      background: #fafcfb;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      transition: background 0.15s ease;
+    }
+
+    .switch-row:hover {
+      background: #f4f8f7;
+    }
+
+    .switch-info {
+      flex: 1;
+    }
+
+    .switch-title {
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .switch-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .switch-code {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 11px;
+      background: #e2e8f0;
+      color: #334155;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 6px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 12px;
+      margin-left: 8px;
+    }
+    .status-badge.on {
+      background: var(--green-light);
+      color: var(--green);
+      border: 1px solid #b7e4c7;
+    }
+    .status-badge.off {
+      background: var(--red-light);
+      color: var(--red);
+      border: 1px solid #f5c2c7;
+    }
+
+    /* iOS Style Toggle Switch */
+    .toggle-container {
+      position: relative;
+      display: inline-block;
+      width: 52px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+
+    .toggle-container input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #cbd5e1;
+      transition: .25s ease;
+      border-radius: 28px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .25s ease;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+
+    input:checked + .slider {
+      background-color: var(--teal);
+    }
+
+    input:focus + .slider {
+      box-shadow: 0 0 1px var(--teal);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(24px);
+    }
+
+    input:disabled + .slider {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .loading-state {
+      padding: 30px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .guide-box {
+      background: #effaf8;
+      border: 1px solid #c6e9e4;
+      border-radius: 6px;
+      padding: 14px 18px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #0b4a45;
+      margin-top: 24px;
+    }
+    .guide-box strong { color: #053b37; }
+
+    @media (max-width: 600px) {
+      header { padding: 12px 14px; gap: 10px; }
+      .brand { font-size: 13px; }
+      .nav-link { font-size: 12px; }
+      main { padding: 24px 12px 36px; }
+      .switch-row { flex-direction: column; align-items: flex-start; gap: 12px; }
+      .toggle-container { align-self: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="header-navigation" aria-label="Admin navigation">
+      <span class="brand">Emerita Boardinghouse</span>
+      <a class="nav-link" href="dashboard.html">Rent calendar</a>
+      <a class="nav-link" href="tenants.html">Tenants</a>
+      <a class="nav-link" href="technical-settings.html" aria-current="page">Technical Settings</a>
+    </nav>
+    <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+  </header>
+
+  <main>
+    <div id="alert-box" class="alert" hidden></div>
+
+    <div class="page-heading">
+      <div>
+        <h1>Technical Settings & API Controls</h1>
+        <div class="subheading">Toggle system modules and endpoints in real-time during demos or maintenance</div>
+      </div>
+      <div class="demo-badge">
+        <span>⚡ Real-Time API Kill Switch</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>Feature Flags & Service Endpoints</span>
+      </div>
+      <div class="card-subtitle">
+        Turn off any API instantly to simulate downtime, maintenance, or feature restrictions. When disabled, the tenant interface will receive a clean <code>503 Service Unavailable</code> notice.
+      </div>
+
+      <div id="switches-container" class="switches-grid">
+        <div class="loading-state">Loading system feature flags…</div>
+      </div>
+
+      <div class="guide-box">
+        <strong>💡 Demonstration Tip:</strong> Toggle the <strong>QR / Digital Payment (T-016)</strong> switch OFF, then attempt to generate a QR payment on the tenant dashboard to show how the system gracefully handles disabled services.
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const token = localStorage.getItem("landladyToken");
+    if (!token) {
+      window.location.href = "login.html";
+    }
+
+    const API_FLAGS = "http://localhost:5000/api/admin/feature-flags";
+
+    const FLAG_DESCRIPTIONS = {
+      reservation: "Controls T-015 room reservation and reservation status APIs.",
+      qr_payment: "Controls T-016 dynamic QR code generation, polling, and demo payment confirmations.",
+      cash_notice: "Controls T-017 cash payment intention and notice submissions.",
+      digital_payment: "Controls T-018 digital payment screenshot / receipt proof uploads.",
+      receipt_history: "Controls T-020 and T-021 tenant receipt history queries and downloads.",
+      tenant_notifications: "Controls T-011 tenant notifications feed and announcement fetching."
+    };
+
+    function showAlert(msg, isSuccess = false) {
+      const box = document.getElementById("alert-box");
+      box.className = `alert ${isSuccess ? "alert-success" : "alert-error"}`;
+      box.hidden = false;
+      box.innerHTML = `<span>${msg}</span><button onclick="this.parentElement.hidden=true" style="background:none;border:none;cursor:pointer;font-weight:bold;margin-left:12px;">✕</button>`;
+      if (isSuccess) {
+        setTimeout(() => { box.hidden = true; }, 3500);
+      }
+    }
+
+    async function loadFlags() {
+      const container = document.getElementById("switches-container");
+      try {
+        const res = await fetch(API_FLAGS, {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("landladyToken");
+          window.location.href = "login.html";
+          return;
+        }
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed to load feature flags.");
+
+        renderFlags(data.flags || []);
+      } catch (err) {
+        console.error("Error loading flags:", err);
+        container.innerHTML = `<div class="loading-state" style="color:var(--red);">Failed to load technical settings: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderFlags(flags) {
+      const container = document.getElementById("switches-container");
+      if (!flags.length) {
+        container.innerHTML = '<div class="loading-state">No feature flags registered.</div>';
+        return;
+      }
+
+      container.innerHTML = flags.map(f => {
+        const desc = FLAG_DESCRIPTIONS[f.key] || "Manages this API endpoint availability.";
+        const statusClass = f.enabled ? "on" : "off";
+        const statusText = f.enabled ? "Active (ON)" : "Disabled (OFF)";
+
+        return `
+          <div class="switch-row" id="row-${escapeHtml(f.key)}">
+            <div class="switch-info">
+              <div class="switch-title">
+                ${escapeHtml(f.label)}
+                <span class="switch-code">${escapeHtml(f.key)}</span>
+                <span class="status-badge ${statusClass}" id="badge-${escapeHtml(f.key)}">${statusText}</span>
+              </div>
+              <div class="switch-desc">${escapeHtml(desc)}</div>
+            </div>
+            <label class="toggle-container" title="Click to toggle ${escapeHtml(f.label)}">
+              <input type="checkbox" id="toggle-${escapeHtml(f.key)}" ${f.enabled ? "checked" : ""} onchange="handleToggle('${escapeHtml(f.key)}', this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function handleToggle(flagKey, newStatus) {
+      const checkbox = document.getElementById(`toggle-${flagKey}`);
+      const badge = document.getElementById(`badge-${flagKey}`);
+      checkbox.disabled = true;
+
+      try {
+        const res = await fetch(API_FLAGS, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({ flag: flagKey, enabled: newStatus })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed to update feature setting.");
+
+        // Update badge UI
+        if (badge) {
+          badge.className = `status-badge ${newStatus ? "on" : "off"}`;
+          badge.textContent = newStatus ? "Active (ON)" : "Disabled (OFF)";
+        }
+
+        showAlert(`Successfully updated <strong>${flagKey}</strong> to ${newStatus ? "ON" : "OFF"}.`, true);
+      } catch (err) {
+        console.error("Toggle error:", err);
+        showAlert(`Failed to toggle: ${err.message}`, false);
+        // Revert UI switch
+        checkbox.checked = !newStatus;
+      } finally {
+        checkbox.disabled = false;
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    }
+
+    async function handleLogout() {
+      const confirmed = window.confirm("Are you sure you want to log out?");
+      if (!confirmed) return;
+
+      const btn = document.getElementById("btn-logout");
+      btn.disabled = true;
+      btn.textContent = "Logging out...";
+
+      try {
+        await fetch("http://localhost:5000/api/landlady/logout", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          }
+        });
+      } catch (err) {
+        console.error("Logout error:", err);
+      } finally {
+        localStorage.removeItem("landladyToken");
+        window.location.href = "login.html";
+      }
+    }
+
+    document.getElementById("btn-logout").addEventListener("click", handleLogout);
+
+    loadFlags();
+  </script>
+</body>
+</html>

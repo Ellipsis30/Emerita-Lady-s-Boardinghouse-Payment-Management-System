@@ -5,7 +5,11 @@ const authTenant = require("../middleware/authTenant");
 const Unit = require("../models/Unit");
 const Payment = require("../models/Payment");
 
+// ── FEATURE FLAG: blocks all reservation routes when toggled OFF ──
+const featureFlag = require("../middleware/featureFlag");
+
 const router = express.Router();
+router.use(featureFlag("reservation"));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // T-015 | GET /api/tenant/reservation/units

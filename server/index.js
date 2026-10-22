@@ -61,6 +61,11 @@ app.use("/api/tenant/reservation", require("./routes/tenantReservation"));
 app.use("/api/tenant/payment/qr", require("./routes/tenantQrPayment"));
 app.use("/api/landlady/calendar", require("./routes/landladyCalendar"));
 
+// ── FEATURE FLAGS: Admin API to toggle features ON/OFF ──
+// Endpoint: GET/POST /api/admin/feature-flags
+// Protected by landlady JWT (see routes/adminFeatureFlags.js)
+app.use("/api/admin/feature-flags", require("./routes/adminFeatureFlags"));
+
 // ── Database + Server ─────────────────────────────────────────────────────────
 mongoose
   .connect(process.env.MONGO_URI)

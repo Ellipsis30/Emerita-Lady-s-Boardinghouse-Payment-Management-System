@@ -2,7 +2,12 @@ const express = require("express");
 const mongoose = require("mongoose");
 const authTenant = require("../middleware/authTenant");
 
+// ── FEATURE FLAG: blocks receipt history viewing when toggled OFF ──
+const featureFlag = require("../middleware/featureFlag");
+
 const router = express.Router();
+router.use(featureFlag("receipt_history"));
+
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
 
