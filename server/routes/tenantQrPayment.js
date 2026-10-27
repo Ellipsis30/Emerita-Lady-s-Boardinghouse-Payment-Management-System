@@ -6,6 +6,7 @@ const authTenant = require("../middleware/authTenant");
 const Payment = require("../models/Payment");
 const Billing = require("../models/Billing");
 const PAYMENT_TYPES = require("../config/paymentTypes");
+const logActivity = require("../utils/logActivity");
 
 const router = express.Router();
 
@@ -151,6 +152,12 @@ function getLocalIp() {
     });
 
     await payment.save();
+    await logActivity(req, {
+      actor: { type: "tenant", id: tenantId },
+      action: "payment.initiated",
+      description: `Tenant initiated a QR ${payment.type} payment for ${payment.amount}.`,
+      target: `Payment ${payment.referenceNumber}`,
+    });
 
     return res.status(200).json({
       message: "QR Code successfully generated.",

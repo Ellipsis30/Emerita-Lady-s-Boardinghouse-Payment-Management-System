@@ -27,13 +27,21 @@ app.use(express.json());
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use("/api/tenant/auth", authRateLimiter);
-app.use("/api/landlady", authRateLimiter);
+app.use("/api/landlady/login", authRateLimiter);
+app.use("/api/landlady/forgot-password", authRateLimiter);
+app.use("/api/landlady/verify-reset-code", authRateLimiter);
+app.use("/api/landlady/reset-password", authRateLimiter);
 
 app.use("/api/landlady", require("./routes/landladyAuth"));
 app.use("/api/landlady", require("./routes/landladyPasswordReset"));
 app.use("/api/landlady/transactions", landladyTransactions);
 app.use("/api/landlady/manual-payments", landladyManualPayment);
 app.use("/api/landlady/receipts", landladyReceipts);
+app.use("/api/landlady/tenants", require("./routes/landladyTenants"));
+app.use("/api/landlady/audit-log", require("./routes/landladyAuditLog"));
+app.use("/api/landlady/reports", require("./routes/landladyReports"));
+app.use("/api/landlady/payments", require("./routes/landladyPayments"));
+app.use("/api/landlady/calendar", require("./routes/landladyCalendar"));
 
 app.use("/api/tenant/cash-notice", tenantCashNoticeRoutes);
 app.use("/api/tenant/digital-payment", tenantDigitalPaymentRoutes);

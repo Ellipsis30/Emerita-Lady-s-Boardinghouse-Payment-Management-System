@@ -3,6 +3,7 @@ const crypto = require("crypto");
 const authTenant = require("../middleware/authTenant");
 const Unit = require("../models/Unit");
 const Payment = require("../models/Payment");
+const logActivity = require("../utils/logActivity");
 
 const router = express.Router();
 
@@ -77,6 +78,21 @@ router.post("/", authTenant, async (req, res) => {
     // Lock the unit
     unit.status = "locked";
     await unit.save();
+
+    await Promise.all([
+      logActivity(req, {
+        actor: { type: "tenant", id: tenantId },
+        action: "payment.submitted",
+        description: `Tenant submitted a reservation payment for ${payment.amount}.`,
+        target: `Payment ${payment.referenceNumber}`,
+      }),
+      logActivity(req, {
+        actor: { type: "tenant", id: tenantId },
+        action: "unit.locked",
+        description: `Tenant locked unit ${unit.unitNumber} for a pending reservation.`,
+        target: `Unit ${unit.unitNumber}`,
+      }),
+    ]);
 
     return res.status(201).json({
       message: `Unit ${unit.unitNumber} has been successfully locked. Reservation payment pending.`,

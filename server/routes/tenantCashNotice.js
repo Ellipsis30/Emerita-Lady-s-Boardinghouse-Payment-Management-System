@@ -6,6 +6,7 @@ const Billing = require("../models/Billing");
 const Payment = require("../models/Payment");
 const authTenant = require("../middleware/authTenant");
 const PAYMENT_TYPES = require("../config/paymentTypes");
+const logActivity = require("../utils/logActivity");
 
 // POST /api/tenant/cash-notice
 // Body: { amount?, remarks?, billingId? }
@@ -62,6 +63,13 @@ router.post("/", authTenant, async (req, res) => {
       referenceNumber,
       receiptImage: null,
       status: "pending",
+    });
+
+    await logActivity(req, {
+      actor: { type: "tenant", id: tenantId },
+      action: "payment.submitted",
+      description: `Tenant submitted a cash payment notice for ${payment.amount}.`,
+      target: `Payment ${payment.referenceNumber}`,
     });
 
     return res.status(201).json({

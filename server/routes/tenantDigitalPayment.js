@@ -8,6 +8,7 @@ const Payment = require("../models/Payment");
 const authTenant = require("../middleware/authTenant");
 const uploadReceipt = require("../middleware/upload");
 const PAYMENT_TYPES = require("../config/paymentTypes");
+const logActivity = require("../utils/logActivity");
 
 // Delete the uploaded file if we reject the request after upload
 function discardFile(file) {
@@ -109,6 +110,13 @@ router.post("/", authTenant, uploadReceipt, async (req, res) => {
       });
     }
 
+    await logActivity(req, {
+      actor: { type: "tenant", id: tenantId },
+      action: "payment.submitted",
+      description: `Tenant submitted a ${payment.method} ${payment.type} payment for ${payment.amount}.`,
+      target: `Payment ${payment.referenceNumber}`,
+    });
+
     return res.status(201).json({
       message: "Payment submitted. Please wait for the landlady's approval.",
       payment,
@@ -120,4 +128,4 @@ router.post("/", authTenant, uploadReceipt, async (req, res) => {
   }
 });
 
-module.exports = router;
+module.exports = router;

@@ -27,6 +27,12 @@ const paymentSchema = new mongoose.Schema(
       min: [0, "Amount cannot be negative"],
     },
 
+    penaltyAmount: {
+      type: Number,
+      min: [0, "Penalty amount cannot be negative"],
+      default: undefined,
+    },
+
     // Payment category
     type: {
       type: String,
