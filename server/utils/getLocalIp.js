@@ -3,41 +3,33 @@ const os = require("os");
 function getLocalIp() {
   const interfaces = os.networkInterfaces();
 
-  // 1. First prioritize active Wi-Fi or physical Ethernet interface
-  for (const [name, addrs] of Object.entries(interfaces)) {
-    if (/wi-?fi|wlan|ethernet/i.test(name) && !/virtual|vbox|vmware|vethernet/i.test(name)) {
-      for (const iface of addrs) {
-        if (
-          iface.family === "IPv4" &&
-          !iface.internal &&
-          !iface.address.startsWith("192.168.56.") &&
-          !iface.address.startsWith("192.168.137.")
-        ) {
+  // 1. If Windows Mobile Hotspot is active, prioritize it (direct client connection without AP isolation / firewall issues)
+  for (const name of Object.keys(interfaces)) {
+    if (/hotspot|local area connection/i.test(name)) {
+      for (const iface of interfaces[name]) {
+        if (iface.family === "IPv4" && !iface.internal && iface.address.startsWith("192.168.137.")) {
           return iface.address;
         }
       }
     }
   }
 
-  // 2. Next, check any non-virtual IPv4 interface
-  for (const [name, addrs] of Object.entries(interfaces)) {
-    if (/virtual|vbox|vmware|vethernet/i.test(name)) continue;
-    for (const iface of addrs) {
-      if (
-        iface.family === "IPv4" &&
-        !iface.internal &&
-        !iface.address.startsWith("192.168.56.") &&
-        !iface.address.startsWith("192.168.137.")
-      ) {
-        return iface.address;
+  // 2. Standard Wi-Fi interface
+  for (const name of Object.keys(interfaces)) {
+    if (/wi-?fi|wlan/i.test(name)) {
+      for (const iface of interfaces[name]) {
+        if (iface.family === "IPv4" && !iface.internal) {
+          return iface.address;
+        }
       }
     }
   }
 
-  // 3. Fallback to Windows hotspot adapter if active
-  for (const [name, addrs] of Object.entries(interfaces)) {
-    for (const iface of addrs) {
-      if (iface.family === "IPv4" && !iface.internal && iface.address.startsWith("192.168.137.")) {
+  // 3. Any other non-virtual adapter
+  for (const name of Object.keys(interfaces)) {
+    if (/virtual|vmware|vbox|vethernet/i.test(name)) continue;
+    for (const iface of interfaces[name]) {
+      if (iface.family === "IPv4" && !iface.internal && !iface.address.startsWith("192.168.56.")) {
         return iface.address;
       }
     }

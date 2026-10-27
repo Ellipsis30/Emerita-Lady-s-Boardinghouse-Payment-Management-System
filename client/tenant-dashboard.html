@@ -1837,7 +1837,9 @@
 
   <script>
     /* ────────────────────────── Constants ──────────────────────────────── */
-    const BASE = 'http://localhost:5000';
+    const BASE = (window.location.port === '5000' || window.location.origin.includes(':5000')) 
+      ? window.location.origin 
+      : 'http://localhost:5000';
     const $ = id => document.getElementById(id);
 
     /* ────────────────────────── Navigation & Modals ────────────────────── */
@@ -3156,19 +3158,54 @@
         const data = await res.json();
 
         if (res.ok) {
+          // Stop any leftover polling timer
+          stopPaymentStatusPolling();
+
+          // Hide the initial "Payment Authorized on GCash / Maya! Step 1 complete..." guidance banner
+          const authNotice = $('qr-payment-authorized-notice');
+          if (authNotice) authNotice.style.display = 'none';
+
+          // Clean URL parameters so page refresh doesn't loop back to upload-proof
+          try {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch(e) {}
+
           feedback.style.display = 'block';
           feedback.style.background = '#ecfdf5';
           feedback.style.color = '#065f46';
           feedback.style.border = '1px solid #a7f3d0';
-          feedback.innerHTML = `<strong>✓ Payment Submitted!</strong> ${data.message || "Please wait for the landlady's approval."}<br><small>Status: <strong>Pending Verification</strong> · Reference: ${refNumber}</small>`;
+          feedback.innerHTML = `
+            <div style="display:flex;align-items:flex-start;gap:12px;">
+              <span style="font-size:24px;">🎉</span>
+              <div>
+                <strong style="font-size:14px;">Transaction Completed &amp; Proof Submitted!</strong>
+                <div style="margin-top:4px;font-size:12px;line-height:1.4;">${data.message || "Your receipt has been submitted for Landlady verification."}</div>
+                <div style="margin-top:6px;font-size:11px;color:#047857;">Status: <strong>Pending Verification</strong> · Reference: <strong>${refNumber}</strong></div>
+              </div>
+            </div>
+            <div style="margin-top:14px;text-align:right;">
+              <button type="button" class="btn-primary" onclick="closeSectionModal()" style="padding:6px 16px;font-size:12px;background:#059669;border:none;">
+                ✓ Done (Back to Dashboard)
+              </button>
+            </div>
+          `;
 
-          showToast('✓ Payment submitted for verification!');
+          showToast('✓ Payment proof submitted! Transaction completed.');
           removeChosenReceipt();
           if (refInput) refInput.value = '';
+
+          // Disable submit button since transaction is already done
+          btn.disabled = true;
+          btn.textContent = '✓ Proof Submitted';
 
           // Refresh statement and receipts
           loadStatement(token);
           loadReceipts(token);
+
+          // Automatically close modal after 3.5 seconds so tenant returns to main dashboard
+          setTimeout(() => {
+            closeSectionModal();
+          }, 3500);
         } else {
           feedback.style.display = 'block';
           feedback.style.background = '#fef2f2';
@@ -3316,6 +3353,8 @@
       stopPaymentStatusPolling();
       const pollStatus = $('qr-poll-status');
       if (pollStatus) pollStatus.style.display = 'flex';
+      const resPollStatus = $('reservation-poll-status');
+      if (resPollStatus) resPollStatus.style.display = 'flex';
 
       paymentPollTimer = setInterval(async () => {
         try {
@@ -3327,7 +3366,7 @@
             // Flash green success banner FIRST, then redirect to upload proof after short delay
             showPaymentApprovedFlash(refNumber);
             setTimeout(() => {
-              redirectToUploadProof(refNumber);
+              redirectToUploadProof(refNumber, data.type || (refNumber.startsWith('RES-') ? 'reservation' : 'rent'));
             }, 1800);
             const token = getToken();
             if (token) {
@@ -3348,6 +3387,8 @@
       }
       const pollStatus = $('qr-poll-status');
       if (pollStatus) pollStatus.style.display = 'none';
+      const resPollStatus = $('reservation-poll-status');
+      if (resPollStatus) resPollStatus.style.display = 'none';
     }
 
     let currentPendingPaymentRef = '';
@@ -3423,7 +3464,7 @@
       }, 3000);
     }
 
-    function redirectToUploadProof(ref) {
+    function redirectToUploadProof(ref, payType) {
       const targetRef = ref || currentPendingPaymentRef || $('qr-ref-display')?.textContent.replace(/^REF:\s*/, '').trim() || '';
       const modal = $('payment-success-modal');
       if (modal) modal.style.display = 'none';
@@ -3440,6 +3481,18 @@
       // Keep user in the Pay Now section
       openSectionModal('pane-qr', 'Pay Now (Digital / QR)', 'T-016 / T-018');
       switchPayMethod('qr');
+
+      // If this is for a reservation, set the dropdown and amount accordingly
+      const resolvedType = payType || (targetRef.startsWith('RES-') ? 'reservation' : 'rent');
+      const select = $('qr-payment-type');
+      if (select) {
+        select.value = resolvedType;
+      }
+      const amountInput = $('qr-payment-amount');
+      if (amountInput) {
+        const cfg = PAYMENT_CONFIG[resolvedType] || PAYMENT_CONFIG.rent;
+        amountInput.value = `PHP ${cfg.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+      }
 
       // Pre-fill reference number input and highlight it
       const refInput = $('pay-reference-input');
@@ -3490,17 +3543,19 @@
     /* ────────────────────────── Bootstrap ──────────────────────────────── */
     const storedToken = getToken();
     const urlParams = new URLSearchParams(window.location.search);
-    const redirectAction = urlParams.get('action');
+    const redirectAction = urlParams.get('action') || (urlParams.get('payment') === 'success' ? 'upload-proof' : null);
     const redirectRef = urlParams.get('ref') || '';
+    const redirectType = urlParams.get('type') || '';
 
     if (storedToken) {
       initDashboard(storedToken);
       if (redirectAction === 'upload-proof') {
-        setTimeout(() => redirectToUploadProof(redirectRef), 400);
+        setTimeout(() => redirectToUploadProof(redirectRef, redirectType), 400);
       }
     } else {
       if (redirectAction === 'upload-proof') {
         sessionStorage.setItem('pending_upload_ref', redirectRef);
+        sessionStorage.setItem('pending_upload_type', redirectType);
       }
     }
   </script>

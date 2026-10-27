@@ -437,15 +437,16 @@
     }
 
     function returnToMainUI() {
+      const targetUrl = 'tenant-dashboard.html?action=upload-proof&ref=' + encodeURIComponent(ref) + '&type=' + encodeURIComponent(type);
       if (window.opener && !window.opener.closed) {
         try {
-          window.opener.location.href = 'tenant-dashboard.html?payment=success&ref=' + encodeURIComponent(ref);
+          window.opener.location.href = targetUrl;
           window.opener.focus();
           window.close();
           return;
         } catch(e) {}
       }
-      window.location.href = 'tenant-dashboard.html?payment=success&ref=' + encodeURIComponent(ref);
+      window.location.href = targetUrl;
     }
 
     const API_BASE = window.location.port === '5000' ? '' : `${window.location.protocol}//${window.location.hostname || 'localhost'}:5000`;
