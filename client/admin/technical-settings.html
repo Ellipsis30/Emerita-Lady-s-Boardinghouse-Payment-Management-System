@@ -1,11 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Technical Settings - Emerita Boardinghouse</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
     :root {
       color-scheme: light;
       --ink: #17252d;
@@ -21,7 +28,13 @@
       --green: #16734b;
       --green-light: #eaf7f0;
     }
-    body { background: var(--ground); color: var(--ink); min-height: 100vh; }
+
+    body {
+      background: var(--ground);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
     header {
       min-height: 64px;
       background: var(--paper);
@@ -32,19 +45,79 @@
       gap: 16px;
       padding: 10px max(22px, calc((100vw - 1120px) / 2));
     }
-    .header-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
-    .brand { font-size: 15px; font-weight: 700; white-space: nowrap; }
-    .nav-link { color: var(--teal); font-size: 13px; font-weight: 650; text-decoration: none; }
-    .nav-link:hover { text-decoration: underline; }
-    .nav-link[aria-current="page"] { color: var(--ink); text-decoration: none; border-bottom: 2px solid var(--teal); padding-bottom: 2px; }
-    .btn-logout { padding: 8px 12px; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 5px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .btn-logout:hover { border-color: var(--red); color: var(--red); }
 
-    main { max-width: 1120px; padding: 32px 20px 52px; margin: 0 auto; }
-    .page-heading { margin-bottom: 24px; display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
-    h1 { font-size: 24px; margin-bottom: 6px; }
-    .subheading { color: var(--muted); font-size: 14px; }
-    
+    .header-navigation {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .brand {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .nav-link {
+      color: var(--teal);
+      font-size: 13px;
+      font-weight: 650;
+      text-decoration: none;
+    }
+
+    .nav-link:hover {
+      text-decoration: underline;
+    }
+
+    .nav-link[aria-current="page"] {
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom: 2px solid var(--teal);
+      padding-bottom: 2px;
+    }
+
+    .btn-logout {
+      padding: 8px 12px;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-logout:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    main {
+      max-width: 1120px;
+      padding: 32px 20px 52px;
+      margin: 0 auto;
+    }
+
+    .page-heading {
+      margin-bottom: 24px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+
+    .subheading {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
     .demo-badge {
       display: inline-flex;
       align-items: center;
@@ -58,10 +131,32 @@
       font-weight: 600;
     }
 
-    .alert { padding: 12px 16px; margin-bottom: 20px; border-radius: 6px; font-size: 14px; line-height: 1.4; display: flex; align-items: center; justify-content: space-between; }
-    .alert-error { color: #8d1e28; background: var(--red-light); border: 1px solid #f0c7cb; }
-    .alert-success { color: var(--green); background: var(--green-light); border: 1px solid #c3e6cb; }
-    [hidden] { display: none !important; }
+    .alert {
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .alert-error {
+      color: #8d1e28;
+      background: var(--red-light);
+      border: 1px solid #f0c7cb;
+    }
+
+    .alert-success {
+      color: var(--green);
+      background: var(--green-light);
+      border: 1px solid #c3e6cb;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
 
     .card {
       background: var(--paper);
@@ -69,7 +164,7 @@
       border-radius: 8px;
       padding: 24px;
       margin-bottom: 24px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
 
     .card-title {
@@ -150,11 +245,13 @@
       border-radius: 12px;
       margin-left: 8px;
     }
+
     .status-badge.on {
       background: var(--green-light);
       color: var(--green);
       border: 1px solid #b7e4c7;
     }
+
     .status-badge.off {
       background: var(--red-light);
       color: var(--red);
@@ -179,7 +276,10 @@
     .slider {
       position: absolute;
       cursor: pointer;
-      top: 0; left: 0; right: 0; bottom: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
       background-color: #cbd5e1;
       transition: .25s ease;
       border-radius: 28px;
@@ -195,22 +295,22 @@
       background-color: white;
       transition: .25s ease;
       border-radius: 50%;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
     }
 
-    input:checked + .slider {
+    input:checked+.slider {
       background-color: var(--teal);
     }
 
-    input:focus + .slider {
+    input:focus+.slider {
       box-shadow: 0 0 1px var(--teal);
     }
 
-    input:checked + .slider:before {
+    input:checked+.slider:before {
       transform: translateX(24px);
     }
 
-    input:disabled + .slider {
+    input:disabled+.slider {
       opacity: 0.6;
       cursor: not-allowed;
     }
@@ -232,18 +332,42 @@
       color: #0b4a45;
       margin-top: 24px;
     }
-    .guide-box strong { color: #053b37; }
+
+    .guide-box strong {
+      color: #053b37;
+    }
 
     @media (max-width: 600px) {
-      header { padding: 12px 14px; gap: 10px; }
-      .brand { font-size: 13px; }
-      .nav-link { font-size: 12px; }
-      main { padding: 24px 12px 36px; }
-      .switch-row { flex-direction: column; align-items: flex-start; gap: 12px; }
-      .toggle-container { align-self: flex-end; }
+      header {
+        padding: 12px 14px;
+        gap: 10px;
+      }
+
+      .brand {
+        font-size: 13px;
+      }
+
+      .nav-link {
+        font-size: 12px;
+      }
+
+      main {
+        padding: 24px 12px 36px;
+      }
+
+      .switch-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .toggle-container {
+        align-self: flex-end;
+      }
     }
   </style>
 </head>
+
 <body>
   <header>
     <nav class="header-navigation" aria-label="Admin navigation">
@@ -273,7 +397,8 @@
         <span>Feature Flags & Service Endpoints</span>
       </div>
       <div class="card-subtitle">
-        Turn off any API instantly to simulate downtime, maintenance, or feature restrictions. When disabled, the tenant interface will receive a clean <code>503 Service Unavailable</code> notice.
+        Turn off any API instantly to simulate downtime, maintenance, or feature restrictions. When disabled, the tenant
+        interface will receive a clean <code>503 Service Unavailable</code> notice.
       </div>
 
       <div id="switches-container" class="switches-grid">
@@ -281,7 +406,9 @@
       </div>
 
       <div class="guide-box">
-        <strong>💡 Demonstration Tip:</strong> Toggle the <strong>QR / Digital Payment (T-016)</strong> switch OFF, then attempt to generate a QR payment on the tenant dashboard to show how the system gracefully handles disabled services.
+        <strong>💡 Demonstration Tip:</strong> Toggle the <strong>QR / Digital Payment (T-016)</strong> switch OFF, then
+        attempt to generate a QR payment on the tenant dashboard to show how the system gracefully handles disabled
+        services.
       </div>
     </div>
   </main>
@@ -300,7 +427,10 @@
       cash_notice: "Controls T-017 cash payment intention and notice submissions.",
       digital_payment: "Controls T-018 digital payment screenshot / receipt proof uploads.",
       receipt_history: "Controls T-020 and T-021 tenant receipt history queries and downloads.",
-      tenant_notifications: "Controls T-011 tenant notifications feed and announcement fetching."
+      tenant_notifications: "Controls T-011 tenant notifications feed and announcement fetching.",
+      recaptcha: "EXTERNAL API: Google reCAPTCHA v2 / v3 verification on tenant and landlady logins. When OFF, bypasses verification during Google outages.",
+      email_service: "EXTERNAL API: Gmail SMTP / Nodemailer email delivery for reminders and reset links. When OFF, halts external network calls and safely simulates deliveries.",
+      google_calendar: "EXTERNAL API: Google Calendar integration, web sync, and embedded calendar controls in the Landlady Dashboard."
     };
 
     function showAlert(msg, isSuccess = false) {
@@ -435,4 +565,5 @@
     loadFlags();
   </script>
 </body>
+
 </html>
