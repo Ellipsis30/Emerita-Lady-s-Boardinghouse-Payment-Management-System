@@ -43,7 +43,7 @@ router.get("/", authLandlady, async (req, res) => {
     }
 
     const tenants = await Tenant.find({})
-      .select("firstName lastName email")
+      .select("firstName lastName email isActive")
       .sort({ lastName: 1, firstName: 1 })
       .lean();
 
@@ -95,6 +95,7 @@ router.get("/", authLandlady, async (req, res) => {
         id: tenant._id,
         name: `${tenant.firstName} ${tenant.lastName}`.trim(),
         email: tenant.email,
+        isActive: tenant.isActive !== false,
         unit: unit ? { unitNumber: unit.unitNumber, roomType: unit.roomType } : null,
         billStatus: getBillingStatus(bill, todayUtc),
         dueDate: bill?.dueDate || null,
@@ -120,3 +121,4 @@ router.get("/", authLandlady, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.getBillingStatus = getBillingStatus;

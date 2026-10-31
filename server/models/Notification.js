@@ -33,6 +33,14 @@ const notificationSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // L-016: set when the landlady manually sends a reminder (null = automatic/other)
+    sentBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Landlady",
+      default: null,
+    },
+    // L-016: the unpaid bills this reminder was about
+    billings: [{ type: mongoose.Schema.Types.ObjectId, ref: "Billing" }],
   },
   {
     timestamps: { createdAt: true, updatedAt: false }, // only createdAt, per spec

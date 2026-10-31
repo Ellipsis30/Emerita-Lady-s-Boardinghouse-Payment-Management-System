@@ -102,6 +102,7 @@ router.post("/", authTenant, async (req, res) => {
     // Create pending payment
     const payment = new Payment({
       tenant: tenantId,
+      unit: unit._id,
       billing: null,
       amount: reservationFee,
       type: "reservation",

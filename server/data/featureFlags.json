@@ -4,5 +4,8 @@
   "cash_notice": true,
   "digital_payment": true,
   "receipt_history": true,
-  "tenant_notifications": true
+  "tenant_notifications": true,
+  "recaptcha": false,
+  "email_service": true,
+  "google_calendar": true
 }

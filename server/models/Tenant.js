@@ -50,6 +50,21 @@ const tenantSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    // ── Record status (L-017) ────────────────────────────────────────────────
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    deactivatedAt: {
+      type: Date,
+      default: null,
+    },
+    deactivationReason: {
+      type: String,
+      trim: true,
+      default: "",
+    },
   },
   {
     timestamps: true, // adds createdAt and updatedAt automatically

@@ -39,6 +39,16 @@ const DEFAULTS = {
 
   // T-011: Tenant notification log
   tenant_notifications: true,
+
+  // ── EXTERNAL APIs (Kill Switches) ──
+  // External API: Google reCAPTCHA v2 / v3 verification
+  recaptcha: true,
+
+  // External API: Gmail SMTP / Nodemailer email delivery
+  email_service: true,
+
+  // External API: Google Calendar integration & sync
+  google_calendar: true,
 };
 
 // ── Human-readable label for each flag (used in the admin UI) ─
@@ -49,6 +59,11 @@ const LABELS = {
   digital_payment:      "Receipt Upload & Proof (T-018)",
   receipt_history:      "Receipt History (T-020 / T-021)",
   tenant_notifications: "Tenant Notifications (T-011)",
+
+  // External APIs
+  recaptcha:            "Google reCAPTCHA Verification (External API)",
+  email_service:        "Gmail SMTP Email Delivery (External API)",
+  google_calendar:      "Google Calendar Integration & Sync (External API)",
 };
 
 // ─────────────────────────────────────────────────────────────
