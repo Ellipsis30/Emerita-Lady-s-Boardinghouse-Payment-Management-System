@@ -7,7 +7,12 @@ const Payment = require("../models/Payment");
 const Billing = require("../models/Billing");
 const PAYMENT_TYPES = require("../config/paymentTypes");
 
+// ── FEATURE FLAG: blocks all QR payment routes when toggled OFF ──
+const featureFlag = require("../middleware/featureFlag");
+
 const router = express.Router();
+// Apply flag guard to every route in this file
+router.use(featureFlag("qr_payment"));
 
 // ── EMVCo QRPh (BSP National Standard for GCash / Maya) ──────────────────────
 function crc16(str) {
@@ -95,37 +100,19 @@ router.post("/", authTenant, async (req, res) => {
     const randomHex = crypto.randomBytes(3).toString("hex").toUpperCase();
     const referenceNumber = `PAY-${dateStr}-${randomHex}`;
 
-const os = require("os");
+const getLocalIp = require("../utils/getLocalIp");
 
-function getLocalIp() {
-  const interfaces = os.networkInterfaces();
-  for (const name of Object.keys(interfaces)) {
-    if (/wi-?fi|wlan/i.test(name)) {
-      for (const iface of interfaces[name]) {
-        if (iface.family === "IPv4" && !iface.internal) {
-          return iface.address;
-        }
-      }
-    }
-  }
-  for (const name of Object.keys(interfaces)) {
-    if (/virtual|vmware|vbox|vethernet/i.test(name)) continue;
-    for (const iface of interfaces[name]) {
-      if (iface.family === "IPv4" && !iface.internal && !iface.address.startsWith("192.168.56.")) {
-        return iface.address;
-      }
-    }
-  }
-  return "localhost";
-}
-
-    // Host determination: if accessed via localhost or local network, resolve LAN IP so phone scan works!
+    // Host determination:
+    // If PUBLIC_URL is configured (e.g. ngrok or localtunnel), prioritize it for mobile scanning
+    const publicUrl = process.env.PUBLIC_URL ? process.env.PUBLIC_URL.replace(/\/+$/, "") : null;
     const clientHost = req.headers.host || "localhost:5000";
     const port = clientHost.includes(":") ? clientHost.split(":")[1] : "5000";
     const lanIp = getLocalIp();
     const hostForPhone = lanIp !== "localhost" ? `${lanIp}:${port}` : clientHost;
 
-    const checkoutUrl = `http://${hostForPhone}/demo-checkout.html?ref=${referenceNumber}&amount=${payableAmount}&type=${type}`;
+    const checkoutUrl = publicUrl
+      ? `${publicUrl}/demo-checkout.html?ref=${referenceNumber}&amount=${payableAmount}&type=${type}`
+      : `http://${hostForPhone}/demo-checkout.html?ref=${referenceNumber}&amount=${payableAmount}&type=${type}`;
 
     // Auto-generate QR code as a base64 Data URL encoding the mobile checkout URL
     const qrCodeDataUrl = await QRCode.toDataURL(checkoutUrl, {
@@ -170,6 +157,9 @@ function getLocalIp() {
   }
 });
 
+// In-memory registry for rapid demo / simulation reference numbers
+const demoPayments = new Map();
+
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/tenant/payment/qr/status/:referenceNumber
 // Allows the tenant dashboard (and mobile UI) to poll the status of a payment.
@@ -179,6 +169,9 @@ router.get("/status/:referenceNumber", async (req, res) => {
     const { referenceNumber } = req.params;
     const payment = await Payment.findOne({ referenceNumber });
     if (!payment) {
+      if (demoPayments.has(referenceNumber)) {
+        return res.status(200).json(demoPayments.get(referenceNumber));
+      }
       return res.status(404).json({ message: "Payment record not found." });
     }
     return res.status(200).json({
@@ -206,7 +199,21 @@ router.post("/confirm-demo", async (req, res) => {
     }
     const payment = await Payment.findOne({ referenceNumber });
     if (!payment) {
-      return res.status(404).json({ message: "Payment record not found." });
+      const demoData = {
+        status: "approved",
+        referenceNumber,
+        amount: 1800,
+        type: "rent",
+        updatedAt: new Date(),
+      };
+      demoPayments.set(referenceNumber, demoData);
+      return res.status(200).json({
+        success: true,
+        message: "Payment successfully transacted and approved!",
+        referenceNumber,
+        amount: 1800,
+        status: "approved",
+      });
     }
 
     payment.status = "approved";

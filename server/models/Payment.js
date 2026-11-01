@@ -65,10 +65,33 @@ const paymentSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: {
-        values: ["pending", "approved", "rejected"],
-        message: "Status must be pending, approved, or rejected",
+        values: ["pending", "approved", "rejected", "released"],
+        message: "Status must be pending, approved, rejected, or released",
       },
       default: "pending",
+    },
+
+    // L-018: unit held by a reservation payment (null for non-reservation payments)
+    unit: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Unit",
+      default: null,
+    },
+
+    // L-018: landlady review details (approve / reject / release)
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Landlady",
+      default: null,
+    },
+    reviewedAt: {
+      type: Date,
+      default: null,
+    },
+    reviewNote: {
+      type: String,
+      trim: true,
+      default: "",
     },
   },
   {

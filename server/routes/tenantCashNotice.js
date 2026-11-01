@@ -7,6 +7,10 @@ const Payment = require("../models/Payment");
 const authTenant = require("../middleware/authTenant");
 const PAYMENT_TYPES = require("../config/paymentTypes");
 
+// ── FEATURE FLAG: blocks all cash notice routes when toggled OFF ──
+const featureFlag = require("../middleware/featureFlag");
+router.use(featureFlag("cash_notice"));
+
 // POST /api/tenant/cash-notice
 // Body: { amount?, remarks?, billingId? }
 router.post("/", authTenant, async (req, res) => {

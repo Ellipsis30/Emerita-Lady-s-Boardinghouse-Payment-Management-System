@@ -2,6 +2,10 @@ const express = require("express");
 const router = express.Router();
 const Notification = require("../models/Notification");
 const authTenant = require("../middleware/authTenant");
+const featureFlag = require("../middleware/featureFlag");
+
+// Feature Flag Kill Switch (T-011)
+router.use(featureFlag("tenant_notifications"));
 
 // ─────────────────────────────────────────────────────────────────────────────
 // T-011 | GET /api/tenant/notifications

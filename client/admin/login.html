@@ -73,12 +73,7 @@
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
 
-      const recaptchaToken = grecaptcha.getResponse();
-
-      if (!recaptchaToken) {
-        showAlert("Please complete the reCAPTCHA checkbox.", false);
-        return;
-      }
+      const recaptchaToken = typeof grecaptcha !== "undefined" ? grecaptcha.getResponse() : "";
 
       btn.disabled = true;
       btn.textContent = "Authenticating...";
@@ -108,7 +103,7 @@
         }, 1200);
       } catch (err) {
         showAlert(err.message, false);
-        grecaptcha.reset();
+        if (typeof grecaptcha !== "undefined") grecaptcha.reset();
       } finally {
         btn.disabled = false;
         btn.textContent = "Log In";

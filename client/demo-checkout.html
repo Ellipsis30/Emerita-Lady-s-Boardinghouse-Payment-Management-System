@@ -303,8 +303,11 @@
     <!-- Header -->
     <div class="wallet-header">
       <div class="header-top">
-        <span class="badge-provider" id="provider-badge">GCash Pay</span>
-        <button type="button" class="theme-toggle-btn" onclick="toggleProvider()">Switch to Maya</button>
+        <a href="tenant-dashboard.html" style="color:white;font-size:12px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;opacity:0.95;font-weight:600;">← Back to Dashboard</a>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span class="badge-provider" id="provider-badge">GCash Pay</span>
+          <button type="button" class="theme-toggle-btn" onclick="toggleProvider()">Switch to Maya</button>
+        </div>
       </div>
       <div class="wallet-title">Pay Merchant</div>
       <div class="wallet-merchant">Emerita Boardinghouse</div>
@@ -358,7 +361,7 @@
     <div class="receipt-screen" id="receipt-screen-view">
       <div class="success-icon-wrap">✓</div>
       <div class="receipt-title">Payment Successful!</div>
-      <div class="receipt-subtitle">
+      <div class="receipt-subtitle" id="receipt-subtitle">
         Your payment has been successfully authorized and confirmed. The tenant dashboard on your screen has been notified automatically!
       </div>
 
@@ -385,12 +388,12 @@
         </div>
       </div>
 
-      <button type="button" class="btn-pay" onclick="window.close()" style="background:#0f172a;">
-        Close Window
+      <button type="button" class="btn-pay" id="btn-return-action" onclick="returnToMainUI()" style="background:#005ce6;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;">
+        <span>← Return to Main Dashboard</span>
       </button>
 
       <div class="footnote" style="margin-top:16px;">
-        You can now return to the main Boardinghouse screen.
+        You can return immediately or wait to be redirected.
       </div>
     </div>
   </div>
@@ -417,18 +420,36 @@
       const box = document.getElementById('checkout-box');
       const badge = document.getElementById('provider-badge');
       const toggleBtn = document.querySelector('.theme-toggle-btn');
+      const returnBtn = document.getElementById('btn-return-action');
       if (currentProvider === 'gcash') {
         currentProvider = 'maya';
         box.classList.add('wallet-theme-maya');
         badge.textContent = 'Maya Pay';
         toggleBtn.textContent = 'Switch to GCash';
+        if (returnBtn) returnBtn.style.background = '#10b981';
       } else {
         currentProvider = 'gcash';
         box.classList.remove('wallet-theme-maya');
         badge.textContent = 'GCash Pay';
         toggleBtn.textContent = 'Switch to Maya';
+        if (returnBtn) returnBtn.style.background = '#005ce6';
       }
     }
+
+    function returnToMainUI() {
+      const targetUrl = 'tenant-dashboard.html?action=upload-proof&ref=' + encodeURIComponent(ref) + '&type=' + encodeURIComponent(type);
+      if (window.opener && !window.opener.closed) {
+        try {
+          window.opener.location.href = targetUrl;
+          window.opener.focus();
+          window.close();
+          return;
+        } catch(e) {}
+      }
+      window.location.href = targetUrl;
+    }
+
+    const API_BASE = window.location.port === '5000' ? '' : `${window.location.protocol}//${window.location.hostname || 'localhost'}:5000`;
 
     async function handleAuthorizePayment() {
       const btn = document.getElementById('btn-pay-action');
@@ -436,11 +457,16 @@
       btn.innerHTML = '<span>Processing Payment… ⌛</span>';
 
       try {
-        const response = await fetch('/api/tenant/payment/qr/confirm-demo', {
+        const response = await fetch(`${API_BASE}/api/tenant/payment/qr/confirm-demo`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ referenceNumber: ref })
         });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.message || 'Payment confirmation failed');
+        }
 
         const data = await response.json();
 
@@ -456,9 +482,25 @@
           timeStyle: 'short'
         });
 
+        // Automatically return after 3 seconds countdown
+        let countdown = 3;
+        const sub = document.getElementById('receipt-subtitle');
+        if (sub) {
+          sub.innerHTML = 'Payment approved and verified! Returning to Main Dashboard in <strong id="countdown-sec">3</strong>s...';
+        }
+        const timer = setInterval(() => {
+          countdown--;
+          const el = document.getElementById('countdown-sec');
+          if (el) el.textContent = countdown;
+          if (countdown <= 0) {
+            clearInterval(timer);
+            returnToMainUI();
+          }
+        }, 1000);
+
       } catch (err) {
         console.error('Payment error:', err);
-        alert('Network error communicating with server. Please try again.');
+        alert(err.message || 'Network error communicating with server. Please try again.');
         btn.disabled = false;
         btn.innerHTML = '<span>✓ Authorize &amp; Pay</span> <span>' + formattedAmount + '</span>';
       }
