@@ -13,6 +13,7 @@
     a { color:var(--teal); font-size:13px; font-weight:650; text-decoration:none; } a:hover { text-decoration:underline; }
     main { max-width:900px; margin:auto; padding:32px 20px 52px; } h1 { margin:0 0 6px; font-size:24px; } .subheading { color:var(--muted); font-size:14px; }
     .steps { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; } .step { padding:7px 10px; border:1px solid var(--line); border-radius:15px; color:var(--muted); font-size:12px; font-weight:700; } .step.active { background:var(--teal); border-color:var(--teal); color:#fff; }
+    .ticket-badge { display:inline-block; margin-left:8px; padding:4px 8px; border-radius:12px; background:#e6f6f4; color:var(--teal); font-size:11px; font-weight:700; vertical-align:middle; }
     .card { background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:20px; margin-top:20px; }
     label { display:block; margin:14px 0 6px; color:var(--muted); font-size:12px; font-weight:700; text-transform:uppercase; }
     select, input, button { font:inherit; } select, input { width:100%; min-height:40px; padding:8px 10px; border:1px solid #bdcacc; border-radius:5px; background:#fff; color:var(--ink); }
@@ -27,13 +28,14 @@
     <nav aria-label="Admin navigation">
       <span class="brand">Emerita Boardinghouse</span>
       <a href="dashboard.html">Rent calendar</a><a href="tenants.html">Tenants</a>
-      <a href="bill-review.html">Bill Review</a><a href="billing-settings.html">Billing Settings</a>
+      <a href="appliance-fees.html">Appliance Fees</a><a href="bill-review.html">Bill Review</a>
+      <a href="billing-settings.html">Billing Settings</a>
       <a href="technical-settings.html">Technical Settings</a>
     </nav>
     <button id="logout" type="button">Log out</button>
   </header>
   <main>
-    <h1>Billing settings</h1>
+    <h1>Billing settings <span class="ticket-badge">L-013</span></h1>
     <p class="subheading">Set the billing rules first, then review the complete bill before sending it to the tenant.</p>
     <div class="steps" aria-label="Billing steps"><span class="step active">1. Billing settings</span><span class="step">2. Review bill</span><span class="step">3. Approve and send</span></div>
     <div id="alert" class="alert" hidden></div>

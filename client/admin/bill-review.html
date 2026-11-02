@@ -108,6 +108,18 @@
       font-size: 14px;
     }
 
+    .ticket-badge {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 4px 8px;
+      border-radius: 12px;
+      background: #e6f6f4;
+      color: var(--teal);
+      font-size: 11px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
     .workflow-steps {
       display: flex;
       gap: 8px;
@@ -412,7 +424,7 @@
 
   <main>
     <div class="page-heading">
-      <h1>Bill review</h1>
+      <h1>Bill review <span class="ticket-badge">L-014</span></h1>
       <p class="subheading">Review the complete bill, make any final changes, then approve and send it to the tenant.</p>
       <div class="workflow-steps" aria-label="Billing steps"><span id="workflow-settings" class="workflow-step complete">1. Billing settings</span><span id="workflow-review" class="workflow-step active">2. Review bill</span><span id="workflow-approve" class="workflow-step">3. Approve and send</span></div>
     </div>
