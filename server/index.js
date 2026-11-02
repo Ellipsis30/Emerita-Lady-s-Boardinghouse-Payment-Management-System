@@ -55,6 +55,7 @@ app.use("/api/tenant/receipts", tenantReceiptsRoutes);
 
 app.use("/api/landlady", require("./routes/landladyApplianceFees"));
 app.use("/api/landlady", require("./routes/landladyBillReview"));
+app.use("/api/landlady", require("./routes/landladyBillingSettings"));
 
 app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");
@@ -81,6 +82,7 @@ mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
     console.log("Connected to MongoDB");
+    require("./services/billingReminderScheduler")();
     app.listen(5000, () => console.log("Server running on port 5000"));
   })
   .catch((err) => {
