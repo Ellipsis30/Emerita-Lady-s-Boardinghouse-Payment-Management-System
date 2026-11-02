@@ -54,6 +54,7 @@ app.use("/api/tenant/statement", tenantStatementRoutes);
 app.use("/api/tenant/receipts", tenantReceiptsRoutes);
 
 app.use("/api/landlady", require("./routes/landladyApplianceFees"));
+app.use("/api/landlady", require("./routes/landladyBillReview"));
 
 app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");
