@@ -32,7 +32,10 @@ app.use(express.json());
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use("/api/tenant/auth", authRateLimiter);
-app.use("/api/landlady", authRateLimiter);
+app.use("/api/landlady/login", authRateLimiter);
+app.use("/api/landlady/forgot-password", authRateLimiter);
+app.use("/api/landlady/verify-reset-code", authRateLimiter);
+app.use("/api/landlady/reset-password", authRateLimiter);
 
 app.use("/api/landlady", require("./routes/landladyAuth"));
 app.use("/api/landlady", require("./routes/landladyPasswordReset"));
@@ -49,6 +52,10 @@ app.use("/api/tenant/cash-notice", tenantCashNoticeRoutes);
 app.use("/api/tenant/digital-payment", tenantDigitalPaymentRoutes);
 app.use("/api/tenant/statement", tenantStatementRoutes);
 app.use("/api/tenant/receipts", tenantReceiptsRoutes);
+
+app.use("/api/landlady", require("./routes/landladyApplianceFees"));
+app.use("/api/landlady", require("./routes/landladyBillReview"));
+app.use("/api/landlady", require("./routes/landladyBillingSettings"));
 
 app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");
@@ -75,6 +82,7 @@ mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
     console.log("Connected to MongoDB");
+    require("./services/billingReminderScheduler")();
     app.listen(5000, () => console.log("Server running on port 5000"));
   })
   .catch((err) => {

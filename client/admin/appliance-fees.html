@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Appliance Fees - Emerita Boardinghouse</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    :root {
+      color-scheme: light;
+      --ink: #17252d;
+      --muted: #62727a;
+      --line: #dce4e6;
+      --paper: #fff;
+      --ground: #f2f6f5;
+      --teal: #087e75;
+      --red: #b4232f;
+      --green: #16734b;
+      --amber: #a65b08;
+    }
+
+    body {
+      background: var(--ground);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    header {
+      min-height: 64px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px max(22px, calc((100vw - 1120px) / 2));
+    }
+
+    .header-navigation {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .brand {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .nav-link {
+      color: var(--teal);
+      font-size: 13px;
+      font-weight: 650;
+      text-decoration: none;
+    }
+
+    .nav-link:hover {
+      text-decoration: underline;
+    }
+
+    .btn-logout,
+    button,
+    select {
+      font: inherit;
+    }
+
+    .btn-logout {
+      padding: 8px 12px;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-logout:hover {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    main {
+      max-width: 1120px;
+      padding: 32px 20px 52px;
+      margin: 0 auto;
+    }
+
+    .page-heading {
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      font-size: 24px;
+      margin-bottom: 5px;
+    }
+
+    .subheading {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .ticket-badge {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 4px 8px;
+      border-radius: 12px;
+      background: #e6f6f4;
+      color: var(--teal);
+      font-size: 11px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    select,
+    input {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid #bdcacc;
+      border-radius: 5px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    input[readonly] {
+      background: #f8faf9;
+    }
+
+    .bill-summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .summary-item {
+      padding: 12px;
+      background: #f8faf9;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+    }
+
+    .summary-label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 5px;
+    }
+
+    .summary-value {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .review-status {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 4px 9px;
+      border-radius: 15px;
+      background: #fff5e8;
+      color: var(--amber);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .btn {
+      padding: 8px 13px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #06655e;
+    }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+    }
+
+    .btn-danger {
+      background: #fff1f1;
+      color: var(--red);
+      border-color: #f0c7cb;
+    }
+
+    .fee-row,
+    .line-row {
+      display: grid;
+      grid-template-columns: 1fr 150px 90px;
+      gap: 10px;
+      align-items: end;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .line-row {
+      grid-template-columns: 1fr 150px;
+    }
+
+    .line-name {
+      font-size: 13px;
+    }
+
+    .line-name-main {
+      display: block;
+      font-weight: 700;
+    }
+
+    .line-name-detail {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .line-amount {
+      text-align: right;
+      font-weight: 650;
+    }
+
+    .fee-heading {
+      display: grid;
+      grid-template-columns: 1fr 150px 90px;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 16px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .state,
+    .alert {
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .state {
+      color: var(--muted);
+      background: var(--paper);
+    }
+
+    .alert {
+      color: var(--red);
+      background: #fff1f1;
+      border-color: #f0c7cb;
+      margin-bottom: 16px;
+    }
+
+    .success {
+      color: var(--green);
+      background: #eaf7f0;
+      border-color: #bfe5cd;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (max-width: 700px) {
+      header {
+        padding: 12px 14px;
+      }
+
+      main {
+        padding: 24px 12px 36px;
+      }
+
+      .bill-summary {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .fee-heading {
+        display: none;
+      }
+
+      .fee-row,
+      .line-row {
+        grid-template-columns: 1fr 110px 78px;
+      }
+
+      .line-row {
+        grid-template-columns: 1fr 110px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <nav class="header-navigation" aria-label="Admin navigation">
+      <span class="brand">Emerita Boardinghouse</span>
+      <a class="nav-link" href="dashboard.html">Rent calendar</a>
+      <a class="nav-link" href="tenants.html">Tenants</a>
+      <a class="nav-link" href="appliance-fees.html" aria-current="page">Appliance Fees</a>
+      <a class="nav-link" href="bill-review.html">Bill Review</a>
+      <a class="nav-link" href="billing-settings.html">Billing Settings</a>
+      <a class="nav-link" href="technical-settings.html">Technical Settings</a>
+    </nav>
+
+    <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+  </header>
+
+  <main>
+    <div class="page-heading">
+      <h1>Appliance fees <span class="ticket-badge">L-015</span></h1>
+      <p class="subheading">
+        Add, edit, or remove standard appliance charges from a tenant's bill.
+        Each appliance fee is ₱100.
+      </p>
+    </div>
+
+    <div id="alert-box" class="alert" role="alert" hidden></div>
+
+    <div id="loading" class="state" role="status">
+      Loading billing records…
+    </div>
+
+    <div id="empty-state" class="state" hidden>
+      No billing records are available for appliance-fee management.
+    </div>
+
+    <section id="content" hidden>
+      <div class="card">
+        <label class="field-label" for="bill-select">Select billing record</label>
+        <select id="bill-select"></select>
+
+        <div class="bill-summary">
+          <div class="summary-item">
+            <span class="summary-label">Tenant</span>
+            <span id="tenant-name" class="summary-value">—</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Billing month</span>
+            <span id="billing-month" class="summary-value">—</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Due date</span>
+            <span id="due-date" class="summary-value">—</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">Subtotal</span>
+            <span id="subtotal" class="summary-value">₱0.00</span>
+          </div>
+        </div>
+
+        <span id="review-status" class="review-status">draft</span>
+      </div>
+
+      <div class="card">
+        <div class="section-heading">
+          <div>
+            <div class="section-title">Current charges</div>
+            <div class="subheading">Rent and utilities are shown for reference.</div>
+          </div>
+        </div>
+
+        <div id="charge-lines"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-heading">
+          <div>
+            <div class="section-title">Additional appliance fees</div>
+            <div class="subheading">Every appliance fee is fixed at ₱100.</div>
+          </div>
+
+          <button id="btn-add-fee" class="btn btn-outline" type="button">
+            + Add appliance
+          </button>
+        </div>
+
+        <div class="fee-heading">
+          <span>Appliance name</span>
+          <span>Standard fee</span>
+          <span></span>
+        </div>
+
+        <div id="fee-rows"></div>
+
+        <div class="total-row">
+          <span>Updated subtotal</span>
+          <span id="updated-subtotal">₱0.00</span>
+        </div>
+
+        <div class="actions">
+          <button id="btn-save" class="btn btn-primary" type="button">
+            Save appliance fees
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = "http://localhost:5000/api/landlady/billing";
+    const token = localStorage.getItem("landladyToken");
+
+    const loading = document.getElementById("loading");
+    const emptyState = document.getElementById("empty-state");
+    const content = document.getElementById("content");
+    const alertBox = document.getElementById("alert-box");
+    const billSelect = document.getElementById("bill-select");
+    const feeRows = document.getElementById("fee-rows");
+    const chargeLines = document.getElementById("charge-lines");
+    const saveButton = document.getElementById("btn-save");
+    const addFeeButton = document.getElementById("btn-add-fee");
+
+    let bills = [];
+    let selectedBill = null;
+
+    function formatPeso(value) {
+      return `₱${Number(value || 0).toLocaleString("en-PH", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+    }
+
+    function formatDate(value) {
+      if (!value) return "—";
+
+      return new Date(value).toLocaleDateString("en-PH", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      });
+    }
+
+    function showAlert(message, success = false) {
+      alertBox.hidden = false;
+      alertBox.className = success ? "alert success" : "alert";
+      alertBox.textContent = message;
+    }
+
+    function clearAlert() {
+      alertBox.hidden = true;
+      alertBox.textContent = "";
+    }
+
+    function getTenantName(bill) {
+      const tenant = bill.tenant || {};
+      return [tenant.firstName, tenant.lastName].filter(Boolean).join(" ") || "Tenant";
+    }
+
+    function renderBillOptions() {
+      billSelect.replaceChildren();
+
+      bills.forEach((bill) => {
+        const option = document.createElement("option");
+        option.value = bill.id;
+        option.textContent =
+          `${getTenantName(bill)} — ${formatDate(bill.billingMonth)}`;
+        billSelect.append(option);
+      });
+
+      billSelect.value = selectedBill.id;
+    }
+
+    function renderBillSummary() {
+      document.getElementById("tenant-name").textContent = getTenantName(selectedBill);
+      document.getElementById("billing-month").textContent =
+        formatDate(selectedBill.billingMonth);
+      document.getElementById("due-date").textContent =
+        formatDate(selectedBill.dueDate);
+      document.getElementById("subtotal").textContent =
+        formatPeso(selectedBill.totals.subtotal);
+
+      const status = document.getElementById("review-status");
+      status.textContent = selectedBill.reviewStatus || "draft";
+
+      const isSent = selectedBill.reviewStatus === "sent";
+      status.style.background = isSent ? "#fff1f1" : "#fff5e8";
+      status.style.color = isSent ? "var(--red)" : "var(--amber)";
+
+      saveButton.disabled = isSent;
+      addFeeButton.disabled = isSent;
+    }
+
+    function renderChargeLines() {
+      chargeLines.replaceChildren();
+
+      const rentRow = document.createElement("div");
+      rentRow.className = "line-row";
+
+      const rentName = document.createElement("span");
+      rentName.className = "line-name";
+
+      const rentLabel = document.createElement("span");
+      rentLabel.className = "line-name-main";
+      rentLabel.textContent = "Rent";
+
+      const rentDetail = document.createElement("span");
+      rentDetail.className = "line-name-detail";
+      rentDetail.textContent = "Water, electricity, and Wi-Fi included";
+
+      rentName.append(rentLabel, rentDetail);
+
+      const rentAmount = document.createElement("span");
+      rentAmount.className = "line-amount";
+      rentAmount.textContent = formatPeso(selectedBill.rentAmount);
+
+      rentRow.append(rentName, rentAmount);
+      chargeLines.append(rentRow);
+
+      for (const charge of selectedBill.utilityCharges || []) {
+        const utilityRow = document.createElement("div");
+        utilityRow.className = "line-row";
+
+        const utilityName = document.createElement("span");
+        utilityName.className = "line-name";
+        utilityName.textContent = charge.label;
+
+        const utilityAmount = document.createElement("span");
+        utilityAmount.className = "line-amount";
+        utilityAmount.textContent = formatPeso(charge.amount);
+
+        utilityRow.append(utilityName, utilityAmount);
+        chargeLines.append(utilityRow);
+      }
+    }
+
+    function renderFeeRows() {
+      feeRows.replaceChildren();
+
+      const isSent = selectedBill.reviewStatus === "sent";
+
+      (selectedBill.applianceFees || []).forEach((fee, index) => {
+        const row = document.createElement("div");
+        row.className = "fee-row";
+
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.value = fee.name;
+        nameInput.maxLength = 100;
+        nameInput.required = true;
+        nameInput.disabled = isSent;
+        nameInput.setAttribute("aria-label", `Appliance ${index + 1} name`);
+
+        const amountInput = document.createElement("input");
+        amountInput.type = "number";
+        amountInput.value = "100";
+        amountInput.readOnly = true;
+        amountInput.setAttribute("aria-label", `Appliance ${index + 1} amount`);
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "btn btn-danger";
+        removeButton.textContent = "Remove";
+        removeButton.disabled = isSent;
+
+        removeButton.addEventListener("click", () => {
+          selectedBill.applianceFees.splice(index, 1);
+          renderFeeRows();
+          updateSubtotal();
+        });
+
+        row.append(nameInput, amountInput, removeButton);
+        feeRows.append(row);
+      });
+
+      updateSubtotal();
+    }
+
+    function readFeeRows() {
+      return [...feeRows.querySelectorAll("input[type='text']")].map((input) => ({
+        name: input.value.trim(),
+        amount: 100,
+      }));
+    }
+
+    function updateSubtotal() {
+      const applianceTotal = readFeeRows().reduce(
+        (sum, fee) => sum + fee.amount,
+        0
+      );
+
+      const baseTotal =
+        Number(selectedBill.rentAmount || 0) +
+        (selectedBill.utilityCharges || []).reduce(
+          (sum, charge) => sum + Number(charge.amount || 0),
+          0
+        );
+
+      document.getElementById("updated-subtotal").textContent =
+        formatPeso(baseTotal + applianceTotal);
+    }
+
+    function selectBill(billId) {
+      selectedBill = bills.find((bill) => bill.id === billId);
+
+      if (!selectedBill) return;
+
+      renderBillSummary();
+      renderChargeLines();
+      renderFeeRows();
+      clearAlert();
+    }
+
+    async function loadBills() {
+      if (!token) {
+        window.location.href = "login.html";
+        return;
+      }
+
+      try {
+        const response = await fetch(API_URL, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const data = await response.json();
+
+        if (response.status === 401 || response.status === 403) {
+          localStorage.removeItem("landladyToken");
+          window.location.href = "login.html";
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error(data.message || "Could not load billing records.");
+        }
+
+        bills = data.bills || [];
+
+        loading.hidden = true;
+
+        if (bills.length === 0) {
+          emptyState.hidden = false;
+          return;
+        }
+
+        selectedBill = bills[0];
+        renderBillOptions();
+        selectBill(selectedBill.id);
+        content.hidden = false;
+      } catch (error) {
+        loading.hidden = true;
+        showAlert(
+          error instanceof TypeError
+            ? "Unable to connect to the server. Check that it is running."
+            : error.message
+        );
+      }
+    }
+
+    billSelect.addEventListener("change", () => {
+      selectBill(billSelect.value);
+    });
+
+    addFeeButton.addEventListener("click", () => {
+      if (selectedBill.reviewStatus === "sent") return;
+
+      selectedBill.applianceFees.push({
+        name: "",
+        amount: 100,
+      });
+
+      renderFeeRows();
+    });
+
+    feeRows.addEventListener("input", updateSubtotal);
+
+    saveButton.addEventListener("click", async () => {
+      clearAlert();
+
+      const applianceFees = readFeeRows();
+
+      if (applianceFees.some((fee) => !fee.name)) {
+        showAlert("Each appliance must have a name.");
+        return;
+      }
+
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving…";
+
+      try {
+        const response = await fetch(
+          `${API_URL}/${selectedBill.id}/appliance-fees`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ applianceFees }),
+          }
+        );
+
+        const data = await response.json();
+
+        if (response.status === 401 || response.status === 403) {
+          localStorage.removeItem("landladyToken");
+          window.location.href = "login.html";
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error(data.message || "Could not save appliance fees.");
+        }
+
+        selectedBill.applianceFees = data.applianceFees || [];
+        selectedBill.totals = data.totals;
+        renderBillSummary();
+        renderFeeRows();
+        showAlert("Appliance fees saved successfully.", true);
+      } catch (error) {
+        showAlert(error.message || "Could not save appliance fees.");
+      } finally {
+        saveButton.disabled = selectedBill.reviewStatus === "sent";
+        saveButton.textContent = "Save appliance fees";
+      }
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", () => {
+      if (!window.confirm("Are you sure you want to log out?")) return;
+
+      localStorage.removeItem("landladyToken");
+      window.location.href = "login.html";
+    });
+
+    loadBills();
+  </script>
+</body>
+</html>
