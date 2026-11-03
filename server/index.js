@@ -82,7 +82,11 @@ mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
     console.log("Connected to MongoDB");
-    require("./services/billingReminderScheduler")();
+    try {
+      require("./services/billingReminderScheduler")();
+    } catch (schedErr) {
+      console.error("Billing reminder scheduler failed to start:", schedErr.message);
+    }
     app.listen(5000, () => console.log("Server running on port 5000"));
   })
   .catch((err) => {
