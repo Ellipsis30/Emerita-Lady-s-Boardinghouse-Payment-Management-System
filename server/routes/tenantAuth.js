@@ -232,6 +232,12 @@ router.post("/verify-otp", async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
+    await logActivity(req, {
+      actor: { type: "tenant", id: tenant._id },
+      action: "tenant.login",
+      description: `${tenant.firstName} ${tenant.lastName} signed in.`,
+      target: `Tenant ${tenant._id}`,
+    });
 
     logActivity(req, {
       actor:       { type: "tenant", id: tenant._id },

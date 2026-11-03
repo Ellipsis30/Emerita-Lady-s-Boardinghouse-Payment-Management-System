@@ -45,8 +45,11 @@ app.use("/api/landlady", require("./routes/landladyPasswordReset"));
 app.use("/api/landlady/transactions", landladyTransactions);
 app.use("/api/landlady/manual-payments", landladyManualPayment);
 app.use("/api/landlady/receipts", landladyReceipts);
-app.use("/api/landlady/calendar", landladyCalendar);
-app.use("/api/landlady/tenants", landladyTenants);
+app.use("/api/landlady/tenants", require("./routes/landladyTenants"));
+app.use("/api/landlady/audit-log", require("./routes/landladyAuditLog"));
+app.use("/api/landlady/reports", require("./routes/landladyReports"));
+app.use("/api/landlady/payments", require("./routes/landladyPayments"));
+app.use("/api/landlady/calendar", require("./routes/landladyCalendar"));
 app.use("/api/landlady/tenants", landladyTenantRecords); // L-017 (after L-008 so its GET / stays the list)
 app.use("/api/landlady/reminders", landladyReminders); // L-016
 app.use("/api/landlady/reservations", landladyReservations); // L-018

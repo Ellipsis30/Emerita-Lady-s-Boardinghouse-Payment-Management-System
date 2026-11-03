@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Audit Log — Emerita Boardinghouse Admin</title>
+  <title>Audit Log [L-020] — Emerita Boardinghouse Admin</title>
   <style>
-    /* ── Reset & Design Tokens ─────────────────────────────────────────────── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
@@ -18,513 +17,502 @@
       --teal:   #087e75;
       --teal-lt:#e6f4f2;
       --red:    #b4232f;
-      --amber:  #a65b08;
-      --green:  #16734b;
-      --blue:   #1d4ed8;
+      --red-lt: #fdf0f1;
+      --amber:  #a05c00;
+      --amber-lt:#fff7e6;
     }
 
-    body { background: var(--ground); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+    body { background: var(--ground); color: var(--ink); min-height: 100vh; }
 
-    /* ── Header ────────────────────────────────────────────────────────────── */
-    .app-header {
-      height: 60px; background: var(--paper); border-bottom: 1px solid var(--line);
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 24px; position: sticky; top: 0; z-index: 100;
-      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    /* ── Header ── */
+    header {
+      min-height: 64px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px max(22px, calc((100vw - 1120px) / 2));
+      position: sticky; top: 0; z-index: 100;
     }
-    .brand-group { display: flex; align-items: center; gap: 12px; }
-    .brand-icon {
-      width: 36px; height: 36px; background: var(--teal-lt); color: var(--teal);
-      border-radius: 8px; display: flex; align-items: center; justify-content: center;
-      font-size: 18px; border: 1px solid rgba(8,126,117,.2);
-    }
-    .brand-text h1 { font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.2; }
-    .brand-text span { font-size: 11px; color: var(--muted); font-weight: 500; }
-    .header-actions { display: flex; align-items: center; gap: 14px; }
-    .role-badge {
-      display: flex; align-items: center; gap: 6px;
-      padding: 5px 12px; background: #f1f5f9; border: 1px solid var(--line);
-      border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--muted);
-    }
-    .role-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+    .header-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+    .brand { font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .nav-link { color: var(--teal); font-size: 13px; font-weight: 650; text-decoration: none; }
+    .nav-link:hover { text-decoration: underline; }
+    .nav-link[aria-current="page"] { color: var(--ink); font-weight: 700; pointer-events: none; }
     .btn-logout {
-      padding: 7px 14px; background: transparent; color: var(--ink);
-      border: 1px solid var(--line); border-radius: 6px; font-size: 13px;
-      font-weight: 600; cursor: pointer; transition: all .15s;
+      padding: 7px 16px; background: transparent; border: 1.5px solid var(--line);
+      border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+      white-space: nowrap; color: var(--ink);
     }
-    .btn-logout:hover { border-color: var(--red); color: var(--red); background: #fef2f2; }
+    .btn-logout:hover { background: var(--ground); }
 
-    /* ── Layout ─────────────────────────────────────────────────────────────── */
-    .app-container { display: flex; flex: 1; }
-    .app-sidebar {
-      width: 250px; min-width: 250px; background: var(--paper);
-      border-right: 1px solid var(--line); padding: 20px 10px;
-      display: flex; flex-direction: column; gap: 22px;
+    /* ── Page layout ── */
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 22px 64px;
     }
-    .sidebar-group-title {
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: .6px; color: var(--muted); padding: 0 10px; margin-bottom: 4px;
-    }
-    .sidebar-menu { display: flex; flex-direction: column; gap: 3px; }
-    .sidebar-link {
-      display: flex; align-items: center; gap: 10px;
-      padding: 9px 12px; font-size: 13px; font-weight: 600;
-      color: #475569; background: transparent; border: none;
-      border-left: 3px solid transparent; border-radius: 0 6px 6px 0;
-      cursor: pointer; text-decoration: none; transition: all .15s;
-    }
-    .sidebar-link:hover { background: #f8fafc; color: var(--ink); border-left-color: var(--line); }
-    .sidebar-link.active { background: var(--teal-lt); color: var(--teal); border-left-color: var(--teal); }
-    .app-main { flex: 1; padding: 28px 32px; overflow-y: auto; }
+    h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    .page-subtitle { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
 
-    /* ── Page Header ─────────────────────────────────────────────────────────── */
-    .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
-    .page-title { font-size: 22px; font-weight: 700; color: var(--ink); }
-    .page-subtitle { font-size: 13px; color: var(--muted); margin-top: 3px; }
-    .badge-tag {
-      display: inline-block; padding: 2px 8px; border-radius: 20px;
-      font-size: 11px; font-weight: 700; text-transform: uppercase;
-      background: var(--teal-lt); color: var(--teal); border: 1px solid rgba(8,126,117,.25);
+    /* ── Filter bar ── */
+    .filter-bar {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+      margin-bottom: 20px;
     }
-
-    /* ── Filter Card ─────────────────────────────────────────────────────────── */
-    .filter-card {
-      background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
-      padding: 18px 20px; margin-bottom: 20px;
-    }
-    .filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-    .filter-group label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; display: block; margin-bottom: 5px; }
+    .filter-group { display: flex; flex-direction: column; gap: 4px; }
+    .filter-group label { font-size: 12px; font-weight: 600; color: var(--muted); }
     .filter-group input,
     .filter-group select {
-      width: 100%; padding: 8px 10px; font-size: 13px;
-      border: 1px solid var(--line); border-radius: 6px; color: var(--ink);
-      background: var(--paper); transition: border-color .15s;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 13px;
+      background: var(--paper);
+      color: var(--ink);
+      min-width: 130px;
     }
     .filter-group input:focus,
-    .filter-group select:focus { outline: none; border-color: var(--teal); }
-    .filter-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
-    .btn-primary {
-      padding: 8px 18px; background: var(--teal); color: #fff;
-      border: none; border-radius: 6px; font-size: 13px; font-weight: 600;
-      cursor: pointer; transition: background .15s;
+    .filter-group select:focus {
+      outline: 2px solid var(--teal);
+      outline-offset: 1px;
     }
-    .btn-primary:hover { background: #065e57; }
-    .btn-outline {
-      padding: 8px 18px; background: transparent; color: var(--muted);
-      border: 1px solid var(--line); border-radius: 6px; font-size: 13px;
-      font-weight: 600; cursor: pointer; transition: all .15s;
+    .filter-group.search-group { flex: 1; min-width: 200px; }
+    .filter-group.search-group input { width: 100%; }
+    .btn-filter {
+      padding: 7px 18px;
+      background: var(--teal);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      align-self: flex-end;
     }
-    .btn-outline:hover { border-color: var(--ink); color: var(--ink); }
+    .btn-filter:hover { background: #065f58; }
+    .btn-reset {
+      padding: 7px 14px;
+      background: transparent;
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+      align-self: flex-end;
+    }
+    .btn-reset:hover { background: var(--ground); }
 
-    /* ── Stats Row ──────────────────────────────────────────────────────────── */
-    .stats-row { display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; }
-    .stat-chip {
-      background: var(--paper); border: 1px solid var(--line); border-radius: 8px;
-      padding: 10px 16px; display: flex; flex-direction: column; gap: 2px; min-width: 120px;
-    }
-    .stat-chip .num { font-size: 22px; font-weight: 800; color: var(--ink); }
-    .stat-chip .lbl { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
-
-    /* ── Log Table ───────────────────────────────────────────────────────────── */
-    .table-card {
-      background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
-    }
-    .table-wrapper { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; }
-    thead th {
-      background: #f8fafc; padding: 11px 14px; text-align: left;
-      font-size: 11px; font-weight: 700; color: var(--muted);
-      text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--line);
-      white-space: nowrap;
-    }
-    tbody tr { border-bottom: 1px solid #f1f5f9; transition: background .1s; }
-    tbody tr:last-child { border-bottom: none; }
-    tbody tr:hover { background: #f8fafc; }
-    tbody td { padding: 11px 14px; font-size: 13px; color: var(--ink); vertical-align: middle; }
-    .cell-muted { color: var(--muted); font-size: 12px; }
-    .cell-mono { font-family: 'Courier New', monospace; font-size: 12px; }
-
-    /* ── Action Badges ────────────────────────────────────────────────────────── */
-    .action-badge {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 700;
-      white-space: nowrap;
-    }
-    .action-badge.login     { background: #dbeafe; color: #1d4ed8; }
-    .action-badge.logout    { background: #f1f5f9; color: #475569; }
-    .action-badge.payment   { background: #dcfce7; color: #16734b; }
-    .action-badge.approved  { background: #dcfce7; color: #16734b; }
-    .action-badge.rejected  { background: #fee2e2; color: #b4232f; }
-    .action-badge.unit      { background: #fef9c3; color: #a65b08; }
-    .action-badge.deactivated { background: #fee2e2; color: #b4232f; }
-    .action-badge.default   { background: #f1f5f9; color: var(--muted); }
-    .actor-type { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; }
-    .actor-tenant   { background: var(--teal-lt); color: var(--teal); }
-    .actor-landlady { background: #fef9c3; color: #a65b08; }
-
-    /* ── Pagination ──────────────────────────────────────────────────────────── */
-    .pagination {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 18px; border-top: 1px solid var(--line); flex-wrap: wrap; gap: 10px;
-    }
-    .page-info { font-size: 13px; color: var(--muted); }
-    .page-btns { display: flex; gap: 6px; }
-    .page-btn {
-      padding: 6px 12px; background: transparent; border: 1px solid var(--line);
-      border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--ink);
-      cursor: pointer; transition: all .15s;
-    }
-    .page-btn:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); }
-    .page-btn:disabled { color: var(--muted); cursor: not-allowed; opacity: .5; }
-    .page-btn.active { background: var(--teal); color: #fff; border-color: var(--teal); }
-
-    /* ── Empty / Loading States ──────────────────────────────────────────────── */
+    /* ── States ── */
     .state-box {
-      text-align: center; padding: 60px 24px; color: var(--muted);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 40px 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
     }
-    .state-box .icon { font-size: 40px; margin-bottom: 12px; }
-    .state-box .ttl  { font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
-    .state-box .msg  { font-size: 13px; }
+    .state-box[hidden] { display: none; }
 
-    /* ── Footer ──────────────────────────────────────────────────────────────── */
-    .app-footer {
-      height: 44px; background: var(--paper); border-top: 1px solid var(--line);
-      display: flex; align-items: center; justify-content: center;
-      font-size: 12px; color: var(--muted); padding: 0 24px;
+    /* ── Alert ── */
+    .alert {
+      background: var(--red-lt);
+      border: 1px solid #f4c6c9;
+      border-radius: 8px;
+      color: var(--red);
+      padding: 12px 16px;
+      font-size: 13.5px;
+      margin-bottom: 16px;
     }
+    .alert[hidden] { display: none; }
 
-    @media (max-width: 768px) {
-      .app-sidebar { display: none; }
-      .app-main { padding: 18px 16px; }
-      .filter-grid { grid-template-columns: 1fr; }
+    /* ── Summary bar ── */
+    .summary-bar {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .summary-bar[hidden] { display: none; }
+
+    /* ── Log table ── */
+    .table-wrap { overflow-x: auto; }
+    .table-wrap[hidden] { display: none; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    thead th {
+      background: var(--ground);
+      border-bottom: 1.5px solid var(--line);
+      padding: 9px 12px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid var(--line); }
+    tbody tr:hover { background: var(--ground); }
+    td { padding: 10px 12px; vertical-align: top; }
+
+    .action-chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: var(--teal-lt);
+      color: var(--teal);
+      white-space: nowrap;
+    }
+    .action-chip.login    { background: #e8f5e9; color: #2e7d32; }
+    .action-chip.payment  { background: #e3f2fd; color: #1565c0; }
+    .action-chip.approved { background: var(--teal-lt); color: var(--teal); }
+    .action-chip.rejected { background: var(--red-lt); color: var(--red); }
+
+    .actor-type {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 4px;
+      padding: 1px 6px;
+      margin-left: 4px;
+    }
+    .actor-type.tenant   { background: #e3f2fd; color: #1565c0; }
+    .actor-type.landlady { background: var(--teal-lt); color: var(--teal); }
+
+    td.description { max-width: 320px; word-break: break-word; color: var(--muted); font-size: 13px; }
+    td.target      { max-width: 180px; word-break: break-word; font-size: 12.5px; color: var(--muted); }
+    td.timestamp   { white-space: nowrap; font-size: 12px; color: var(--muted); }
+    td.ip          { white-space: nowrap; font-size: 12px; color: var(--muted); font-family: monospace; }
+
+    /* ── Pagination ── */
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    .pagination[hidden] { display: none; }
+    .page-btn {
+      padding: 6px 14px;
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      background: var(--paper);
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--ink);
+    }
+    .page-btn:disabled { opacity: 0.4; cursor: default; }
+    .page-btn:not(:disabled):hover { background: var(--ground); }
+    .page-info { font-size: 13px; color: var(--muted); }
+
+    @media (max-width: 640px) {
+      .filter-bar { gap: 10px; }
+      .filter-group { min-width: 100%; }
+      .btn-filter, .btn-reset { width: 100%; }
     }
   </style>
 </head>
 <body>
+  <header>
+    <nav class="header-navigation" aria-label="Admin navigation">
+      <span class="brand">Emerita Boardinghouse</span>
+      <a class="nav-link" href="dashboard.html">Rent Calendar</a>
+      <a class="nav-link" href="tenants.html">Tenants <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-017]</span></a>
+      <a class="nav-link" href="transactions.html">Transactions <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-010]</span></a>
+      <a class="nav-link" href="appliance-fees.html">Appliance Fees <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-015]</span></a>
+      <a class="nav-link" href="bill-review.html">Bill Review <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-014]</span></a>
+      <a class="nav-link" href="billing-settings.html">Billing Settings <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-013]</span></a>
+      <a class="nav-link" href="reports.html">Reports <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-019]</span></a>
+      <a class="nav-link" href="audit-log.html" aria-current="page">Audit Log <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-020]</span></a>
+      <a class="nav-link" href="technical-settings.html">Technical Settings</a>
+    </nav>
+    <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+  </header>
 
-<!-- ── Header ───────────────────────────────────────────────────────────────── -->
-<header class="app-header">
-  <div class="brand-group">
-    <div class="brand-icon">🏠</div>
-    <div class="brand-text">
-      <h1>Emerita Boardinghouse</h1>
-      <span>Admin Panel</span>
-    </div>
-  </div>
-  <div class="header-actions">
-    <div class="role-badge"><div class="role-dot"></div>Landlady</div>
-    <button class="btn-logout" id="logoutBtn">Log out</button>
-  </div>
-</header>
+  <main>
+    <h1>Audit Log <span style="font-size:14px;font-weight:600;color:var(--teal);">[L-020]</span></h1>
+    <p class="page-subtitle">Read-only, time-stamped record of all tenant and landlady activity. Newest entries first.</p>
 
-<div class="app-container">
-  <!-- ── Sidebar ─────────────────────────────────────────────────────────────── -->
-  <nav class="app-sidebar">
-    <div>
-      <div class="sidebar-group-title">Main</div>
-      <div class="sidebar-menu">
-        <a class="sidebar-link" href="dashboard.html">🏠 Dashboard</a>
-        <a class="sidebar-link" href="tenants.html">👥 Tenants <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-017]</span></a>
+    <!-- Filter bar -->
+    <div class="filter-bar" role="search" aria-label="Filter audit log">
+      <div class="filter-group search-group">
+        <label for="input-search">Search</label>
+        <input id="input-search" type="search" placeholder="Tenant name, action, description…" autocomplete="off" />
       </div>
-    </div>
-    <div>
-      <div class="sidebar-group-title">Payments</div>
-      <div class="sidebar-menu">
-        <a class="sidebar-link" href="transactions.html">
-            <span class="nav-icon">💳</span>
-            <span class="nav-label"><span style="font-size:10px;font-weight:700;color:var(--teal);margin-right:4px;">[L-010]</span>Transactions</span>
-          </a>
-          <a class="sidebar-link" href="bill-review.html">📄 Bill Review <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-014]</span></a>
-        <a class="sidebar-link" href="appliance-fees.html">🔌 Appliance Fees <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-015]</span></a>
-        <a class="sidebar-link" href="billing-settings.html">⚙️ Billing Settings <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-013]</span></a>
+      <div class="filter-group">
+        <label for="input-action">Action</label>
+        <select id="input-action">
+          <option value="">All actions</option>
+        </select>
       </div>
-    </div>
-    <div>
-      <div class="sidebar-group-title">Reports & Logs</div>
-      <div class="sidebar-menu">
-        <a class="sidebar-link" href="reports.html">📊 Reports <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-019]</span></a>
-        <a class="sidebar-link active" href="audit-log.html">📋 Audit Log <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-020]</span></a>
+      <div class="filter-group">
+        <label for="input-from">From</label>
+        <input id="input-from" type="date" />
       </div>
-    </div>
-    <div>
-      <div class="sidebar-group-title">System</div>
-      <div class="sidebar-menu">
-        <a class="sidebar-link" href="technical-settings.html">🔧 Technical Settings</a>
+      <div class="filter-group">
+        <label for="input-to">To</label>
+        <input id="input-to" type="date" />
       </div>
-    </div>
-  </nav>
-
-  <!-- ── Main Content ───────────────────────────────────────────────────────── -->
-  <main class="app-main">
-    <div class="page-header">
-      <div>
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
-          <h2 class="page-title">Audit Log</h2>
-          <span class="badge-tag">L-020</span>
-        </div>
-        <p class="page-subtitle">Searchable, time-stamped log of all tenant and landlady activity. Read-only.</p>
-      </div>
+      <button class="btn-filter" type="button" id="btn-apply">Apply</button>
+      <button class="btn-reset"  type="button" id="btn-reset">Reset</button>
     </div>
 
-    <!-- Filters -->
-    <div class="filter-card">
-      <div class="filter-grid">
-        <div class="filter-group" style="grid-column: span 2;">
-          <label>Search</label>
-          <input type="text" id="fSearch" placeholder="Description, action, or reference…" />
-        </div>
-        <div class="filter-group">
-          <label>Action</label>
-          <select id="fAction">
-            <option value="">All actions</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label>Actor Type</label>
-          <select id="fActorType">
-            <option value="">All</option>
-            <option value="tenant">Tenant</option>
-            <option value="landlady">Landlady</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label>Date From</label>
-          <input type="date" id="fDateFrom" />
-        </div>
-        <div class="filter-group">
-          <label>Date To</label>
-          <input type="date" id="fDateTo" />
-        </div>
-      </div>
-      <div class="filter-actions">
-        <button class="btn-primary" id="applyBtn">🔍 Search</button>
-        <button class="btn-outline" id="clearBtn">Clear</button>
-      </div>
-    </div>
+    <!-- Alert -->
+    <div class="alert" id="alert-box" hidden role="alert"></div>
 
-    <!-- Stats -->
-    <div class="stats-row" id="statsRow" style="display:none;">
-      <div class="stat-chip">
-        <span class="num" id="statTotal">—</span>
-        <span class="lbl">Total Entries</span>
-      </div>
-      <div class="stat-chip">
-        <span class="num" id="statPage">—</span>
-        <span class="lbl">Current Page</span>
-      </div>
+    <!-- Loading -->
+    <div class="state-box" id="state-loading">Loading activity log…</div>
+
+    <!-- Empty -->
+    <div class="state-box" id="state-empty" hidden>No log entries match your filters.</div>
+
+    <!-- Summary -->
+    <div class="summary-bar" id="summary-bar" hidden>
+      <span id="result-count"></span>
     </div>
 
     <!-- Table -->
-    <div class="table-card">
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>When</th>
-              <th>Actor</th>
-              <th>Action</th>
-              <th>Description</th>
-              <th>Target / Reference</th>
-              <th>IP Address</th>
-            </tr>
-          </thead>
-          <tbody id="logBody">
-            <tr><td colspan="6"><div class="state-box"><div class="icon">🔄</div><div class="ttl">Loading…</div></div></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="pagination" id="paginationBar" style="display:none;">
-        <span class="page-info" id="pageInfo"></span>
-        <div class="page-btns" id="pageBtns"></div>
-      </div>
+    <div class="table-wrap" id="table-wrap" hidden>
+      <table>
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Actor</th>
+            <th>Action</th>
+            <th>Description</th>
+            <th>Target</th>
+            <th>IP Address</th>
+          </tr>
+        </thead>
+        <tbody id="log-rows"></tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination" id="pagination" hidden>
+      <button class="page-btn" id="btn-prev" type="button">← Prev</button>
+      <span class="page-info" id="page-info"></span>
+      <button class="page-btn" id="btn-next" type="button">Next →</button>
     </div>
   </main>
-</div>
 
-<footer class="app-footer">
-  © 2026 Emerita Lady's Boardinghouse · Payment Management System
-</footer>
+  <script>
+    (() => {
+      const API = "/api/landlady/audit-log";
+      let currentPage = 1;
+      const PAGE_LIMIT = 25;
+      let totalPages = 1;
 
-<script>
-  const API = "http://localhost:5000";
-  const token = localStorage.getItem("landladyToken");
-  if (!token) location.replace("login.html");
+      const token = localStorage.getItem("landladyToken");
+      if (!token) { window.location.href = "login.html"; }
 
-  let currentPage = 1;
-  const LIMIT = 20;
+      // Elements
+      const alertBox    = document.getElementById("alert-box");
+      const loading     = document.getElementById("state-loading");
+      const empty       = document.getElementById("state-empty");
+      const summaryBar  = document.getElementById("summary-bar");
+      const tableWrap   = document.getElementById("table-wrap");
+      const logRows     = document.getElementById("log-rows");
+      const resultCount = document.getElementById("result-count");
+      const pagination  = document.getElementById("pagination");
+      const pageInfo    = document.getElementById("page-info");
+      const prevBtn     = document.getElementById("btn-prev");
+      const nextBtn     = document.getElementById("btn-next");
+      const actionSel   = document.getElementById("input-action");
 
-  // ── Logout ──────────────────────────────────────────────────────────────────
-  document.getElementById("logoutBtn").addEventListener("click", () => {
-    localStorage.removeItem("landladyToken");
-    location.replace("login.html");
-  });
-
-  // ── Load action dropdown ────────────────────────────────────────────────────
-  async function loadActions() {
-    try {
-      const res = await fetch(`${API}/api/landlady/audit-log/actions`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) return;
-      const { actions } = await res.json();
-      const sel = document.getElementById("fAction");
-      for (const a of actions) {
-        const opt = document.createElement("option");
-        opt.value = a;
-        opt.textContent = a.replace(/_/g, " ");
-        sel.appendChild(opt);
-      }
-    } catch (_) {}
-  }
-
-  // ── Fetch log ───────────────────────────────────────────────────────────────
-  async function loadLogs(page = 1) {
-    const tbody = document.getElementById("logBody");
-    tbody.innerHTML = `<tr><td colspan="6"><div class="state-box"><div class="icon">🔄</div><div class="ttl">Loading…</div></div></td></tr>`;
-    document.getElementById("paginationBar").style.display = "none";
-    document.getElementById("statsRow").style.display = "none";
-
-    const params = new URLSearchParams({ page, limit: LIMIT });
-    const search    = document.getElementById("fSearch").value.trim();
-    const action    = document.getElementById("fAction").value;
-    const actorType = document.getElementById("fActorType").value;
-    const dateFrom  = document.getElementById("fDateFrom").value;
-    const dateTo    = document.getElementById("fDateTo").value;
-
-    if (search)    params.set("search", search);
-    if (action)    params.set("action", action);
-    if (actorType) params.set("actorType", actorType);
-    if (dateFrom)  params.set("dateFrom", dateFrom);
-    if (dateTo)    params.set("dateTo", dateTo);
-
-    try {
-      const res = await fetch(`${API}/api/landlady/audit-log?${params}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (res.status === 401) { localStorage.removeItem("landladyToken"); location.replace("login.html"); return; }
-      if (!res.ok) throw new Error("Server error");
-
-      const data = await res.json();
-
-      // Stats
-      document.getElementById("statTotal").textContent = data.total.toLocaleString();
-      document.getElementById("statPage").textContent = `${page} / ${data.totalPages}`;
-      document.getElementById("statsRow").style.display = "flex";
-
-      // Table rows
-      if (!data.logs || data.logs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6"><div class="state-box"><div class="icon">📭</div><div class="ttl">No entries found</div><div class="msg">Try adjusting your search filters.</div></div></td></tr>`;
-        return;
+      // Load distinct actions for dropdown
+      async function loadActions() {
+        try {
+          const res = await fetch(`${API}/actions`, { headers: { Authorization: `Bearer ${token}` } });
+          if (!res.ok) return;
+          const data = await res.json();
+          for (const action of (data.actions || [])) {
+            const opt = document.createElement("option");
+            opt.value = action;
+            opt.textContent = action;
+            actionSel.appendChild(opt);
+          }
+        } catch (_) {}
       }
 
-      tbody.innerHTML = data.logs.map((log) => {
-        const when = new Date(log.createdAt).toLocaleString("en-PH", {
-          year: "numeric", month: "short", day: "numeric",
-          hour: "2-digit", minute: "2-digit", timeZone: "Asia/Manila",
-        });
+      function getFilters() {
+        return {
+          search: document.getElementById("input-search").value.trim(),
+          action: document.getElementById("input-action").value,
+          from:   document.getElementById("input-from").value,
+          to:     document.getElementById("input-to").value,
+        };
+      }
 
-        const actorHtml = log.actor
-          ? `<span class="actor-type ${log.actor.type === "tenant" ? "actor-tenant" : "actor-landlady"}">${log.actor.type}</span><br><span style="font-size:12px;">${escHtml(log.actor.name || "—")}</span>`
-          : "—";
+      function formatDate(iso) {
+        if (!iso) return "—";
+        const d = new Date(iso);
+        return d.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
+      }
 
-        const actionClass = getActionClass(log.action);
-        const actionHtml = `<span class="action-badge ${actionClass}">${escHtml(log.action.replace(/_/g, " "))}</span>`;
+      function actionChipClass(action) {
+        if (!action) return "";
+        if (action.includes("login")) return "login";
+        if (action.includes("payment") && action.includes("approved")) return "approved";
+        if (action.includes("payment") && action.includes("rejected")) return "rejected";
+        if (action.includes("payment")) return "payment";
+        return "";
+      }
 
-        return `<tr>
-          <td><div style="font-size:12px;color:var(--muted);">${when}</div></td>
-          <td>${actorHtml}</td>
-          <td>${actionHtml}</td>
-          <td style="max-width:300px;word-break:break-word;">${escHtml(log.description || "—")}</td>
-          <td class="cell-mono">${escHtml(log.target || "—")}</td>
-          <td class="cell-muted cell-mono">${escHtml(log.ipAddress || "—")}</td>
-        </tr>`;
-      }).join("");
+      function showError(msg) {
+        alertBox.textContent = msg;
+        alertBox.hidden = false;
+      }
 
-      // Pagination
-      renderPagination(page, data.totalPages, data.total);
+      function clearError() { alertBox.hidden = true; alertBox.textContent = ""; }
 
-    } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="6"><div class="state-box"><div class="icon">⚠️</div><div class="ttl">Could not load log</div><div class="msg">${err.message}</div></div></td></tr>`;
-    }
-  }
+      async function loadLogs(page = 1) {
+        clearError();
+        loading.hidden = false;
+        tableWrap.hidden = true;
+        empty.hidden = true;
+        summaryBar.hidden = true;
+        pagination.hidden = true;
 
-  function getActionClass(action) {
-    if (!action) return "default";
-    const a = action.toLowerCase();
-    if (a.includes("login"))       return "login";
-    if (a.includes("logout"))      return "logout";
-    if (a.includes("approved"))    return "approved";
-    if (a.includes("rejected"))    return "rejected";
-    if (a.includes("payment") || a.includes("submitted")) return "payment";
-    if (a.includes("unit") || a.includes("assigned"))     return "unit";
-    if (a.includes("deactivat"))   return "deactivated";
-    return "default";
-  }
+        const { search, action, from, to } = getFilters();
+        const params = new URLSearchParams({ page, limit: PAGE_LIMIT });
+        if (search) params.set("search", search);
+        if (action) params.set("action", action);
+        if (from)   params.set("from", from);
+        if (to)     params.set("to", to);
 
-  function escHtml(str) {
-    if (!str) return "";
-    return String(str)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
+        try {
+          const res = await fetch(`${API}?${params}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          const data = await res.json();
 
-  // ── Pagination ───────────────────────────────────────────────────────────────
-  function renderPagination(page, totalPages, total) {
-    const bar  = document.getElementById("paginationBar");
-    const info = document.getElementById("pageInfo");
-    const btns = document.getElementById("pageBtns");
+          if (res.status === 401 || res.status === 403) {
+            localStorage.removeItem("landladyToken");
+            window.location.href = "login.html";
+            return;
+          }
+          if (!res.ok) {
+            showError(data.message || "Could not load the audit log.");
+            return;
+          }
 
-    const from = (page - 1) * LIMIT + 1;
-    const to   = Math.min(page * LIMIT, total);
-    info.textContent = `Showing ${from}–${to} of ${total} entries`;
+          const logs  = data.logs || [];
+          const total = data.total || data.pagination?.total || 0;
+          totalPages  = data.totalPages || data.pagination?.pages || 1;
+          currentPage = page;
 
-    const pages = [];
-    if (totalPages <= 7) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      pages.push(1);
-      if (page > 3) pages.push("…");
-      for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) pages.push(i);
-      if (page < totalPages - 2) pages.push("…");
-      pages.push(totalPages);
-    }
+          if (logs.length === 0) {
+            empty.hidden = false;
+          } else {
+            renderLogs(logs);
+            tableWrap.hidden = false;
+            summaryBar.hidden = false;
+            resultCount.textContent = `${total.toLocaleString()} log entr${total === 1 ? "y" : "ies"}`;
 
-    btns.innerHTML = `
-      <button class="page-btn" ${page === 1 ? "disabled" : ""} data-p="${page - 1}">‹ Prev</button>
-      ${pages.map(p => p === "…"
-        ? `<span class="page-btn" style="cursor:default;border:none;">…</span>`
-        : `<button class="page-btn ${p === page ? "active" : ""}" data-p="${p}">${p}</button>`
-      ).join("")}
-      <button class="page-btn" ${page === totalPages ? "disabled" : ""} data-p="${page + 1}">Next ›</button>
-    `;
+            if (totalPages > 1) {
+              pagination.hidden = false;
+              pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+              prevBtn.disabled = currentPage <= 1;
+              nextBtn.disabled = currentPage >= totalPages;
+            }
+          }
+        } catch (err) {
+          showError(err instanceof TypeError
+            ? "Cannot connect to the server. Is it running?"
+            : err.message || "Unexpected error.");
+        } finally {
+          loading.hidden = true;
+        }
+      }
 
-    btns.querySelectorAll("[data-p]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        currentPage = parseInt(btn.dataset.p);
-        loadLogs(currentPage);
+      function renderLogs(logs) {
+        logRows.replaceChildren();
+        for (const log of logs) {
+          const tr = document.createElement("tr");
+
+          // Timestamp
+          const tdTime = document.createElement("td");
+          tdTime.className = "timestamp";
+          tdTime.textContent = formatDate(log.createdAt);
+
+          // Actor
+          const tdActor = document.createElement("td");
+          const actorName = document.createElement("span");
+          actorName.textContent = log.actor?.name || "Unknown";
+          const actorType = document.createElement("span");
+          actorType.className = `actor-type ${log.actor?.type || ""}`;
+          actorType.textContent = log.actor?.type || "";
+          tdActor.appendChild(actorName);
+          tdActor.appendChild(actorType);
+
+          // Action chip
+          const tdAction = document.createElement("td");
+          const chip = document.createElement("span");
+          chip.className = `action-chip ${actionChipClass(log.action)}`;
+          chip.textContent = log.action || "—";
+          tdAction.appendChild(chip);
+
+          // Description
+          const tdDesc = document.createElement("td");
+          tdDesc.className = "description";
+          tdDesc.textContent = log.description || "—";
+
+          // Target
+          const tdTarget = document.createElement("td");
+          tdTarget.className = "target";
+          tdTarget.textContent = log.target || "—";
+
+          // IP
+          const tdIp = document.createElement("td");
+          tdIp.className = "ip";
+          tdIp.textContent = log.ipAddress || "—";
+
+          tr.append(tdTime, tdActor, tdAction, tdDesc, tdTarget, tdIp);
+          logRows.appendChild(tr);
+        }
+      }
+
+      // Event listeners
+      document.getElementById("btn-apply").addEventListener("click", () => loadLogs(1));
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        document.getElementById("input-search").value = "";
+        document.getElementById("input-action").value = "";
+        document.getElementById("input-from").value   = "";
+        document.getElementById("input-to").value     = "";
+        loadLogs(1);
       });
-    });
+      document.getElementById("input-search").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") loadLogs(1);
+      });
+      prevBtn.addEventListener("click", () => { if (currentPage > 1) loadLogs(currentPage - 1); });
+      nextBtn.addEventListener("click", () => { if (currentPage < totalPages) loadLogs(currentPage + 1); });
 
-    bar.style.display = "flex";
-  }
+      document.getElementById("btn-logout").addEventListener("click", () => {
+        localStorage.removeItem("landladyToken");
+        window.location.href = "login.html";
+      });
 
-  // ── Event Listeners ──────────────────────────────────────────────────────────
-  document.getElementById("applyBtn").addEventListener("click", () => { currentPage = 1; loadLogs(1); });
-  document.getElementById("clearBtn").addEventListener("click", () => {
-    ["fSearch", "fDateFrom", "fDateTo"].forEach(id => document.getElementById(id).value = "");
-    ["fAction", "fActorType"].forEach(id => document.getElementById(id).value = "");
-    currentPage = 1;
-    loadLogs(1);
-  });
-  document.getElementById("fSearch").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { currentPage = 1; loadLogs(1); }
-  });
-
-  // ── Init ─────────────────────────────────────────────────────────────────────
-  loadActions();
-  loadLogs(1);
-</script>
+      // Initialize
+      loadActions();
+      loadLogs(1);
+    })();
+  </script>
 </body>
 </html>
-

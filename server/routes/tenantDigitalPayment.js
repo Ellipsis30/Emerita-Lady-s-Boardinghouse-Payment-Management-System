@@ -1,4 +1,4 @@
-const express = require("express");
+﻿const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
@@ -114,13 +114,12 @@ router.post("/", authTenant, uploadReceipt, async (req, res) => {
       });
     }
 
-    logActivity(req, {
+    await logActivity(req, {
       actor:       { type: "tenant", id: tenantId },
-      action:      "payment_submitted",
-      description: `Tenant submitted a digital payment (${method.toUpperCase()}) of PHP ${Number(amount).toFixed(2)}.`,
-      target:      payment.referenceNumber,
-    }).catch(() => {});
-
+      action:      "payment.submitted",
+      description: `Tenant submitted a digital payment (${payment.method.toUpperCase()}) of PHP ${Number(payment.amount).toFixed(2)}.`,
+      target:      `Payment ${payment.referenceNumber}`,
+    });
     return res.status(201).json({
       message: "Payment submitted. Please wait for the landlady's approval.",
       payment,
@@ -132,4 +131,4 @@ router.post("/", authTenant, uploadReceipt, async (req, res) => {
   }
 });
 
-module.exports = router;
+module.exports = router;
