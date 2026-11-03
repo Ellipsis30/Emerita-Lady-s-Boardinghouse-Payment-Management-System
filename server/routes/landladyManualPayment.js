@@ -21,6 +21,7 @@ const Billing = require("../models/Billing");
 const Tenant = require("../models/Tenant");
 const Lease = require("../models/Lease");
 const authLandlady = require("../middleware/authLandlady");
+const logActivity = require("../utils/logActivity");
 
 // Protect every endpoint in this router
 router.use(authLandlady);
@@ -208,6 +209,13 @@ router.post("/", async (req, res) => {
       bill.status = "paid";
     }
     await bill.save();
+
+    logActivity(req, {
+      actor:       { type: "landlady", id: req.landlady.id },
+      action:      "payment_approved",
+      description: `Landlady manually recorded and approved a ${normMethod.toUpperCase()} payment of PHP ${numAmount.toFixed(2)}.`,
+      target:      finalRef,
+    }).catch(() => {});
 
     return res.status(201).json({
       success: true,

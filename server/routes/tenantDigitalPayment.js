@@ -8,6 +8,7 @@ const Payment = require("../models/Payment");
 const authTenant = require("../middleware/authTenant");
 const uploadReceipt = require("../middleware/upload");
 const PAYMENT_TYPES = require("../config/paymentTypes");
+const logActivity = require("../utils/logActivity");
 
 // ── FEATURE FLAG: blocks receipt upload / proof submission when toggled OFF ──
 const featureFlag = require("../middleware/featureFlag");
@@ -112,6 +113,13 @@ router.post("/", authTenant, uploadReceipt, async (req, res) => {
         status: "pending",
       });
     }
+
+    logActivity(req, {
+      actor:       { type: "tenant", id: tenantId },
+      action:      "payment_submitted",
+      description: `Tenant submitted a digital payment (${method.toUpperCase()}) of PHP ${Number(amount).toFixed(2)}.`,
+      target:      payment.referenceNumber,
+    }).catch(() => {});
 
     return res.status(201).json({
       message: "Payment submitted. Please wait for the landlady's approval.",

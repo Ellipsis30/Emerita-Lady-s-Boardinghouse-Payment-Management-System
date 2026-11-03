@@ -7,6 +7,7 @@ const Tenant = require("../models/Tenant");
 const RevokedToken = require("../models/RevokedToken");
 const authTenant = require("../middleware/authTenant");
 const sendEmail = require("../utils/sendEmail");
+const logActivity = require("../utils/logActivity");
 
 const router = express.Router();
 
@@ -232,6 +233,13 @@ router.post("/verify-otp", async (req, res) => {
       { expiresIn: "7d" }
     );
 
+    logActivity(req, {
+      actor:       { type: "tenant", id: tenant._id },
+      action:      "tenant_login",
+      description: "Tenant logged in successfully.",
+      target:      tenant.email,
+    }).catch(() => {});
+
     return res.status(200).json({
       message: "Login successful.",
       token,
@@ -266,6 +274,14 @@ router.post("/logout", authTenant, async (req, res) => {
     const expiresAt = new Date(decoded.exp * 1000);
 
     await RevokedToken.create({ token, expiresAt });
+
+    // L-020: Log tenant logout
+    logActivity(req, {
+      actor:       { type: "tenant", id: req.tenant.id },
+      action:      "tenant_logout",
+      description: "Tenant logged out.",
+      target:      null,
+    }).catch(() => {});
 
     return res.status(200).json({ message: "Logged out successfully." });
   } catch (err) {

@@ -20,6 +20,7 @@ const Lease = require("../models/Lease");
 const Billing = require("../models/Billing");
 const Payment = require("../models/Payment");
 const authLandlady = require("../middleware/authLandlady");
+const logActivity = require("../utils/logActivity");
 const { getBillingStatus } = require("./landladyTenants");
 
 const router = express.Router();
@@ -296,6 +297,13 @@ router.patch("/:id/deactivate", authLandlady, async (req, res) => {
       );
     }
 
+    logActivity(req, {
+      actor:       { type: "landlady", id: req.landlady.id },
+      action:      "tenant_deactivated",
+      description: `Tenant deactivated.${reason ? ' Reason: ' + reason : ''}`,
+      target:      String(id),
+    }).catch(() => {});
+
     return res.status(200).json({
       message: "Tenant deactivated.",
       tenant: serializeTenant(updated),
@@ -494,6 +502,15 @@ router.put("/:id/unit", authLandlady, async (req, res) => {
         { $set: { currentTenant: null, status: "available" } }
       );
     }
+
+    logActivity(req, {
+      actor:       { type: "landlady", id: req.landlady.id },
+      action:      "unit_assigned",
+      description: currentUnit
+        ? `Tenant moved from unit ${currentUnit.unitNumber} to unit ${claimed.unitNumber}.`
+        : `Tenant assigned to unit ${claimed.unitNumber}.`,
+      target:      `Tenant: ${tenantId}, Unit: ${claimed.unitNumber}`,
+    }).catch(() => {});
 
     return res.status(200).json({
       message: currentUnit

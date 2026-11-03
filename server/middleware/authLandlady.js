@@ -1,19 +1,41 @@
 // server/middleware/authLandlady.js
 // Protects routes that only the logged-in landlady should access.
-// Checks for a valid JWT in the Authorization header, confirms it belongs
-// to a landlady (not a tenant token), and attaches her id to req.landlady.
+// Checks for a valid JWT in the Authorization header or query parameter,
+// confirms it belongs to a landlady (not a tenant token), and attaches her id to req.landlady.
 
 const jwt = require("jsonwebtoken");
 
 function authLandlady(req, res, next) {
   try {
-    const authHeader = req.headers.authorization;
+    let token = null;
+    const authHeader = req.headers.authorization || req.headers.Authorization;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      return res.status(401).json({ message: "No token provided. Please log in." });
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      token = authHeader.split(" ")[1];
+    } else if (req.query && req.query.token) {
+      token = req.query.token;
     }
 
-    const token = authHeader.split(" ")[1];
+    if (!token) {
+      // If a browser is directly opening this page in address bar, redirect to the corresponding UI screen
+      const acceptsHtml = req.accepts && req.accepts("html");
+      const isDirectNav = !req.xhr && (!req.headers["x-requested-with"] || req.headers["sec-fetch-dest"] === "document");
+
+      if (acceptsHtml && isDirectNav) {
+        if (req.baseUrl.includes("/transactions") || req.path.includes("/transactions")) {
+          return res.redirect("/admin/transactions.html");
+        }
+        if (req.baseUrl.includes("/reports") || req.path.includes("/reports")) {
+          return res.redirect("/admin/reports.html");
+        }
+        if (req.baseUrl.includes("/audit-log") || req.path.includes("/audit-log")) {
+          return res.redirect("/admin/audit-log.html");
+        }
+        return res.redirect("/admin/dashboard.html");
+      }
+
+      return res.status(401).json({ message: "No token provided. Please log in." });
+    }
 
     let decoded;
     try {

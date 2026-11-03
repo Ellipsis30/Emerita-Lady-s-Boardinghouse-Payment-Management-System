@@ -21,8 +21,8 @@ async function verifyRecaptcha(req, res, next) {
 
     const { recaptchaToken } = req.body;
 
-    if (!recaptchaToken) {
-      return res.status(400).json({ message: "reCAPTCHA verification is required." });
+    if (!recaptchaToken || typeof recaptchaToken !== "string" || recaptchaToken.trim() === "") {
+      return res.status(400).json({ message: "reCAPTCHA verification is required. Please check the 'I'm not a robot' box." });
     }
 
     // Proceed with verification against Google's siteverify endpoint
@@ -34,7 +34,7 @@ async function verifyRecaptcha(req, res, next) {
       {
         params: {
           secret: secret,
-          response: recaptchaToken,
+          response: recaptchaToken.trim(),
         },
       }
     );

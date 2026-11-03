@@ -18,6 +18,7 @@ const Payment = require("../models/Payment");
 const Tenant = require("../models/Tenant");
 const Unit = require("../models/Unit");
 const authLandlady = require("../middleware/authLandlady");
+const logActivity = require("../utils/logActivity");
 
 const router = express.Router();
 
@@ -269,6 +270,13 @@ function registerReviewAction(action, { from, to, past }) {
 
       const unitResult = action === "approve" ? await lockUnit(payment) : await unlockUnit(payment);
       const populated = await populateReservation(Payment.findById(id)).lean();
+
+      logActivity(req, {
+        actor:       { type: "landlady", id: req.landlady.id },
+        action:      `payment_${action}d`,
+        description: `Landlady ${past} reservation payment.`,
+        target:      id,
+      }).catch(() => {});
 
       return res.status(200).json({
         message: `Reservation ${past}.`,

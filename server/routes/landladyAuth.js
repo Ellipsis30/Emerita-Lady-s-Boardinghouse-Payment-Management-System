@@ -5,6 +5,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const Landlady = require("../models/Landlady");
 const verifyRecaptcha = require("../middleware/verifyRecaptcha");
+const logActivity = require("../utils/logActivity");
 
 router.post("/login", verifyRecaptcha, async (req, res) => {
   try {
@@ -31,6 +32,13 @@ router.post("/login", verifyRecaptcha, async (req, res) => {
     );
     landlady.lastLoginAt = new Date();
     await landlady.save();
+
+    logActivity(req, {
+      actor:       { type: "landlady", id: landlady._id },
+      action:      "landlady_login",
+      description: "Landlady logged into admin portal.",
+      target:      landlady.email,
+    }).catch(() => {});
 
     res.status(200).json({
       message: "Login successful.",

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reports — Emerita Boardinghouse Admin</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --ink:    #17252d;
+      --muted:  #62727a;
+      --line:   #dce4e6;
+      --paper:  #fff;
+      --ground: #f2f6f5;
+      --teal:   #087e75;
+      --teal-lt:#e6f4f2;
+      --red:    #b4232f;
+      --amber:  #a65b08;
+      --green:  #16734b;
+      --blue:   #1d4ed8;
+    }
+
+    body { background: var(--ground); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── Header ─────────────────────────────────────────────────────────────── */
+    .app-header {
+      height: 60px; background: var(--paper); border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    }
+    .brand-group { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { width: 36px; height: 36px; background: var(--teal-lt); color: var(--teal); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; border: 1px solid rgba(8,126,117,.2); }
+    .brand-text h1 { font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+    .brand-text span { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .header-actions { display: flex; align-items: center; gap: 14px; }
+    .role-badge { display: flex; align-items: center; gap: 6px; padding: 5px 12px; background: #f1f5f9; border: 1px solid var(--line); border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--muted); }
+    .role-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+    .btn-logout { padding: 7px 14px; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }
+    .btn-logout:hover { border-color: var(--red); color: var(--red); background: #fef2f2; }
+
+    /* ── Layout ──────────────────────────────────────────────────────────────── */
+    .app-container { display: flex; flex: 1; }
+    .app-sidebar { width: 250px; min-width: 250px; background: var(--paper); border-right: 1px solid var(--line); padding: 20px 10px; display: flex; flex-direction: column; gap: 22px; }
+    .sidebar-group-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); padding: 0 10px; margin-bottom: 4px; }
+    .sidebar-menu { display: flex; flex-direction: column; gap: 3px; }
+    .sidebar-link { display: flex; align-items: center; gap: 10px; padding: 9px 12px; font-size: 13px; font-weight: 600; color: #475569; background: transparent; border: none; border-left: 3px solid transparent; border-radius: 0 6px 6px 0; cursor: pointer; text-decoration: none; transition: all .15s; }
+    .sidebar-link:hover { background: #f8fafc; color: var(--ink); border-left-color: var(--line); }
+    .sidebar-link.active { background: var(--teal-lt); color: var(--teal); border-left-color: var(--teal); }
+    .app-main { flex: 1; padding: 28px 32px; overflow-y: auto; }
+
+    /* ── Page Header ─────────────────────────────────────────────────────────── */
+    .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    .page-title { font-size: 22px; font-weight: 700; }
+    .page-subtitle { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .badge-tag { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: var(--teal-lt); color: var(--teal); border: 1px solid rgba(8,126,117,.25); }
+
+    /* ── Date Filter Bar ─────────────────────────────────────────────────────── */
+    .filter-bar {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+      padding: 16px 20px; margin-bottom: 24px;
+      display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap;
+    }
+    .filter-group label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; display: block; margin-bottom: 5px; }
+    .filter-group input { padding: 8px 10px; font-size: 13px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--paper); transition: border-color .15s; }
+    .filter-group input:focus { outline: none; border-color: var(--teal); }
+    .btn-primary { padding: 9px 18px; background: var(--teal); color: #fff; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s; }
+    .btn-primary:hover { background: #065e57; }
+    .btn-outline { padding: 9px 18px; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; }
+    .btn-outline:hover { border-color: var(--ink); color: var(--ink); }
+    .btn-export { padding: 9px 18px; background: #f0fdfa; color: var(--teal); border: 1px solid rgba(8,126,117,.4); border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-export:hover { background: var(--teal-lt); }
+
+    /* ── Section Title ────────────────────────────────────────────────────────── */
+    .section-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .section-divider { margin: 28px 0; border: none; border-top: 1px solid var(--line); }
+
+    /* ── Metric Grid ─────────────────────────────────────────────────────────── */
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin-bottom: 8px; }
+    .metric-card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .metric-card.teal { border-color: rgba(8,126,117,.3); background: var(--teal-lt); }
+    .metric-card.green { border-color: rgba(22,115,75,.25); background: #f0fdf4; }
+    .metric-card.red   { border-color: rgba(180,35,47,.2);  background: #fef2f2; }
+    .metric-card.amber { border-color: rgba(166,91,8,.2);   background: #fffbeb; }
+    .metric-card.blue  { border-color: rgba(29,78,216,.2);  background: #eff6ff; }
+    .metric-card.slate { border-color: var(--line); background: #f8fafc; }
+    .metric-icon { font-size: 22px; margin-bottom: 2px; }
+    .metric-val { font-size: 26px; font-weight: 800; color: var(--ink); line-height: 1; }
+    .metric-lbl { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .metric-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Method Breakdown ─────────────────────────────────────────────────────── */
+    .method-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    .method-chip {
+      flex: 1; min-width: 120px; background: var(--paper); border: 1px solid var(--line);
+      border-radius: 8px; padding: 12px 16px; text-align: center;
+    }
+    .method-chip .m-val { font-size: 20px; font-weight: 800; color: var(--ink); }
+    .method-chip .m-lbl { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; margin-top: 3px; }
+
+    /* ── Progress Bar ─────────────────────────────────────────────────────────── */
+    .prog-bar-wrap { margin-top: 20px; }
+    .prog-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
+    .prog-track { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+    .prog-fill  { height: 100%; border-radius: 4px; transition: width .5s ease; }
+
+    /* ── Unit status bar ─────────────────────────────────────────────────────── */
+    .unit-status-bar { display: flex; gap: 0; height: 18px; border-radius: 6px; overflow: hidden; margin: 12px 0 6px; }
+    .unit-seg { flex-shrink: 0; transition: width .5s; }
+    .unit-seg.available  { background: var(--green); }
+    .unit-seg.occupied   { background: var(--teal); }
+    .unit-seg.locked     { background: var(--amber); }
+    .unit-seg.maintenance{ background: var(--red); }
+    .unit-legend { display: flex; gap: 14px; flex-wrap: wrap; }
+    .unit-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+
+    /* ── Loading / Error ─────────────────────────────────────────────────────── */
+    .state-box { text-align: center; padding: 60px 24px; color: var(--muted); }
+    .state-box .icon { font-size: 40px; margin-bottom: 12px; }
+    .state-box .ttl  { font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+
+    /* ── Footer ──────────────────────────────────────────────────────────────── */
+    .app-footer { height: 44px; background: var(--paper); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 768px) {
+      .app-sidebar { display: none; }
+      .app-main { padding: 18px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ───────────────────────────────────────────────────────────────── -->
+<header class="app-header">
+  <div class="brand-group">
+    <div class="brand-icon">🏠</div>
+    <div class="brand-text">
+      <h1>Emerita Boardinghouse</h1>
+      <span>Admin Panel</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <div class="role-badge"><div class="role-dot"></div>Landlady</div>
+    <button class="btn-logout" id="logoutBtn">Log out</button>
+  </div>
+</header>
+
+<div class="app-container">
+  <!-- ── Sidebar ─────────────────────────────────────────────────────────────── -->
+  <nav class="app-sidebar">
+    <div>
+      <div class="sidebar-group-title">Main</div>
+      <div class="sidebar-menu">
+        <a class="sidebar-link" href="dashboard.html">🏠 Dashboard</a>
+        <a class="sidebar-link" href="tenants.html">👥 Tenants <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-017]</span></a>
+      </div>
+    </div>
+    <div>
+      <div class="sidebar-group-title">Payments</div>
+      <div class="sidebar-menu">
+        <a class="sidebar-link" href="transactions.html">
+            <span class="nav-icon">💳</span>
+            <span class="nav-label"><span style="font-size:10px;font-weight:700;color:var(--teal);margin-right:4px;">[L-010]</span>Transactions</span>
+          </a>
+          <a class="sidebar-link" href="bill-review.html">📄 Bill Review <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-014]</span></a>
+        <a class="sidebar-link" href="appliance-fees.html">🔌 Appliance Fees <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-015]</span></a>
+        <a class="sidebar-link" href="billing-settings.html">⚙️ Billing Settings <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-013]</span></a>
+      </div>
+    </div>
+    <div>
+      <div class="sidebar-group-title">Reports & Logs</div>
+      <div class="sidebar-menu">
+        <a class="sidebar-link active" href="reports.html">📊 Reports <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-019]</span></a>
+        <a class="sidebar-link" href="audit-log.html">📋 Audit Log <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-020]</span></a>
+      </div>
+    </div>
+    <div>
+      <div class="sidebar-group-title">System</div>
+      <div class="sidebar-menu">
+        <a class="sidebar-link" href="technical-settings.html">🔧 Technical Settings</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Main Content ───────────────────────────────────────────────────────── -->
+  <main class="app-main">
+    <div class="page-header">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+          <h2 class="page-title">Reports</h2>
+          <span class="badge-tag">L-019</span>
+        </div>
+        <p class="page-subtitle">Financial summary and operational snapshot for the selected period.</p>
+      </div>
+    </div>
+
+    <!-- Date filter bar -->
+    <div class="filter-bar">
+      <div class="filter-group">
+        <label>Date From</label>
+        <input type="date" id="fDateFrom" />
+      </div>
+      <div class="filter-group">
+        <label>Date To</label>
+        <input type="date" id="fDateTo" />
+      </div>
+      <button class="btn-primary" id="applyBtn">📊 Generate</button>
+      <button class="btn-outline" id="thisMonthBtn">This Month</button>
+      <button class="btn-outline" id="lastMonthBtn">Last Month</button>
+      <a class="btn-export" id="exportCsvBtn" href="#" download>⬇ Export CSV</a>
+    </div>
+
+    <!-- ── Content area ─────────────────────────────────────────────────────── -->
+    <div id="reportContent">
+      <div class="state-box">
+        <div class="icon">🔄</div>
+        <div class="ttl">Loading report…</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer class="app-footer">
+  © 2026 Emerita Lady's Boardinghouse · Payment Management System
+</footer>
+
+<script>
+  const API = "http://localhost:5000";
+  const token = localStorage.getItem("landladyToken");
+  if (!token) location.replace("login.html");
+
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    localStorage.removeItem("landladyToken");
+    location.replace("login.html");
+  });
+
+  // ── Date helpers ─────────────────────────────────────────────────────────────
+  function toInputDate(d) {
+    return d.toISOString().slice(0, 10);
+  }
+
+  function setThisMonth() {
+    const now = new Date();
+    document.getElementById("fDateFrom").value = toInputDate(new Date(now.getFullYear(), now.getMonth(), 1));
+    document.getElementById("fDateTo").value   = toInputDate(now);
+  }
+
+  function setLastMonth() {
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const last  = new Date(now.getFullYear(), now.getMonth(), 0);
+    document.getElementById("fDateFrom").value = toInputDate(first);
+    document.getElementById("fDateTo").value   = toInputDate(last);
+  }
+
+  function formatPeso(n) {
+    return "₱" + Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 });
+  }
+
+  // ── Fetch & render ────────────────────────────────────────────────────────────
+  async function loadReport() {
+    const container = document.getElementById("reportContent");
+    container.innerHTML = `<div class="state-box"><div class="icon">🔄</div><div class="ttl">Generating report…</div></div>`;
+
+    const dateFrom = document.getElementById("fDateFrom").value;
+    const dateTo   = document.getElementById("fDateTo").value;
+
+    const params = new URLSearchParams();
+    if (dateFrom) params.set("dateFrom", dateFrom);
+    if (dateTo)   params.set("dateTo", dateTo);
+
+    // Update CSV export link
+    const exportUrl = `${API}/api/landlady/reports/export/csv?${params}`;
+    document.getElementById("exportCsvBtn").href = exportUrl;
+    // Inject token via fetch so we handle auth for CSV separately
+    document.getElementById("exportCsvBtn").onclick = (e) => {
+      e.preventDefault();
+      downloadCsv(exportUrl);
+    };
+
+    try {
+      const [finRes, opRes] = await Promise.all([
+        fetch(`${API}/api/landlady/reports/financial?${params}`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API}/api/landlady/reports/operational`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+
+      if (finRes.status === 401 || opRes.status === 401) {
+        localStorage.removeItem("landladyToken");
+        location.replace("login.html");
+        return;
+      }
+
+      if (!finRes.ok || !opRes.ok) throw new Error("Server returned an error.");
+
+      const fin = await finRes.json();
+      const op  = await opRes.json();
+
+      renderReport(fin, op);
+    } catch (err) {
+      container.innerHTML = `<div class="state-box"><div class="icon">⚠️</div><div class="ttl">Could not load report</div><div class="msg">${err.message}</div></div>`;
+    }
+  }
+
+  async function downloadCsv(url) {
+    try {
+      const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+      if (!res.ok) throw new Error("Export failed");
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = res.headers.get("Content-Disposition")?.match(/filename="(.+?)"/)?.[1] || "report.csv";
+      a.click();
+    } catch (err) {
+      alert("CSV export failed: " + err.message);
+    }
+  }
+
+  function renderReport(fin, op) {
+    const periodFrom = fin.period?.from ? new Date(fin.period.from).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" }) : "—";
+    const periodTo   = fin.period?.to   ? new Date(fin.period.to).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" }) : "—";
+
+    // Collected progress vs unpaid+overdue
+    const totalBilled = (fin.collected?.total || 0) + (fin.unpaidBilling?.total || 0) + (fin.overdueBilling?.total || 0);
+    const collectedPct = totalBilled > 0 ? ((fin.collected?.total / totalBilled) * 100).toFixed(1) : 0;
+    const unpaidPct    = totalBilled > 0 ? ((fin.unpaidBilling?.total / totalBilled) * 100).toFixed(1) : 0;
+    const overduePct   = totalBilled > 0 ? ((fin.overdueBilling?.total / totalBilled) * 100).toFixed(1) : 0;
+
+    // Unit totals for bar
+    const unitTotal = op.units?.total || 1;
+    const availPct  = ((op.units?.available  || 0) / unitTotal * 100).toFixed(1);
+    const occPct    = ((op.units?.occupied   || 0) / unitTotal * 100).toFixed(1);
+    const lockedPct = ((op.units?.locked     || 0) / unitTotal * 100).toFixed(1);
+    const maintPct  = ((op.units?.maintenance|| 0) / unitTotal * 100).toFixed(1);
+
+    document.getElementById("reportContent").innerHTML = `
+      <!-- Period label -->
+      <p style="font-size:13px;color:var(--muted);margin-bottom:20px;">
+        📅 Period: <strong>${periodFrom}</strong> → <strong>${periodTo}</strong>
+      </p>
+
+      <!-- ── Financial ──────────────────────────────────────────────────── -->
+      <div class="section-title">💰 Financial Summary</div>
+      <div class="metric-grid">
+        <div class="metric-card teal">
+          <div class="metric-icon">✅</div>
+          <div class="metric-val">${formatPeso(fin.collected?.total)}</div>
+          <div class="metric-lbl">Total Collected</div>
+          <div class="metric-sub">${fin.collected?.count || 0} payment(s)</div>
+        </div>
+        <div class="metric-card amber">
+          <div class="metric-icon">⏳</div>
+          <div class="metric-val">${formatPeso(fin.pending?.total)}</div>
+          <div class="metric-lbl">Pending Review</div>
+          <div class="metric-sub">${fin.pending?.count || 0} submission(s)</div>
+        </div>
+        <div class="metric-card slate">
+          <div class="metric-icon">📋</div>
+          <div class="metric-val">${formatPeso(fin.unpaidBilling?.total)}</div>
+          <div class="metric-lbl">Unpaid Bills</div>
+          <div class="metric-sub">${fin.unpaidBilling?.count || 0} bill(s)</div>
+        </div>
+        <div class="metric-card red">
+          <div class="metric-icon">🔴</div>
+          <div class="metric-val">${formatPeso(fin.overdueBilling?.total)}</div>
+          <div class="metric-lbl">Overdue Bills</div>
+          <div class="metric-sub">${fin.overdueBilling?.count || 0} bill(s)</div>
+        </div>
+        <div class="metric-card red">
+          <div class="metric-icon">⚠️</div>
+          <div class="metric-val">${formatPeso(fin.penaltiesAccrued?.total)}</div>
+          <div class="metric-lbl">Penalties Accrued</div>
+          <div class="metric-sub">On overdue bills</div>
+        </div>
+      </div>
+
+      <!-- Collection rate progress bars -->
+      <div style="background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:18px;">
+        <div class="section-title" style="margin-bottom:12px;">📈 Collection Rate</div>
+        <div class="prog-bar-wrap">
+          <div class="prog-label"><span>Collected (${collectedPct}%)</span><span>${formatPeso(fin.collected?.total)}</span></div>
+          <div class="prog-track"><div class="prog-fill" style="width:${collectedPct}%;background:var(--teal);"></div></div>
+        </div>
+        <div class="prog-bar-wrap" style="margin-top:10px;">
+          <div class="prog-label"><span>Unpaid (${unpaidPct}%)</span><span>${formatPeso(fin.unpaidBilling?.total)}</span></div>
+          <div class="prog-track"><div class="prog-fill" style="width:${unpaidPct}%;background:#94a3b8;"></div></div>
+        </div>
+        <div class="prog-bar-wrap" style="margin-top:10px;">
+          <div class="prog-label"><span>Overdue (${overduePct}%)</span><span>${formatPeso(fin.overdueBilling?.total)}</span></div>
+          <div class="prog-track"><div class="prog-fill" style="width:${overduePct}%;background:var(--red);"></div></div>
+        </div>
+      </div>
+
+      <!-- Payment method breakdown -->
+      <div style="background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:18px;">
+        <div class="section-title" style="margin-bottom:8px;">💳 Collected by Payment Method</div>
+        <div class="method-row">
+          <div class="method-chip">
+            <div class="m-val">${formatPeso(fin.collected?.byMethod?.cash)}</div>
+            <div class="m-lbl">💵 Cash</div>
+          </div>
+          <div class="method-chip">
+            <div class="m-val">${formatPeso(fin.collected?.byMethod?.qr)}</div>
+            <div class="m-lbl">📱 QR / GCash</div>
+          </div>
+          <div class="method-chip">
+            <div class="m-val">${formatPeso(fin.collected?.byMethod?.bank)}</div>
+            <div class="m-lbl">🏦 Bank Transfer</div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="section-divider" />
+
+      <!-- ── Operational ─────────────────────────────────────────────────── -->
+      <div class="section-title">🏢 Operational Snapshot <small style="font-size:11px;font-weight:500;color:var(--muted);">(current state)</small></div>
+      <div class="metric-grid">
+        <div class="metric-card teal">
+          <div class="metric-icon">👥</div>
+          <div class="metric-val">${op.tenants?.active || 0}</div>
+          <div class="metric-lbl">Active Tenants</div>
+          <div class="metric-sub">${op.tenants?.inactive || 0} inactive</div>
+        </div>
+        <div class="metric-card green">
+          <div class="metric-icon">🟢</div>
+          <div class="metric-val">${op.units?.available || 0}</div>
+          <div class="metric-lbl">Available Units</div>
+          <div class="metric-sub">of ${op.units?.total || 0} total</div>
+        </div>
+        <div class="metric-card blue">
+          <div class="metric-icon">🏠</div>
+          <div class="metric-val">${op.units?.occupied || 0}</div>
+          <div class="metric-lbl">Occupied Units</div>
+        </div>
+        <div class="metric-card amber">
+          <div class="metric-icon">🔒</div>
+          <div class="metric-val">${op.units?.locked || 0}</div>
+          <div class="metric-lbl">Locked / Reserved</div>
+          <div class="metric-sub">${op.reservations?.pending || 0} pending approval</div>
+        </div>
+        <div class="metric-card red">
+          <div class="metric-icon">🔧</div>
+          <div class="metric-val">${op.units?.maintenance || 0}</div>
+          <div class="metric-lbl">Under Maintenance</div>
+        </div>
+      </div>
+
+      <!-- Unit status bar -->
+      <div style="background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-top:18px;">
+        <div class="section-title" style="margin-bottom:8px;">🏗️ Unit Status Distribution</div>
+        <div class="unit-status-bar">
+          <div class="unit-seg available"   style="width:${availPct}%;"></div>
+          <div class="unit-seg occupied"    style="width:${occPct}%;"></div>
+          <div class="unit-seg locked"      style="width:${lockedPct}%;"></div>
+          <div class="unit-seg maintenance" style="width:${maintPct}%;"></div>
+        </div>
+        <div class="unit-legend">
+          <div class="legend-item"><div class="unit-dot" style="background:var(--green);"></div>Available (${op.units?.available || 0})</div>
+          <div class="legend-item"><div class="unit-dot" style="background:var(--teal);"></div>Occupied (${op.units?.occupied || 0})</div>
+          <div class="legend-item"><div class="unit-dot" style="background:var(--amber);"></div>Locked (${op.units?.locked || 0})</div>
+          <div class="legend-item"><div class="unit-dot" style="background:var(--red);"></div>Maintenance (${op.units?.maintenance || 0})</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ── Event Listeners ────────────────────────────────────────────────────────
+  document.getElementById("applyBtn").addEventListener("click", loadReport);
+  document.getElementById("thisMonthBtn").addEventListener("click", () => { setThisMonth(); loadReport(); });
+  document.getElementById("lastMonthBtn").addEventListener("click", () => { setLastMonth(); loadReport(); });
+
+  // ── Init: default to current month ────────────────────────────────────────
+  setThisMonth();
+  loadReport();
+</script>
+</body>
+</html>
+

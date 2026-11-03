@@ -29,6 +29,9 @@ const landladyReservations = require("./routes/landladyReservations");
 const app = express();
 app.use(cors());
 app.use(express.json());
+const path = require("path");
+app.use(express.static(path.join(__dirname, "..", "client")));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 app.use("/api/tenant/auth", authRateLimiter);
@@ -76,6 +79,12 @@ app.use("/api/tenant/payment/qr", require("./routes/tenantQrPayment"));
 // Endpoint: GET/POST /api/admin/feature-flags
 // Protected by landlady JWT (see routes/adminFeatureFlags.js)
 app.use("/api/admin/feature-flags", require("./routes/adminFeatureFlags"));
+
+// -- L-019: Financial & Operational Reports ----------------------------------
+app.use("/api/landlady/reports",    require("./routes/landladyReports"));
+
+// -- L-020: Audit Log Viewer -------------------------------------------------
+app.use("/api/landlady/audit-log",  require("./routes/landladyAuditLog"));
 
 // ── Database + Server ─────────────────────────────────────────────────────────
 mongoose

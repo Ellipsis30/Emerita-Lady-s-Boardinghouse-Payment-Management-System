@@ -6,6 +6,7 @@ const Billing = require("../models/Billing");
 const Payment = require("../models/Payment");
 const authTenant = require("../middleware/authTenant");
 const PAYMENT_TYPES = require("../config/paymentTypes");
+const logActivity = require("../utils/logActivity");
 
 // ── FEATURE FLAG: blocks all cash notice routes when toggled OFF ──
 const featureFlag = require("../middleware/featureFlag");
@@ -67,6 +68,13 @@ router.post("/", authTenant, async (req, res) => {
       receiptImage: null,
       status: "pending",
     });
+
+    logActivity(req, {
+      actor:       { type: "tenant", id: tenantId },
+      action:      "payment_submitted",
+      description: `Tenant submitted a cash payment notice of PHP ${payment.amount.toFixed(2)}.`,
+      target:      payment.referenceNumber,
+    }).catch(() => {});
 
     return res.status(201).json({
       message: "Cash payment notice successfully sent. Please hand over the cash to the landlady.",
