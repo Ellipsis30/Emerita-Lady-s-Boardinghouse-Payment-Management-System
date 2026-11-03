@@ -628,14 +628,12 @@
 
     <!-- Navigation Tabs for Modules -->
     <nav class="dashboard-tabs" aria-label="Dashboard sections">
-      <button class="dash-tab active" id="tab-calendar" onclick="switchDashboardTab('calendar')">📅 Rent
-        Calendar</button>
-      <button class="dash-tab" id="tab-reminders" onclick="switchDashboardTab('reminders')">✉️ Payment Reminders (L-016)
-        <span id="badge-unpaid" class="tab-badge">0</span></button>
-      <button class="dash-tab" id="tab-records" onclick="switchDashboardTab('records')">👥 Tenant Records &amp; Units
-        (L-017)</button>
-      <button class="dash-tab" id="tab-reservations" onclick="switchDashboardTab('reservations')">🏷️ Room Reservations
-        (L-018) <span id="badge-resv-pending" class="tab-badge highlight">0</span></button>
+      <button class="dash-tab active" id="tab-calendar" onclick="switchDashboardTab('calendar')">📅 Rent Calendar</button>
+      <button class="dash-tab" id="tab-reminders" onclick="switchDashboardTab('reminders')">✉️ Payment Reminders (L-016) <span id="badge-unpaid" class="tab-badge">0</span></button>
+      <button class="dash-tab" id="tab-records" onclick="switchDashboardTab('records')">👥 Tenant Records &amp; Units (L-017)</button>
+      <button class="dash-tab" id="tab-reservations" onclick="switchDashboardTab('reservations')">🏷️ Room Reservations (L-018) <span id="badge-resv-pending" class="tab-badge highlight">0</span></button>
+      <button class="dash-tab" id="tab-transactions" onclick="switchDashboardTab('transactions')">💳 Verified Transactions (L-010 &amp; L-012)</button>
+      <button class="dash-tab" id="tab-manual-payment" onclick="switchDashboardTab('manual-payment')">💵 Record Manual Payment (L-011)</button>
     </nav>
 
     <!-- SECTION 1: RENT CALENDAR (Original & Google Calendar Integration) -->
@@ -857,6 +855,172 @@
         </div>
       </div>
     </section>
+
+    <!-- SECTION 5: VERIFIED TRANSACTIONS & RECEIPTS (L-010 & L-012) -->
+    <section id="section-transactions" style="display:none;">
+      <div class="card-box">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Verified Transactions &amp; Receipts (L-010)</div>
+            <div class="card-desc">Overview of all verified payments with filters, total aggregations, and receipt printing.</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-action btn-outline" onclick="loadTransactionsData()">🔄 Refresh</button>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:10px;margin-bottom:16px;background:#f8fafc;padding:12px;border-radius:6px;border:1px solid var(--line);">
+          <div>
+            <label style="font-size:11px;font-weight:650;color:var(--muted);display:block;margin-bottom:4px;">Payment Type</label>
+            <select id="filter-tx-type" class="form-control" style="padding:6px 8px;font-size:12px;" onchange="loadTransactionsData()">
+              <option value="all">All Types</option>
+              <option value="rent">Rent</option>
+              <option value="reservation">Reservation</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:650;color:var(--muted);display:block;margin-bottom:4px;">Payment Method</label>
+            <select id="filter-tx-method" class="form-control" style="padding:6px 8px;font-size:12px;" onchange="loadTransactionsData()">
+              <option value="all">All Methods</option>
+              <option value="cash">Cash</option>
+              <option value="bank">Bank Transfer</option>
+              <option value="qr">QR / Digital</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:650;color:var(--muted);display:block;margin-bottom:4px;">Month Filter</label>
+            <select id="filter-tx-month" class="form-control" style="padding:6px 8px;font-size:12px;" onchange="loadTransactionsData()">
+              <option value="all">All Months</option>
+              <option value="1">January</option>
+              <option value="2">February</option>
+              <option value="3">March</option>
+              <option value="4">April</option>
+              <option value="5">May</option>
+              <option value="6">June</option>
+              <option value="7">July</option>
+              <option value="8">August</option>
+              <option value="9">September</option>
+              <option value="10">October</option>
+              <option value="11">November</option>
+              <option value="12">December</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px;font-weight:650;color:var(--muted);display:block;margin-bottom:4px;">Total Filtered Sum</label>
+            <div id="tx-total-sum-box" style="font-size:15px;font-weight:800;color:var(--teal);padding:6px 0;">₱0.00</div>
+          </div>
+        </div>
+
+        <!-- Transactions Table -->
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Receipt / Ref No.</th>
+                <th>Tenant Name</th>
+                <th>Unit</th>
+                <th>Payment Type</th>
+                <th>Method</th>
+                <th>Amount</th>
+                <th>Date Paid</th>
+                <th>Official Receipt</th>
+              </tr>
+            </thead>
+            <tbody id="transactions-table-body">
+              <tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">Loading transactions…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Locked Units / Reservation Deposits Lock Records -->
+      <div class="card-box">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Locked Units Overview (Reservation Deposits)</div>
+            <div class="card-desc">Units currently locked by approved incoming tenant reservation deposits.</div>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Unit Number</th>
+                <th>Room Type</th>
+                <th>Reserved By</th>
+                <th>Deposit Amount</th>
+                <th>Lock Status</th>
+                <th>Reference No.</th>
+              </tr>
+            </thead>
+            <tbody id="locked-units-table-body">
+              <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No locked units at this time.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: RECORD MANUAL PAYMENT (L-011) -->
+    <section id="section-manual-payment" style="display:none;">
+      <div class="card-box" style="max-width:680px;margin:0 auto;">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Record Manual Tenant Payment (L-011 ★)</div>
+            <div class="card-desc">Manually log cash or direct bank transfer payments received from tenants. Marks bills paid automatically and blocks overpayment.</div>
+          </div>
+        </div>
+
+        <form onsubmit="handleManualPaymentSubmit(event)" style="margin-top:10px;">
+          <div class="form-group">
+            <label for="mp-tenant-select">Select Tenant *</label>
+            <select id="mp-tenant-select" class="form-control" required onchange="loadTenantUnpaidBills(this.value)">
+              <option value="">-- Choose Tenant --</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="mp-bill-select">Select Unpaid Bill *</label>
+            <select id="mp-bill-select" class="form-control" required onchange="handleBillSelection(this)">
+              <option value="">-- Select a tenant first --</option>
+            </select>
+            <div id="mp-bill-hint" style="font-size:12px;color:var(--muted);margin-top:4px;"></div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+            <div class="form-group">
+              <label for="mp-amount">Amount Received (₱) *</label>
+              <input type="number" id="mp-amount" class="form-control" step="0.01" min="1" placeholder="e.g. 1800.00" required />
+            </div>
+            <div class="form-group">
+              <label for="mp-method">Payment Method *</label>
+              <select id="mp-method" class="form-control" required onchange="handleMethodChange(this.value)">
+                <option value="cash">Cash</option>
+                <option value="bank">Bank Transfer</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" id="mp-ref-group">
+            <label for="mp-reference">Bank Reference Number <span id="mp-ref-required-label" style="color:var(--muted);font-weight:normal;">(Required for Bank Transfers)</span></label>
+            <input type="text" id="mp-reference" class="form-control" placeholder="e.g. BDO-982348123" />
+          </div>
+
+          <div class="form-group">
+            <label for="mp-date">Date Received *</label>
+            <input type="date" id="mp-date" class="form-control" required />
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+            <button type="button" class="btn-action btn-outline" onclick="resetManualPaymentForm()">Clear</button>
+            <button type="submit" id="mp-submit-btn" class="btn-action btn-teal" style="padding:10px 20px;font-size:13px;">💾 Record &amp; Approve Payment</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
   </main>
 
   <!-- MODAL: Tenant Details & History (L-017) -->
@@ -979,6 +1143,9 @@
     const API_REMINDERS = "http://localhost:5000/api/landlady/reminders";
     const API_TENANTS = "http://localhost:5000/api/landlady/tenants";
     const API_RESERVATIONS = "http://localhost:5000/api/landlady/reservations";
+    const API_TRANSACTIONS = "http://localhost:5000/api/landlady/transactions";
+    const API_MANUAL_PAYMENTS = "http://localhost:5000/api/landlady/manual-payments";
+    const API_RECEIPTS = "http://localhost:5000/api/landlady/receipts";
 
     function showAlert(msg, isSuccess = false) {
       const box = document.getElementById("alert-box");
@@ -1007,7 +1174,7 @@
 
     // ── Tab Switching ──────────────────────────────────────────────────────────
     function switchDashboardTab(tabName) {
-      const tabs = ["calendar", "reminders", "records", "reservations"];
+      const tabs = ["calendar", "reminders", "records", "reservations", "transactions", "manual-payment"];
       tabs.forEach(t => {
         const sec = document.getElementById(`section-${t}`);
         const btn = document.getElementById(`tab-${t}`);
@@ -1018,6 +1185,8 @@
       if (tabName === "reminders") loadRemindersData();
       if (tabName === "records") loadTenantRecords();
       if (tabName === "reservations") loadReservationsData();
+      if (tabName === "transactions") loadTransactionsData();
+      if (tabName === "manual-payment") initManualPaymentTab();
     }
 
     // ── L-016: Payment Reminders ──────────────────────────────────────────────
@@ -1505,6 +1674,229 @@
       selectedDate = null;
       loadCalendar();
     });
+
+
+    // ── L-010: Transactions Overview & Receipts ────────────────────────────────
+    let cachedTransactions = [];
+
+    async function loadTransactionsData() {
+      const tbody = document.getElementById("transactions-table-body");
+      const type = document.getElementById("filter-tx-type").value;
+      const method = document.getElementById("filter-tx-method").value;
+      const month = document.getElementById("filter-tx-month").value;
+
+      try {
+        const query = new URLSearchParams({ type, method, month, limit: 50 });
+        const res = await fetch(`${API_TRANSACTIONS}?${query.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.status === 401) { window.location.href = "login.html"; return; }
+        const data = await res.json();
+
+        cachedTransactions = data.transactions || [];
+        document.getElementById("tx-total-sum-box").textContent = formatPeso(data.summary?.filteredTotalAmount || 0);
+
+        if (cachedTransactions.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">No verified transactions match the selected filter.</td></tr>';
+        } else {
+          tbody.innerHTML = cachedTransactions.map(t => `
+            <tr>
+              <td><strong>${escapeHtml(t.referenceNumber)}</strong></td>
+              <td><strong>${escapeHtml(t.tenant?.name || "Tenant")}</strong></td>
+              <td>Unit ${escapeHtml(t.unit?.unitNumber || "N/A")}</td>
+              <td><span class="status-pill" style="background:#e0f2fe;color:#0369a1;text-transform:capitalize;">${escapeHtml(t.type)}</span></td>
+              <td><span class="status-pill" style="background:#f3f4f6;color:#374151;text-transform:uppercase;">${escapeHtml(t.method)}</span></td>
+              <td><strong style="color:var(--teal);">${formatPeso(t.amount)}</strong></td>
+              <td>${formatDate(t.date)}</td>
+              <td>
+                <button class="btn-action btn-outline" style="font-size:11px;padding:4px 8px;" onclick="viewOfficialReceipt('${t.id}')">
+                  📄 Print Receipt
+                </button>
+              </td>
+            </tr>
+          `).join("");
+        }
+
+        // Render locked units overview
+        renderLockedUnits(data.depositLockRecords?.records || []);
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--red);padding:20px;">Error loading transactions: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function renderLockedUnits(lockedUnits) {
+      const tbody = document.getElementById("locked-units-table-body");
+      if (!lockedUnits.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">No units are currently locked by reservation deposits.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = lockedUnits.map(u => `
+        <tr>
+          <td><strong>Unit ${escapeHtml(u.unitNumber)}</strong></td>
+          <td>${escapeHtml(u.roomType || "Standard")}</td>
+          <td><strong>${escapeHtml(u.reservedBy)}</strong></td>
+          <td><strong>${formatPeso(u.depositAmount)}</strong></td>
+          <td><span class="status-pill" style="background:#fee2e2;color:#991b1b;">🔒 Locked</span></td>
+          <td><code>${escapeHtml(u.referenceNumber || "N/A")}</code></td>
+        </tr>
+      `).join("");
+    }
+
+    // L-012: Open printable official receipt in a popup or new tab
+    function viewOfficialReceipt(paymentId) {
+      const url = `${API_RECEIPTS}/${paymentId}/print`;
+      const printWin = window.open(url, "_blank");
+      if (!printWin) {
+        window.location.href = url;
+      }
+    }
+
+    // ── L-011: Record Manual Payment ───────────────────────────────────────────
+    async function initManualPaymentTab() {
+      const dateInput = document.getElementById("mp-date");
+      if (dateInput && !dateInput.value) {
+        dateInput.value = new Date().toISOString().split("T")[0];
+      }
+
+      const tenantSelect = document.getElementById("mp-tenant-select");
+      try {
+        const res = await fetch(API_TENANTS, { headers: { Authorization: `Bearer ${token}` } });
+        const data = await res.json();
+        const tenants = data.tenants || [];
+        tenantSelect.innerHTML = '<option value="">-- Choose Tenant --</option>' + tenants.map(t => `
+          <option value="${t._id || t.id}">${escapeHtml(t.firstName)} ${escapeHtml(t.lastName)} (${escapeHtml(t.email)})</option>
+        `).join("");
+      } catch (err) {
+        tenantSelect.innerHTML = '<option value="">Error loading tenants</option>';
+      }
+    }
+
+    async function loadTenantUnpaidBills(tenantId) {
+      const billSelect = document.getElementById("mp-bill-select");
+      const hint = document.getElementById("mp-bill-hint");
+      hint.textContent = "";
+      document.getElementById("mp-amount").value = "";
+
+      if (!tenantId) {
+        billSelect.innerHTML = '<option value="">-- Select a tenant first --</option>';
+        return;
+      }
+
+      billSelect.innerHTML = '<option value="">Loading unpaid bills…</option>';
+      try {
+        const res = await fetch(`${API_MANUAL_PAYMENTS}/unpaid-bills/${tenantId}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        const bills = data.bills || [];
+
+        if (bills.length === 0) {
+          billSelect.innerHTML = '<option value="">🎉 No unpaid bills found for this tenant</option>';
+          hint.textContent = "This tenant has no outstanding dues.";
+          return;
+        }
+
+        billSelect.innerHTML = '<option value="">-- Choose Bill to Cover --</option>' + bills.map(b => {
+          const monthStr = b.billingMonth ? new Date(b.billingMonth).toLocaleDateString("en-PH", { month: "long", year: "numeric" }) : "Current";
+          return `<option value="${b._id}" data-remaining="${b.remainingBalance}" data-total="${b.totalDue}">
+            ${monthStr} - Remaining: ₱${Number(b.remainingBalance).toFixed(2)} (Total: ₱${Number(b.totalDue).toFixed(2)})
+          </option>`;
+        }).join("");
+      } catch (err) {
+        billSelect.innerHTML = '<option value="">Error loading bills</option>';
+      }
+    }
+
+    function handleBillSelection(selectEl) {
+      const selectedOption = selectEl.options[selectEl.selectedIndex];
+      const remaining = selectedOption.getAttribute("data-remaining");
+      const hint = document.getElementById("mp-bill-hint");
+      const amountInput = document.getElementById("mp-amount");
+
+      if (remaining) {
+        hint.textContent = `Remaining balance: ₱${Number(remaining).toFixed(2)}. Overpayment is strictly blocked.`;
+        amountInput.value = Number(remaining).toFixed(2);
+        amountInput.max = remaining;
+      } else {
+        hint.textContent = "";
+        amountInput.value = "";
+      }
+    }
+
+    function handleMethodChange(val) {
+      const refInput = document.getElementById("mp-reference");
+      const reqLabel = document.getElementById("mp-ref-required-label");
+      if (val === "bank") {
+        refInput.required = true;
+        reqLabel.textContent = "(Required for Bank Transfers)";
+        reqLabel.style.color = "var(--red)";
+      } else {
+        refInput.required = false;
+        reqLabel.textContent = "(Optional for Cash - auto-generated if blank)";
+        reqLabel.style.color = "var(--muted)";
+      }
+    }
+
+    function resetManualPaymentForm() {
+      document.getElementById("mp-tenant-select").value = "";
+      document.getElementById("mp-bill-select").innerHTML = '<option value="">-- Select a tenant first --</option>';
+      document.getElementById("mp-bill-hint").textContent = "";
+      document.getElementById("mp-amount").value = "";
+      document.getElementById("mp-reference").value = "";
+      document.getElementById("mp-date").value = new Date().toISOString().split("T")[0];
+    }
+
+    async function handleManualPaymentSubmit(e) {
+      e.preventDefault();
+      const submitBtn = document.getElementById("mp-submit-btn");
+      const tenantId = document.getElementById("mp-tenant-select").value;
+      const billingId = document.getElementById("mp-bill-select").value;
+      const amount = parseFloat(document.getElementById("mp-amount").value);
+      const method = document.getElementById("mp-method").value;
+      const referenceNumber = document.getElementById("mp-reference").value.trim();
+      const dateReceived = document.getElementById("mp-date").value;
+
+      if (!tenantId || !billingId) {
+        showAlert("Please select a tenant and an unpaid bill.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Recording...";
+
+      try {
+        const res = await fetch(API_MANUAL_PAYMENTS, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            tenantId,
+            billingId,
+            amount,
+            method,
+            referenceNumber,
+            dateReceived
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed to record manual payment.");
+
+        showAlert(data.message, true);
+        resetManualPaymentForm();
+
+        setTimeout(() => {
+          switchDashboardTab("transactions");
+        }, 1200);
+      } catch (err) {
+        showAlert(err.message, false);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "💾 Record & Approve Payment";
+      }
+    }
 
     async function handleLogout() {
       const confirmed = window.confirm("Are you sure you want to log out?");
