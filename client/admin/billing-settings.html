@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Billing Settings - Emerita Boardinghouse</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    :root { --ink:#17252d; --muted:#62727a; --line:#dce4e6; --paper:#fff; --ground:#f2f6f5; --teal:#087e75; --red:#b4232f; --green:#16734b; }
+    body { margin:0; background:var(--ground); color:var(--ink); min-height:100vh; }
+    header { min-height:64px; background:var(--paper); border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; gap:16px; padding:10px max(22px, calc((100vw - 1120px) / 2)); }
+    nav { display:flex; align-items:center; flex-wrap:wrap; gap:18px; } .brand { font-size:15px; font-weight:700; white-space:nowrap; }
+    a { color:var(--teal); font-size:13px; font-weight:650; text-decoration:none; } a:hover { text-decoration:underline; }
+    main { max-width:900px; margin:auto; padding:32px 20px 52px; } h1 { margin:0 0 6px; font-size:24px; } .subheading { color:var(--muted); font-size:14px; }
+    .steps { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; } .step { padding:7px 10px; border:1px solid var(--line); border-radius:15px; color:var(--muted); font-size:12px; font-weight:700; } .step.active { background:var(--teal); border-color:var(--teal); color:#fff; }
+    .ticket-badge { display:inline-block; margin-left:8px; padding:4px 8px; border-radius:12px; background:#e6f6f4; color:var(--teal); font-size:11px; font-weight:700; vertical-align:middle; }
+    .card { background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:20px; margin-top:20px; }
+    label { display:block; margin:14px 0 6px; color:var(--muted); font-size:12px; font-weight:700; text-transform:uppercase; }
+    select, input, button { font:inherit; } select, input { width:100%; min-height:40px; padding:8px 10px; border:1px solid #bdcacc; border-radius:5px; background:#fff; color:var(--ink); }
+    button { padding:9px 14px; border:0; border-radius:5px; background:var(--teal); color:#fff; font-size:13px; font-weight:700; cursor:pointer; } button:disabled { opacity:.55; cursor:not-allowed; }
+    .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; } .policy { padding:14px; background:#f8faf9; border:1px solid var(--line); border-radius:5px; line-height:1.55; font-size:13px; }
+    .alert { margin-top:16px; padding:12px; border-radius:5px; background:#fff1f1; border:1px solid #f0c7cb; color:var(--red); } .success { background:#eaf7f0; border-color:#bfe5cd; color:var(--green); }
+    [hidden] { display:none !important; } .actions { display:flex; justify-content:flex-end; margin-top:18px; } @media (max-width:700px) { .grid { grid-template-columns:1fr; } header { padding:12px 14px; } main { padding:24px 12px 36px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Admin navigation">
+      <span class="brand">Emerita Boardinghouse</span>
+      <a href="dashboard.html">Rent calendar</a><a href="tenants.html">Tenants</a>
+      <a href="appliance-fees.html">Appliance Fees</a><a href="bill-review.html">Bill Review</a>
+      <a href="billing-settings.html">Billing Settings</a>
+      <a href="technical-settings.html">Technical Settings</a>
+    </nav>
+    <button id="logout" type="button">Log out</button>
+  </header>
+  <main>
+    <h1>Billing settings <span class="ticket-badge">L-013</span></h1>
+    <p class="subheading">Set the billing rules first, then review the complete bill before sending it to the tenant.</p>
+    <div class="steps" aria-label="Billing steps"><span class="step active">1. Billing settings</span><span class="step">2. Review bill</span><span class="step">3. Approve and send</span></div>
+    <div id="alert" class="alert" hidden></div>
+    <section class="card">
+      <label for="bill-select">Select billing record</label>
+      <select id="bill-select"></select>
+      <div id="settings" hidden>
+        <div class="grid">
+          <div><label for="grace">Grace period (days)</label><input id="grace" type="number" min="0" step="1"></div>
+          <div><label for="penalty">Penalty per day (₱)</label><input id="penalty" type="number" min="0" step="1"></div>
+          <div><label for="cutoff">Cut-off date (optional)</label><input id="cutoff" type="date"></div>
+        </div>
+        <div class="policy"><strong>Automatic reminder policy</strong><br>Starts 10 days before the due date and sends daily at 9:00 AM (Asia/Manila). Reminders stop when the bill is paid or when the cut-off date is reached. Without a cut-off date, reminders continue until paid.</div>
+        <div class="actions"><button id="save" type="button">Save and continue to Bill Review</button></div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const API = "http://localhost:5000/api/landlady";
+    const token = localStorage.getItem("landladyToken");
+    const select = document.getElementById("bill-select");
+    const settings = document.getElementById("settings");
+    const alertBox = document.getElementById("alert");
+    let bills = [];
+    function show(message, success) { alertBox.hidden = false; alertBox.className = success ? "alert success" : "alert"; alertBox.textContent = message; }
+    function dateOnly(value) { return value ? new Date(value).toISOString().slice(0, 10) : ""; }
+    async function request(path, options) {
+      const response = await fetch(API + path, { ...options, headers: { ...(options && options.headers || {}), Authorization: `Bearer ${token}` } });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401 || response.status === 403) { localStorage.removeItem("landladyToken"); location.href = "login.html"; return null; }
+      if (!response.ok) throw new Error(data.message || "Request failed.");
+      return data;
+    }
+    function renderOptions() {
+      select.replaceChildren();
+      bills.forEach((bill) => { const option = document.createElement("option"); option.value = bill.id; option.textContent = `${bill.tenant ? `${bill.tenant.firstName || ""} ${bill.tenant.lastName || ""}`.trim() : "Tenant"} — ${dateOnly(bill.billingMonth)}`; select.append(option); });
+    }
+    async function loadSettings() {
+      const data = await request(`/billing/${select.value}/settings`);
+      if (!data) return;
+      document.getElementById("grace").value = data.bill.gracePeriodDays;
+      document.getElementById("penalty").value = data.bill.penaltyPerDay;
+      document.getElementById("cutoff").value = dateOnly(data.bill.cutOffDate);
+      const isSent = data.bill.reviewStatus === "sent";
+      document.getElementById("grace").disabled = isSent;
+      document.getElementById("penalty").disabled = isSent;
+      document.getElementById("cutoff").disabled = isSent;
+      document.getElementById("save").disabled = isSent;
+      if (isSent) {
+        show("This bill was already sent. Its billing settings are locked.", false);
+      } else {
+        alertBox.hidden = true;
+      }
+      settings.hidden = false;
+    }
+    async function loadBills() {
+      if (!token) { location.href = "login.html"; return; }
+      try { const data = await request("/billing"); bills = data?.bills || []; renderOptions(); if (bills.length) await loadSettings(); else show("No billing records available.", false); }
+      catch (error) { show(error.message, false); }
+    }
+    select.addEventListener("change", () => loadSettings().catch((error) => show(error.message, false)));
+    document.getElementById("save").addEventListener("click", async () => {
+      const button = document.getElementById("save");
+      button.disabled = true;
+      try {
+        const cutoff = document.getElementById("cutoff").value;
+        await request(`/billing/${select.value}/settings`, { method:"PATCH", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ gracePeriodDays:Number(document.getElementById("grace").value), penaltyPerDay:Number(document.getElementById("penalty").value), cutOffDate:cutoff || null }) });
+        show("Billing settings saved. Opening Bill Review...", true);
+        setTimeout(() => { location.href = `bill-review.html?billingId=${encodeURIComponent(select.value)}`; }, 250);
+      } catch (error) { show(error.message, false); } finally { button.disabled = false; }
+    });
+    document.getElementById("logout").addEventListener("click", () => { localStorage.removeItem("landladyToken"); location.href = "login.html"; });
+    loadBills();
+  </script>
+</body>
+</html>

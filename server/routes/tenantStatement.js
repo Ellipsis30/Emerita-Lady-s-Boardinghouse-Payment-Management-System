@@ -35,6 +35,7 @@ router.get("/", authTenant, async (req, res) => {
       Billing.findOne({
         tenant: tenantId,
         status: { $in: ["unpaid", "overdue", "paid"] },
+        reviewStatus: "sent",
       }).sort({ dueDate: -1 }),
     ]);
 
@@ -111,4 +112,4 @@ router.get("/", authTenant, async (req, res) => {
   }
 });
 
-module.exports = router;
+module.exports = router;

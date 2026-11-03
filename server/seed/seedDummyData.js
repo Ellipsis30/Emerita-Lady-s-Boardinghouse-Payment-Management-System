@@ -6,6 +6,7 @@ const Tenant = require("../models/Tenant");
 const Landlady = require("../models/Landlady");
 const Billing = require("../models/Billing");
 const Notification = require("../models/Notification");
+const Unit = require("../models/Unit");
 
 const DEMO_PASSWORD = process.env.DUMMY_SEED_PASSWORD || "LocalDemoOnly!2026";
 const ids = {
@@ -18,6 +19,10 @@ const ids = {
   reminder: "66f000000000000000000201",
   billingNotice: "66f000000000000000000202",
   announcement: "66f000000000000000000203",
+  unit102: "66f000000000000000000099",
+  unit201: "66f000000000000000000098",
+  unit203: "66f000000000000000000097",
+  unit103: "66f000000000000000000096",
 };
 
 async function insertIfMissing(Model, id, document) {
@@ -118,7 +123,48 @@ async function run() {
     isRead: true,
   });
 
-  console.log("Demo tenant, landlady, billing, and notification records are ready.");
+  await insertIfMissing(Unit, ids.unit102, {
+    unitNumber: "Room 102",
+    roomType: "Deluxe",
+    monthlyRent: 1500,
+    status: "available",
+    floor: 1,
+    capacity: 2,
+    description: "Spacious deluxe room with private balcony",
+    currentTenant: null,
+  });
+  await insertIfMissing(Unit, ids.unit201, {
+    unitNumber: "Room 201",
+    roomType: "Bedspace",
+    monthlyRent: 800,
+    status: "available",
+    floor: 2,
+    capacity: 4,
+    description: "Air-conditioned shared bedspace",
+    currentTenant: null,
+  });
+  await insertIfMissing(Unit, ids.unit203, {
+    unitNumber: "Room 203",
+    roomType: "Single",
+    monthlyRent: 1200,
+    status: "available",
+    floor: 2,
+    capacity: 1,
+    description: "Quiet single room near study area",
+    currentTenant: null,
+  });
+  await insertIfMissing(Unit, ids.unit103, {
+    unitNumber: "Room 103",
+    roomType: "Single",
+    monthlyRent: 1800,
+    status: "available",
+    floor: 1,
+    capacity: 1,
+    description: "Single room on 1st floor",
+    currentTenant: null,
+  });
+
+  console.log("Demo tenant, landlady, billing, notification, and unit records are ready.");
   console.log("Demo account password:", DEMO_PASSWORD);
 }
 

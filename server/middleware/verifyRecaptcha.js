@@ -1,16 +1,31 @@
 const axios = require("axios");
+const { isEnabled } = require("../config/featureFlags");
 
 // Middleware: verifies a Google reCAPTCHA token before allowing the request through
+// Supports:
+// 1. Technical Kill Switch: when recaptcha is turned OFF in technical settings.
+// 2. Empty RECAPTCHA_SECRET: when RECAPTCHA_SECRET="" in .env (mock/developer mode).
 async function verifyRecaptcha(req, res, next) {
   try {
+    const isKillSwitchActive = !isEnabled("recaptcha");
+    const isSecretEmpty = !process.env.RECAPTCHA_SECRET || process.env.RECAPTCHA_SECRET.trim() === "";
+
+    // ── External API Kill Switch or Empty Secret in .env ──────────────────────
+    if (isKillSwitchActive || isSecretEmpty) {
+      const reason = isKillSwitchActive
+        ? "[KILL SWITCH ACTIVE] Google reCAPTCHA External API is DISABLED"
+        : "[MOCK MODE] RECAPTCHA_SECRET is empty in .env";
+      console.log(`${reason}. Bypassing verification.`);
+      return next();
+    }
+
     const { recaptchaToken } = req.body;
 
     if (!recaptchaToken) {
       return res.status(400).json({ message: "reCAPTCHA verification is required." });
     }
 
-    // Proceed with verification
-
+    // Proceed with verification against Google's siteverify endpoint
     const secret = process.env.RECAPTCHA_SECRET;
 
     const response = await axios.post(

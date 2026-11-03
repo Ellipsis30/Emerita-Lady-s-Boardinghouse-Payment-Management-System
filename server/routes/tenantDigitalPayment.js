@@ -10,6 +10,10 @@ const uploadReceipt = require("../middleware/upload");
 const PAYMENT_TYPES = require("../config/paymentTypes");
 const logActivity = require("../utils/logActivity");
 
+// ── FEATURE FLAG: blocks receipt upload / proof submission when toggled OFF ──
+const featureFlag = require("../middleware/featureFlag");
+router.use(featureFlag("digital_payment"));
+
 // Delete the uploaded file if we reject the request after upload
 function discardFile(file) {
   if (file && file.path) {

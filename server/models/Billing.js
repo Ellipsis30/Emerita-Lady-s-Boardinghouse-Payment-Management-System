@@ -90,6 +90,21 @@ const billingSchema = new mongoose.Schema(
       },
       default: "unpaid",
     },
+
+        // ── Bill review (L-014) ──────────────────────────────────────────────────
+    // Separate from `status` above, which tracks PAYMENT (unpaid/paid/overdue).
+    reviewStatus: {
+      type: String,
+      enum: {
+        values: ["draft", "approved", "sent"],
+        message: "Review status must be draft, approved, or sent",
+      },
+      default: "draft",
+    },
+    approvedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true, // createdAt, updatedAt

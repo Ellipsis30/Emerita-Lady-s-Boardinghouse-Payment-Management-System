@@ -7,7 +7,8 @@
   <title>Login - Emerita Boardinghouse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
   <style>
     * {
       box-sizing: border-box;
@@ -29,7 +30,7 @@
       min-height: 100vh;
     }
 
-    /* ─────────────────── Left Hero Panel ─────────────────── */
+    /* ── Left Hero Panel ── */
     .hero-panel {
       flex: 0 0 46%;
       background: #754aba;
@@ -83,7 +84,7 @@
       color: rgba(255, 255, 255, 0.65);
     }
 
-    /* ─────────────────── Right Form Panel ─────────────────── */
+    /* ── Right Form Panel ── */
     .form-panel {
       flex: 1;
       background: #ffffff;
@@ -387,6 +388,7 @@
       font-weight: 600;
     }
 
+
     .footer-links a:hover {
       text-decoration: underline;
     }
@@ -430,7 +432,7 @@
   <div class="page-container">
     <!-- Left Hero Panel -->
     <aside class="hero-panel">
-      <div class="brand-title">EMERITA LADIES’ BOARDING HOUSE</div>
+      <div class="brand-title">EMERITA LADIES BOARDING HOUSE</div>
 
       <div class="hero-content">
         <h1 class="hero-heading">
@@ -560,7 +562,7 @@
   <script>
     const API_URL = "http://localhost:5000/api/tenant/auth/login";
 
-    /* ─────────────────── Helpers ─────────────────── */
+    /* ── Helpers ── */
     const $ = id => document.getElementById(id);
 
     function showFieldError(fieldId, errorTextId, message) {
@@ -597,7 +599,7 @@
       box.innerHTML = icon + `<span>${msg}</span>`;
     }
 
-    /* ─────────────────── Identifier validation ─────────────────── */
+    /* ── Identifier validation ── */
     // Requires: local@domain.tld — TLD must be 2+ alpha chars; rejects bare domains like user@gmail
     const emailRgx = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 
@@ -609,7 +611,7 @@
       return null;
     }
 
-    /* ─────────────────── Password validation ─────────────────── */
+    /* ── Password validation ── */
     const rules = {
       length: v => v.length >= 6,
       letter: v => /[a-zA-Z]/.test(v),
@@ -634,7 +636,7 @@
         const li = $(id);
         if (!li) return;
         li.classList.toggle('met', met);
-        li.querySelector('.req-icon').textContent = met ? '✓' : '○';
+        li.querySelector('.req-icon').textContent = met ? 'Γ£ô' : 'Γùï';
       };
       setReq('req-length', rules.length(value));
       setReq('req-letter', rules.letter(value));
@@ -652,7 +654,7 @@
       lbl.style.color = color;
     }
 
-    /* ─────────────────── Event listeners ─────────────────── */
+    /* ── Event listeners ── */
     const identifierInput = $('identifier');
     const passwordInput = $('password');
 
@@ -690,7 +692,7 @@
     });
 
 
-    /* ─────────────────── Auto-fill from register redirect ─────────────────── */
+    /* ── Auto-fill from register redirect ── */
     const urlParams = new URLSearchParams(window.location.search);
     const registeredEmail = urlParams.get("registered");
     if (registeredEmail) {
@@ -698,7 +700,7 @@
       showAlert("Registration completed! Please enter your password to log in.", true);
     }
 
-    /* ─────────────────── Form submit ─────────────────── */
+    /* ── Form submit ── */
     async function handleLogin(e) {
       e.preventDefault();
       const identifier = identifierInput.value.trim();

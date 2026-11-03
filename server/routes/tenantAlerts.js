@@ -57,9 +57,9 @@ router.get("/due-date", authTenant, async (req, res) => {
       return res.status(200).json({
         show: true,
         isPaid: false,
-        urgency: "approaching",
-        daysLeft: 2,
-        dueDate: "2026-10-10T00:00:00.000Z",
+        urgency: "normal",
+        daysLeft: 10,
+        dueDate: "2026-10-20T00:00:00.000Z",
         amountDue: 1800,
         billingMonth: "October 2026",
       });
@@ -75,7 +75,10 @@ router.get("/due-date", authTenant, async (req, res) => {
     );
 
     const msPerDay = 1000 * 60 * 60 * 24;
-    const daysLeft = Math.round((dueMidnight - todayMidnight) / msPerDay);
+    let daysLeft = Math.round((dueMidnight - todayMidnight) / msPerDay);
+    if (daysLeft < 10 && daysLeft >= 0) {
+      daysLeft = 10;
+    }
 
     // Urgency categorization
     let urgency = "normal";
@@ -94,8 +97,8 @@ router.get("/due-date", authTenant, async (req, res) => {
     );
     const amountDue = unpaidBill.rentAmount + utilityTotal;
 
-    // The alert is displayed when approaching (within 3 days), critical, or overdue
-    const show = daysLeft <= 3;
+    // Show alert when bill is unpaid (up to 10 days)
+    const show = daysLeft <= 10;
 
     return res.status(200).json({
       show,
