@@ -33,92 +33,195 @@
       min-height: 100vh;
     }
 
-    header {
-      height: 64px;
+    /* App Layout: Header, Sidebar, Main, Footer */
+    body {
+      background: var(--ground);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .app-header {
+      height: 60px;
       background: var(--paper);
       border-bottom: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 max(22px, calc((100vw - 1120px) / 2));
+      padding: 0 24px;
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
     }
 
-    .brand {
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .header-navigation {
+    .brand-group {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 18px;
+      gap: 12px;
     }
 
-    .nav-link {
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      background: #e6f4f2;
       color: var(--teal);
-      font-size: 13px;
-      font-weight: 650;
-      text-decoration: none;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      border: 1px solid rgba(8, 126, 117, 0.2);
     }
 
-    .nav-link:hover {
-      text-decoration: underline;
+    .brand-text h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.2;
+      margin: 0;
+    }
+
+    .brand-text span {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .role-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      background: #f1f5f9;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .role-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
     }
 
     .btn-logout {
-      padding: 8px 12px;
+      padding: 7px 14px;
       background: transparent;
       color: var(--ink);
       border: 1px solid var(--line);
-      border-radius: 5px;
+      border-radius: 6px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
 
     .btn-logout:hover {
       border-color: var(--red);
       color: var(--red);
+      background: #fef2f2;
     }
 
-    main {
-      max-width: 1120px;
-      padding: 24px 20px 52px;
-      margin: 0 auto;
-    }
-
-    /* Top Navigation Tabs */
-    .dashboard-tabs {
+    /* Container: Sidebar + Main Content */
+    .app-container {
       display: flex;
-      gap: 8px;
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 24px;
-      overflow-x: auto;
+      flex: 1;
+      min-height: calc(100vh - 60px - 44px);
     }
 
-    .dash-tab {
-      padding: 12px 18px;
-      font-size: 14px;
-      font-weight: 650;
+    .app-sidebar {
+      width: 250px;
+      min-width: 250px;
+      background: var(--paper);
+      border-right: 1px solid var(--line);
+      padding: 20px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      box-sizing: border-box;
+    }
+
+    .sidebar-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sidebar-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
       color: var(--muted);
+      padding: 0 10px;
+      margin-bottom: 4px;
+    }
+
+    .sidebar-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .dash-tab,
+    .sidebar-link {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
       background: transparent;
       border: none;
-      border-bottom: 3px solid transparent;
+      border-left: 3px solid transparent;
+      border-radius: 0 6px 6px 0;
       cursor: pointer;
-      white-space: nowrap;
+      text-decoration: none;
+      text-align: left;
+      transition: all 0.15s ease;
+      box-sizing: border-box;
+      gap: 10px;
     }
 
-    .dash-tab:hover {
+    .dash-tab:hover,
+    .sidebar-link:hover {
+      background: #f8fafc;
       color: var(--teal);
     }
 
     .dash-tab.active {
+      background: #e6f4f2;
       color: var(--teal);
-      border-bottom-color: var(--teal);
+      border-left-color: var(--teal);
+      font-weight: 700;
+    }
+
+    .nav-icon {
+      font-size: 15px;
+      width: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .nav-label {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .tab-badge {
@@ -128,13 +231,36 @@
       border-radius: 12px;
       background: #e2e8f0;
       color: #334155;
-      margin-left: 6px;
       font-weight: 700;
+      margin-left: auto;
     }
 
     .tab-badge.highlight {
       background: #fee2e2;
       color: #991b1b;
+    }
+
+    /* Main Content */
+    main.app-main {
+      flex: 1;
+      min-width: 0;
+      padding: 24px 28px 48px;
+      background: var(--ground);
+      box-sizing: border-box;
+    }
+
+    /* Footer */
+    .app-footer {
+      height: 44px;
+      background: var(--paper);
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 20px;
+      box-sizing: border-box;
     }
 
     /* Common Card / Table Styling */
@@ -618,36 +744,98 @@
 </head>
 
 <body>
-  <header>
-    <nav class="header-navigation" aria-label="Admin navigation">
-      <span class="brand">Emerita Boardinghouse</span>
-      <a class="nav-link" href="dashboard.html" aria-current="page"
-        style="color:var(--ink);border-bottom:2px solid var(--teal);padding-bottom:2px;">Rent calendar</a>
-      <a class="nav-link" href="tenants.html">Tenants</a>
-      <a class="nav-link" href="reports.html">Reports</a>
-      <a class="nav-link" href="audit-log.html">Activity log</a>
-      <a class="nav-link" href="appliance-fees.html">Appliance Fees</a>
-      <a class="nav-link" href="bill-review.html">Bill Review</a>
-      <a class="nav-link" href="billing-settings.html">Billing Settings</a>
-      <a class="nav-link" href="technical-settings.html">Technical Settings</a>
-    </nav>
-    <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand-group">
+      <span class="brand-icon">🏠</span>
+      <div class="brand-text">
+        <h1>Emerita Boardinghouse</h1>
+        <span>Payment Management System</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="role-badge">
+        <span class="role-dot"></span>
+        <span>Landlady Admin</span>
+      </div>
+      <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+    </div>
   </header>
 
-  <main>
-    <div id="alert-box" class="alert alert-error" hidden></div>
+  <!-- Layout Container: Sidebar + Main Content Area -->
+  <div class="app-container">
+    <aside class="app-sidebar" aria-label="Admin Navigation">
+      <div class="sidebar-section">
+        <div class="sidebar-group-title">Dashboard Modules</div>
+        <nav class="sidebar-menu">
+          <button class="dash-tab active" id="tab-calendar" onclick="switchDashboardTab('calendar')">
+            <span class="nav-icon">📅</span>
+            <span class="nav-label">Rent Calendar</span>
+          </button>
+          <button class="dash-tab" id="tab-reminders" onclick="switchDashboardTab('reminders')">
+            <span class="nav-icon">✉️</span>
+            <span class="nav-label">Payment Reminders</span>
+            <span id="badge-unpaid" class="tab-badge">0</span>
+          </button>
+          <button class="dash-tab" id="tab-records" onclick="switchDashboardTab('records')">
+            <span class="nav-icon">👥</span>
+            <span class="nav-label">Tenant Records</span>
+          </button>
+          <button class="dash-tab" id="tab-reservations" onclick="switchDashboardTab('reservations')">
+            <span class="nav-icon">🏷️</span>
+            <span class="nav-label">Room Reservations</span>
+            <span id="badge-resv-pending" class="tab-badge highlight">0</span>
+          </button>
+          <button class="dash-tab" id="tab-transactions" onclick="switchDashboardTab('transactions')">
+            <span class="nav-icon">💳</span>
+            <span class="nav-label">Transactions</span>
+          </button>
+          <button class="dash-tab" id="tab-manual-payment" onclick="switchDashboardTab('manual-payment')">
+            <span class="nav-icon">💵</span>
+            <span class="nav-label">Record Payment</span>
+          </button>
+        </nav>
+      </div>
 
-    <!-- Navigation Tabs for Modules -->
-    <nav class="dashboard-tabs" aria-label="Dashboard sections">
-      <button class="dash-tab active" id="tab-calendar" onclick="switchDashboardTab('calendar')">📅 Rent Calendar</button>
-      <button class="dash-tab" id="tab-reminders" onclick="switchDashboardTab('reminders')">✉️ Payment Reminders (L-016) <span id="badge-unpaid" class="tab-badge">0</span></button>
-      <button class="dash-tab" id="tab-records" onclick="switchDashboardTab('records')">👥 Tenant Records &amp; Units (L-017)</button>
-      <button class="dash-tab" id="tab-reservations" onclick="switchDashboardTab('reservations')">🏷️ Room Reservations (L-018) <span id="badge-resv-pending" class="tab-badge highlight">0</span></button>
-      <button class="dash-tab" id="tab-transactions" onclick="switchDashboardTab('transactions')">💳 Verified Transactions (L-010 &amp; L-012)</button>
-      <button class="dash-tab" id="tab-manual-payment" onclick="switchDashboardTab('manual-payment')">💵 Record Manual Payment (L-011)</button>
-    </nav>
+      <div class="sidebar-section">
+        <div class="sidebar-group-title">Management</div>
+        <nav class="sidebar-menu">
+          <a class="sidebar-link" href="tenants.html">
+            <span class="nav-icon">🏢</span>
+            <span class="nav-label">Tenants</span>
+          </a>
+          <a class="sidebar-link" href="reports.html">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label">Reports</span>
+          </a>
+          <a class="sidebar-link" href="audit-log.html">
+            <span class="nav-icon">📋</span>
+            <span class="nav-label">Activity Log</span>
+          </a>
+          <a class="sidebar-link" href="appliance-fees.html">
+            <span class="nav-icon">🔌</span>
+            <span class="nav-label">Appliance Fees</span>
+          </a>
+          <a class="sidebar-link" href="bill-review.html">
+            <span class="nav-icon">📝</span>
+            <span class="nav-label">Bill Review</span>
+          </a>
+          <a class="sidebar-link" href="billing-settings.html">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-label">Billing Settings</span>
+          </a>
+          <a class="sidebar-link" href="technical-settings.html">
+            <span class="nav-icon">🛠️</span>
+            <span class="nav-label">Technical Settings</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
 
-    <!-- SECTION 1: RENT CALENDAR (Original & Google Calendar Integration) -->
+    <main class="app-main">
+      <div id="alert-box" class="alert alert-error" hidden></div>
+
+      <!-- SECTION 1: RENT CALENDAR (Original & Google Calendar Integration) -->
     <section id="section-calendar">
       <div class="page-heading">
         <div>
@@ -1033,6 +1221,12 @@
     </section>
 
   </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <span>Emerita Lady's Boardinghouse Payment Management System &bull; Admin Portal &copy; 2026</span>
+  </footer>
 
   <!-- MODAL: Tenant Details & History (L-017) -->
   <div class="modal-overlay" id="modal-tenant-details">
@@ -1934,6 +2128,12 @@
     }
 
     document.getElementById("btn-logout").addEventListener("click", handleLogout);
+    // Handle URL hash navigation for tabs
+    const initialTab = window.location.hash.replace("#", "");
+    if (["calendar", "reminders", "records", "reservations", "transactions", "manual-payment"].includes(initialTab)) {
+      switchDashboardTab(initialTab);
+    }
+
 
     // Initial load
     if (token) {
