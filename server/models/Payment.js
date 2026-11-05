@@ -27,6 +27,12 @@ const paymentSchema = new mongoose.Schema(
       min: [0, "Amount cannot be negative"],
     },
 
+    penaltyAmount: {
+      type: Number,
+      min: [0, "Penalty amount cannot be negative"],
+      default: undefined,
+    },
+
     // Payment category
     type: {
       type: String,
@@ -41,10 +47,16 @@ const paymentSchema = new mongoose.Schema(
     method: {
       type: String,
       enum: {
-        values: ["qr", "cash", "bank"],
-        message: "Payment method must be qr, cash, or bank",
+        values: ["qr", "cash", "bank", "stripe"],
+        message: "Payment method must be qr, cash, bank, or stripe",
       },
       required: [true, "Payment method is required"],
+    },
+
+    // External API: Stripe Checkout Session tracking
+    stripeSessionId: {
+      type: String,
+      default: null,
     },
 
     // Unique reference number for audit and tracking

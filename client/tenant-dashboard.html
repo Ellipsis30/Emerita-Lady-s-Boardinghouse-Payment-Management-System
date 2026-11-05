@@ -1409,12 +1409,17 @@
               <div class="stmt-total-amount" id="stmt-total-due">₱0.00</div>
             </div>
 
-            <!-- Notice & Pay Now Button -->
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#f8fafc;border:1px solid var(--border);border-radius:7px;font-size:12px;color:var(--muted);">
+            <!-- Notice & Actions -->
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#f8fafc;border:1px solid var(--border);border-radius:7px;font-size:12px;color:var(--muted);gap:10px;flex-wrap:wrap;">
               <span>ℹ️ Rent amounts, appliance fees, and penalties are verified and configured server-side.</span>
-              <button type="button" class="btn-primary" onclick="openPayNow('rent')" style="width:auto;padding:7px 18px;">
-                💳 Pay Now
-              </button>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn-action btn-outline" id="btn-stmt-gcal" onclick="syncTenantBillToGoogleCalendar()" style="display:inline-flex;align-items:center;gap:5px;padding:7px 12px;font-size:12px;cursor:pointer;border-radius:6px;border:1px solid #c7d2fe;background:#eff6ff;color:#3730a3;font-weight:600;" title="Add this rent due date to your personal Google Calendar">
+                  📅 Add to Google Calendar
+                </button>
+                <button type="button" class="btn-primary" onclick="openPayNow('rent')" style="width:auto;padding:7px 18px;">
+                  💳 Pay Now
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -1609,8 +1614,9 @@
                 <div style="font-size:17px;font-weight:800;color:var(--text);">Pay Now</div>
                 <div style="font-size:12px;color:var(--muted);">Scan QR to pay and submit proof, or schedule cash handover</div>
               </div>
-              <div style="display:flex;gap:6px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <button type="button" class="filter-tab active" id="tab-pay-qr" onclick="switchPayMethod('qr')">📲 Digital / QR</button>
+                <button type="button" class="filter-tab" id="tab-pay-stripe" onclick="switchPayMethod('stripe')" style="border-color:#c7d2fe;color:#4338ca;font-weight:600;">💳 Card (Stripe)</button>
                 <button type="button" class="filter-tab" id="tab-pay-cash" onclick="switchPayMethod('cash')">💵 Cash Notice</button>
               </div>
             </div>
@@ -1716,7 +1722,15 @@
                   <span>Transaction Reference Number</span>
                 </div>
                 <label class="profile-label" for="pay-reference-input">Reference number provided by your payment provider</label>
-                <input type="text" id="pay-reference-input" class="profile-input" placeholder="e.g. 102938475829" maxlength="80" autocomplete="off" oninput="hideFieldError('reference-error')" />
+                <!-- OCR auto-read badge (shown after OCR scan) -->
+                <div id="ocr-autofill-badge" style="display:none;margin-bottom:6px;padding:6px 10px;background:#eff6ff;border:1px solid #c7d2fe;border-radius:6px;font-size:11px;color:#3730a3;display:flex;align-items:center;gap:6px;">
+                  <span>🔍</span>
+                  <span id="ocr-badge-text">Reference number auto-read from your receipt screenshot.</span>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <input type="text" id="pay-reference-input" class="profile-input" placeholder="e.g. 102938475829 — or upload screenshot to auto-fill" maxlength="80" autocomplete="off" oninput="hideFieldError('reference-error')" style="flex:1;" />
+                  <div id="ocr-scanning-spinner" style="display:none;font-size:11px;color:var(--muted);white-space:nowrap;padding:4px 8px;">🔍 Scanning…</div>
+                </div>
                 <div id="reference-error" class="field-error-msg">Transaction reference number is required.</div>
               </div>
 
@@ -1744,6 +1758,36 @@
               <button type="button" id="btn-submit-cash" class="btn-primary" onclick="submitCashNotice()">
                 Submit Cash Payment Notice
               </button>
+            </div>
+
+            <!-- Stripe Automated Card Flow -->
+            <div id="flow-stripe" style="display:none;flex-direction:column;gap:14px;">
+              <div class="pay-card-section" style="background:#f8fafc;border:1.5px solid #c7d2fe;border-radius:10px;padding:16px;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <span style="font-size:26px;">💳</span>
+                  <div>
+                    <div style="font-size:15px;font-weight:800;color:#1e1b4b;">Automated Card Checkout (Stripe)</div>
+                    <div style="font-size:12px;color:var(--muted);">Pay securely using Visa, Mastercard, or debit card</div>
+                  </div>
+                </div>
+                <div style="margin:12px 0;padding:12px;background:#fff;border-radius:8px;border:1px solid var(--border);">
+                  <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;">
+                    <span style="color:var(--muted);">Payment For:</span>
+                    <strong id="stripe-payment-for">Room Rent</strong>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-size:15px;">
+                    <span style="font-weight:700;">Total Amount:</span>
+                    <strong id="stripe-amount-display" style="color:var(--indigo);font-size:18px;">₱1,800.00</strong>
+                  </div>
+                </div>
+                <div style="font-size:12px;color:#047857;background:#ecfdf5;padding:8px 12px;border-radius:6px;border:1px solid #a7f3d0;margin-bottom:14px;line-height:1.4;">
+                  ✨ <strong>Instant &amp; Automated:</strong> Your bill will be automatically marked as <strong>PAID</strong> in real time. No receipt screenshot upload or manual verification required!
+                </div>
+                <div id="stripe-feedback" style="display:none;padding:12px 14px;border-radius:7px;font-size:13px;margin-bottom:10px;"></div>
+                <button type="button" id="btn-stripe-checkout" class="btn-primary" onclick="startStripeCheckout()" style="padding:12px;font-size:14px;background:#4f46e5;display:flex;align-items:center;justify-content:center;gap:8px;">
+                  <span>Pay with Stripe Checkout ↗</span>
+                </button>
+              </div>
             </div>
 
           </div>
@@ -1837,9 +1881,10 @@
 
   <script>
     /* ────────────────────────── Constants ──────────────────────────────── */
+    const hostName = (window.location.hostname && window.location.hostname !== '') ? window.location.hostname : 'localhost';
     const BASE = (window.location.port === '5000' || window.location.origin.includes(':5000')) 
       ? window.location.origin 
-      : 'http://localhost:5000';
+      : `${window.location.protocol === 'https:' ? 'https:' : 'http:'}//${hostName}:5000`;
     const $ = id => document.getElementById(id);
 
     /* ────────────────────────── Navigation & Modals ────────────────────── */
@@ -2997,6 +3042,39 @@
       window.print();
     }
 
+    async function syncTenantBillToGoogleCalendar() {
+      const token = getToken();
+      if (!token) {
+        showToast('Please log in to sync with Google Calendar.');
+        return;
+      }
+      const btn = $('btn-stmt-gcal');
+      try {
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Opening Calendar...';
+        }
+        const res = await fetch(`${BASE}/api/tenant/billing/google-sync-url`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || 'Failed to generate Google Calendar link.');
+        }
+        if (data.googleCalendarUrl) {
+          window.open(data.googleCalendarUrl, '_blank', 'noopener,noreferrer');
+          showToast('Google Calendar opened in a new tab!');
+        }
+      } catch (err) {
+        showToast(err.message || 'Could not sync with Google Calendar.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '📅 Add to Google Calendar';
+        }
+      }
+    }
+
     /* ─────────────── T-016 & T-018: Pay Now & Digital Payment Flow ─────── */
     let chosenReceiptFile = null;
 
@@ -3105,20 +3183,126 @@
 
     function switchPayMethod(method) {
       const qrFlow = $('flow-digital-qr');
+      const stripeFlow = $('flow-stripe');
       const cashFlow = $('flow-cash-notice');
       const tabQr = $('tab-pay-qr');
+      const tabStripe = $('tab-pay-stripe');
       const tabCash = $('tab-pay-cash');
+
+      [tabQr, tabStripe, tabCash].forEach(t => t?.classList.remove('active'));
+      [qrFlow, stripeFlow, cashFlow].forEach(f => { if (f) f.style.display = 'none'; });
 
       if (method === 'qr') {
         if (qrFlow) qrFlow.style.display = 'flex';
-        if (cashFlow) cashFlow.style.display = 'none';
         tabQr?.classList.add('active');
-        tabCash?.classList.remove('active');
+      } else if (method === 'stripe') {
+        if (stripeFlow) stripeFlow.style.display = 'flex';
+        tabStripe?.classList.add('active');
+        updateStripeSummary();
       } else {
-        if (qrFlow) qrFlow.style.display = 'none';
         if (cashFlow) cashFlow.style.display = 'flex';
         tabCash?.classList.add('active');
-        tabQr?.classList.remove('active');
+      }
+    }
+
+    function updateStripeSummary() {
+      const type = $('qr-payment-type') ? $('qr-payment-type').value : 'rent';
+      const labelEl = $('stripe-payment-for');
+      const amountEl = $('stripe-amount-display');
+      if (labelEl) {
+        labelEl.textContent = type === 'reservation' ? 'Room Reservation Deposit' : 'Monthly Room Rent';
+      }
+      if (amountEl) {
+        const amt = currentPaymentTypes[type]?.amount || 1800;
+        amountEl.textContent = `₱${amt.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+      }
+    }
+
+    async function startStripeCheckout() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const type = $('qr-payment-type') ? $('qr-payment-type').value : 'rent';
+      const billingId = (type === 'rent' && currentStatementData?.billingId) ? currentStatementData.billingId : undefined;
+      const btn = $('btn-stripe-checkout');
+      const feedback = $('stripe-feedback');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Redirecting to Stripe…</span>';
+      }
+      if (feedback) feedback.style.display = 'none';
+
+      try {
+        const res = await fetch(`${BASE}/api/tenant/stripe/create-checkout-session`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ type, billingId })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to start Stripe session.');
+
+        if (data.url) {
+          // Redirect directly to official hosted Stripe Checkout
+          window.location.href = data.url;
+        } else {
+          // If in pending_keys mode (no STRIPE_SECRET_KEY in .env yet), offer demo auto-pay
+          const confirmDemo = confirm(
+            `STRIPE_SECRET_KEY is not configured yet in server/.env.\n\n` +
+            `Would you like to simulate a successful card checkout for Reference: ${data.referenceNumber} (₱${data.amount})?`
+          );
+          if (confirmDemo) {
+            confirmStripePayment(data.referenceNumber, data.sessionId);
+          } else {
+            if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = '<span>Pay with Stripe Checkout ↗</span>';
+            }
+          }
+        }
+      } catch (err) {
+        if (feedback) {
+          feedback.style.display = 'block';
+          feedback.style.background = '#fef2f2';
+          feedback.style.color = '#991b1b';
+          feedback.textContent = err.message || 'Error initiating Stripe checkout.';
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>Pay with Stripe Checkout ↗</span>';
+        }
+      }
+    }
+
+    async function confirmStripePayment(ref, sessionId) {
+      const token = getToken();
+      if (!token) return;
+
+      try {
+        showToast('Verifying card payment with Stripe…');
+        const res = await fetch(`${BASE}/api/tenant/stripe/confirm-payment`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ referenceNumber: ref, sessionId })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast('🎉 Card payment approved! Bill marked as PAID.', 5000);
+          loadStatement(token);
+          loadReceipts(token);
+          closeSectionModal();
+        } else {
+          showToast(data.message || 'Payment confirmation failed.');
+        }
+      } catch (err) {
+        showToast('Error confirming payment with Stripe.');
       }
     }
 
@@ -3175,6 +3359,48 @@
       }
 
       if (preview) preview.style.display = 'flex';
+
+      // ── OCR Auto-fill: show spinner and attempt reference extraction ───────
+      // Only attempt for image files (OCR cannot read PDF text reliably without full layout mode)
+      const ocrBadge = $('ocr-autofill-badge');
+      const ocrSpinner = $('ocr-scanning-spinner');
+      const refInput = $('pay-reference-input');
+
+      if (ocrBadge) ocrBadge.style.display = 'none';
+      if (refInput && !refInput.value.trim() && file.type.startsWith('image/')) {
+        if (ocrSpinner) ocrSpinner.style.display = 'inline-flex';
+        // Read the file as a Data URL and send to backend for OCR scanning
+        const ocrReader = new FileReader();
+        ocrReader.onload = async (ev) => {
+          try {
+            const token = getToken();
+            if (!token) return;
+            const scanForm = new FormData();
+            scanForm.append('receipt', file);
+            const scanRes = await fetch(`${BASE}/api/tenant/digital-payment/ocr-preview`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${token}` },
+              body: scanForm,
+            });
+            if (scanRes.ok) {
+              const scanData = await scanRes.json();
+              if (scanData.referenceNumber && refInput && !refInput.value.trim()) {
+                refInput.value = scanData.referenceNumber;
+                hideFieldError('reference-error');
+                if (ocrBadge) {
+                  $('ocr-badge-text').textContent = `🔍 Reference number "${scanData.referenceNumber}" auto-read from your receipt.${scanData.amount ? ` Detected amount: ₱${Number(scanData.amount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}.` : ''} You may edit this.`;
+                  ocrBadge.style.display = 'flex';
+                }
+              }
+            }
+          } catch (ocrErr) {
+            // OCR preview is non-critical — silently skip
+          } finally {
+            if (ocrSpinner) ocrSpinner.style.display = 'none';
+          }
+        };
+        ocrReader.readAsDataURL(file);
+      }
     }
 
     function removeChosenReceipt() {
@@ -3272,7 +3498,9 @@
               <div>
                 <strong style="font-size:14px;">Transaction Completed &amp; Proof Submitted!</strong>
                 <div style="margin-top:4px;font-size:12px;line-height:1.4;">${data.message || "Your receipt has been submitted for Landlady verification."}</div>
-                <div style="margin-top:6px;font-size:11px;color:#047857;">Status: <strong>Pending Verification</strong> · Reference: <strong>${refNumber}</strong></div>
+                <div style="margin-top:6px;font-size:11px;color:#047857;">Status: <strong>Pending Verification</strong> · Reference: <strong>${data.payment?.referenceNumber || refNumber}</strong></div>
+                ${data.storage?.mode === 'cloudinary' ? `<div style="margin-top:4px;font-size:11px;color:#047857;">☁️ Receipt uploaded to <strong>Cloudinary</strong> cloud storage.</div>` : ''}
+                ${data.ocr?.extracted && data.ocr?.referenceNumber ? `<div style="margin-top:4px;font-size:11px;color:#1d4ed8;">🔍 Reference number <strong>${data.ocr.referenceNumber}</strong> was automatically extracted from your receipt screenshot via OCR.</div>` : ''}
               </div>
             </div>
             <div style="margin-top:14px;text-align:right;">
@@ -3638,10 +3866,26 @@
     const redirectAction = urlParams.get('action') || (urlParams.get('payment') === 'success' ? 'upload-proof' : null);
     const redirectRef = urlParams.get('ref') || '';
     const redirectType = urlParams.get('type') || '';
+    const stripeStatus = urlParams.get('stripe_status');
+    const stripeSessionId = urlParams.get('session_id');
 
     if (storedToken) {
       initDashboard(storedToken);
-      if (redirectAction === 'upload-proof') {
+      if (stripeStatus === 'success' && redirectRef) {
+        setTimeout(() => {
+          confirmStripePayment(redirectRef, stripeSessionId);
+          try {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch(e) {}
+        }, 500);
+      } else if (stripeStatus === 'cancelled') {
+        setTimeout(() => {
+          showToast('Stripe card checkout was cancelled.');
+          try {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch(e) {}
+        }, 500);
+      } else if (redirectAction === 'upload-proof') {
         setTimeout(() => redirectToUploadProof(redirectRef, redirectType), 400);
       }
     } else {

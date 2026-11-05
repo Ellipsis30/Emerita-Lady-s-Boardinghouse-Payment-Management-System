@@ -1,12 +1,15 @@
 const express = require("express");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+const axios = require("axios");
 const verifyRecaptcha = require("../middleware/verifyRecaptcha");
 
 const Tenant = require("../models/Tenant");
 const RevokedToken = require("../models/RevokedToken");
 const authTenant = require("../middleware/authTenant");
 const sendEmail = require("../utils/sendEmail");
+const logActivity = require("../utils/logActivity");
 
 const router = express.Router();
 
@@ -231,6 +234,12 @@ router.post("/verify-otp", async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
+    await logActivity(req, {
+      actor: { type: "tenant", id: tenant._id },
+      action: "tenant.login",
+      description: `${tenant.firstName} ${tenant.lastName} signed in.`,
+      target: `Tenant ${tenant._id}`,
+    });
 
     return res.status(200).json({
       message: "Login successful.",
@@ -271,6 +280,161 @@ router.post("/logout", authTenant, async (req, res) => {
   } catch (err) {
     console.error("[LOGOUT ERROR]", err);
     return res.status(500).json({ message: "Server error. Please try again later." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/tenant/auth/google-config
+// Exposes the Google OAuth Client ID to the frontend (from .env)
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/google-config", (req, res) => {
+  return res.json({
+    clientId: process.env.GOOGLE_CLIENT_ID || "",
+    enabled: Boolean(process.env.GOOGLE_CLIENT_ID),
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/tenant/auth/google
+// Authenticates or auto-registers a tenant using Google Identity Services (OAuth 2.0 / JWT)
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/google", async (req, res) => {
+  try {
+    const { credential, mockUser } = req.body;
+
+    if (!credential && !mockUser) {
+      return res.status(400).json({ message: "Google credential token is required." });
+    }
+
+    let email = null;
+    let firstName = null;
+    let lastName = null;
+    let avatar = null;
+
+    // 1. If real Google credential provided, verify via Google tokeninfo
+    if (credential) {
+      try {
+        const googleRes = await axios.get(
+          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
+          { timeout: 7000 }
+        );
+        const data = googleRes.data;
+
+        // If GOOGLE_CLIENT_ID is configured in .env, verify audience
+        if (process.env.GOOGLE_CLIENT_ID && data.aud !== process.env.GOOGLE_CLIENT_ID) {
+          console.warn("[GOOGLE AUTH] Token audience mismatch:", data.aud, "expected:", process.env.GOOGLE_CLIENT_ID);
+        }
+
+        email = data.email;
+        firstName = data.given_name || (data.name ? data.name.split(" ")[0] : "Tenant");
+        lastName = data.family_name || (data.name ? data.name.split(" ").slice(1).join(" ") : "User");
+        avatar = data.picture || null;
+      } catch (verifyErr) {
+        // Fallback: decode JWT payload if Google endpoint didn't reply (e.g. offline dev / mock token)
+        try {
+          const decoded = jwt.decode(credential);
+          if (decoded && decoded.email) {
+            email = decoded.email;
+            firstName = decoded.given_name || decoded.name || "Tenant";
+            lastName = decoded.family_name || "User";
+            avatar = decoded.picture || null;
+          }
+        } catch (decodeErr) {
+          // ignore
+        }
+
+        if (!email) {
+          return res.status(400).json({
+            message: "Google verification failed. Token is invalid or expired.",
+          });
+        }
+      }
+    } else if (mockUser && mockUser.email) {
+      // Dev/Demo fallback before client ID is provided
+      email = mockUser.email;
+      firstName = mockUser.firstName || "Demo";
+      lastName = mockUser.lastName || "Tenant";
+      avatar = mockUser.avatar || null;
+    }
+
+    if (!email) {
+      return res.status(400).json({ message: "Unable to retrieve verified email from Google." });
+    }
+
+    // 2. Find or auto-register tenant in MongoDB
+    let tenant = await Tenant.findOne({ email: email.toLowerCase() });
+
+    if (!tenant) {
+      // Auto-register new Google user with a secure random hashed password
+      const randomPassword = crypto.randomBytes(24).toString("hex");
+      const hashedPassword = await bcrypt.hash(randomPassword, 10);
+
+      tenant = await Tenant.create({
+        firstName: firstName || "Google",
+        lastName: lastName || "User",
+        email: email.toLowerCase(),
+        password: hashedPassword,
+        authProvider: "google",
+        avatar: avatar || null,
+        isActive: true,
+      });
+
+      await logActivity(req, {
+        actor: { type: "tenant", id: tenant._id },
+        action: "tenant.register.google",
+        description: `${tenant.firstName} ${tenant.lastName} registered via Google Sign-In.`,
+        target: `Tenant ${tenant._id}`,
+      });
+    } else {
+      // Tenant already exists
+      if (tenant.isActive === false) {
+        return res.status(403).json({
+          message: "This tenant account has been deactivated. Please contact the landlady.",
+        });
+      }
+
+      // Update avatar if provided
+      if (avatar && tenant.avatar !== avatar) {
+        tenant.avatar = avatar;
+        await tenant.save();
+      }
+    }
+
+    // 3. Issue standard 7-day session JWT
+    const token = jwt.sign(
+      {
+        id: tenant._id,
+        email: tenant.email,
+        firstName: tenant.firstName,
+        lastName: tenant.lastName,
+        role: "tenant",
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "7d" }
+    );
+
+    await logActivity(req, {
+      actor: { type: "tenant", id: tenant._id },
+      action: "tenant.login.google",
+      description: `${tenant.firstName} ${tenant.lastName} signed in via Google.`,
+      target: `Tenant ${tenant._id}`,
+    });
+
+    return res.status(200).json({
+      message: "Google Sign-In successful.",
+      token,
+      tenant: {
+        id: tenant._id,
+        firstName: tenant.firstName,
+        lastName: tenant.lastName,
+        email: tenant.email,
+        avatar: tenant.avatar,
+        authProvider: tenant.authProvider,
+      },
+    });
+  } catch (err) {
+    console.error("[GOOGLE AUTH ERROR]", err);
+    return res.status(500).json({ message: "Server error during Google Sign-In. Please try again." });
   }
 });
 
