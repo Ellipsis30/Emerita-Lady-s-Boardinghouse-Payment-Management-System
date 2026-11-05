@@ -40,19 +40,94 @@
     @media (max-width: 900px) { .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 600px) { header { padding: 12px 14px; } .header-navigation { gap: 10px; } main { padding: 24px 12px 36px; } .filters { grid-template-columns: 1fr 1fr; } .filters > :first-child { grid-column: 1 / -1; } }
   </style>
+  <link rel="stylesheet" href="admin_css/admin-layout.css" />
 </head>
-<body>
-  <header>
-    <nav class="header-navigation" aria-label="Admin navigation">
-      <span class="brand">Emerita Boardinghouse</span>
-      <a class="nav-link" href="dashboard.html">Rent calendar</a>
-      <a class="nav-link" href="tenants.html">Tenants</a>
-      <a class="nav-link" href="reports.html">Reports</a>
-      <a class="nav-link" href="audit-log.html" aria-current="page">Activity log</a>
-    </nav>
-    <button id="btn-logout" class="btn" type="button">Log out</button>
+<body class="admin-body">
+  <header class="app-header">
+    <a href="dashboard.html" class="brand-group">
+      <span class="brand-icon">🏠</span>
+      <div class="brand-text">
+        <h1>Emerita Boardinghouse</h1>
+        <span>Payment Management System</span>
+      </div>
+    </a>
+    <div class="header-actions">
+      <div class="role-badge">
+        <span class="role-dot"></span>
+        <span>Landlady Admin</span>
+      </div>
+      <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+    </div>
   </header>
-  <main>
+
+  <div class="app-container">
+    <aside class="app-sidebar" aria-label="Admin Navigation">
+      <div class="sidebar-section">
+        <div class="sidebar-group-title">Dashboard Modules</div>
+        <nav class="sidebar-menu">
+          <a class="sidebar-link" href="dashboard.html#calendar">
+            <span class="nav-icon">📅</span>
+            <span class="nav-label">Rent Calendar</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#reminders">
+            <span class="nav-icon">✉️</span>
+            <span class="nav-label">Payment Reminders</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#records">
+            <span class="nav-icon">👥</span>
+            <span class="nav-label">Tenant Records</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#reservations">
+            <span class="nav-icon">🏷️</span>
+            <span class="nav-label">Room Reservations</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#transactions">
+            <span class="nav-icon">💳</span>
+            <span class="nav-label">Transactions</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#manual-payment">
+            <span class="nav-icon">💵</span>
+            <span class="nav-label">Record Payment</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-group-title">Management</div>
+        <nav class="sidebar-menu">
+          <a class="sidebar-link" href="tenants.html">
+            <span class="nav-icon">🏢</span>
+            <span class="nav-label">Tenants</span>
+          </a>
+          <a class="sidebar-link" href="reports.html">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label">Reports</span>
+          </a>
+          <a class="sidebar-link active" href="audit-log.html">
+            <span class="nav-icon">📋</span>
+            <span class="nav-label">Activity Log</span>
+          </a>
+          <a class="sidebar-link" href="appliance-fees.html">
+            <span class="nav-icon">🔌</span>
+            <span class="nav-label">Appliance Fees</span>
+          </a>
+          <a class="sidebar-link" href="bill-review.html">
+            <span class="nav-icon">📝</span>
+            <span class="nav-label">Bill Review</span>
+          </a>
+          <a class="sidebar-link" href="billing-settings.html">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-label">Billing Settings</span>
+          </a>
+          <a class="sidebar-link" href="technical-settings.html">
+            <span class="nav-icon">🛠️</span>
+            <span class="nav-label">Technical Settings</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="app-main">
     <h1>Tenant activity log</h1>
     <p class="subheading">Time-stamped account and property activity, newest first.</p>
     <div id="alert-box" class="alert" role="alert" hidden></div>
@@ -79,8 +154,11 @@
       <button id="next-page" class="btn" type="button" disabled>Next</button>
     </div>
   </main>
+  </div>
   <script>
-    const API = "http://localhost:5000/api/landlady/audit-log";
+    const API_HOST = (window.location.hostname && window.location.hostname !== "") ? window.location.hostname : "localhost";
+    const API_BASE = `${window.location.protocol === "https:" ? "https:" : "http:"}//${API_HOST}:5000`;
+    const API = `${API_BASE}/api/landlady/audit-log`;
     const token = localStorage.getItem("landladyToken");
     const pageSize = 25;
     let currentPage = 1;
