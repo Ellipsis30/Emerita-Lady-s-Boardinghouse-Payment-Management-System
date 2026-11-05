@@ -49,6 +49,18 @@ const DEFAULTS = {
 
   // External API: Google Calendar integration & sync
   google_calendar: true,
+
+  // External API: Cloudinary Cloud Storage
+  cloudinary: true,
+
+  // External API: OCR.space Receipt Data Extraction
+  ocr_space: true,
+
+  // External API: Google Sign-In (OAuth 2.0)
+  google_auth: true,
+
+  // External API: Stripe Card Payment Gateway
+  stripe: true,
 };
 
 // ── Human-readable label for each flag (used in the admin UI) ─
@@ -64,6 +76,10 @@ const LABELS = {
   recaptcha:            "Google reCAPTCHA Verification (External API)",
   email_service:        "Gmail SMTP Email Delivery (External API)",
   google_calendar:      "Google Calendar Integration & Sync (External API)",
+  cloudinary:           "Cloudinary Cloud Storage (External API)",
+  ocr_space:            "OCR.space Receipt Data Extraction (External API)",
+  google_auth:          "Google Sign-In OAuth 2.0 (External API)",
+  stripe:               "Stripe Card Payment Gateway (External API)",
 };
 
 // ─────────────────────────────────────────────────────────────

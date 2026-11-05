@@ -7,5 +7,9 @@
   "tenant_notifications": true,
   "recaptcha": true,
   "email_service": true,
-  "google_calendar": true
+  "google_calendar": true,
+  "cloudinary": true,
+  "ocr_space": true,
+  "google_auth": true,
+  "stripe": true
 }

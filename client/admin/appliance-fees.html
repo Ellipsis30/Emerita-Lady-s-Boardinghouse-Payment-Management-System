@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -357,119 +358,190 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="admin_css/admin-layout.css" />
 </head>
 
-<body>
-  <header>
-        <nav class="header-navigation" aria-label="Admin navigation">
-      <span class="brand">Emerita Boardinghouse</span>
-      <a class="nav-link" href="dashboard.html">Rent calendar</a>
-      <a class="nav-link" href="tenants.html">Tenants <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-017]</span></a>
-      <a class="nav-link" href="transactions.html">Transactions <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-010]</span></a>
-      <a class="nav-link" href="appliance-fees.html" aria-current="page">Appliance Fees <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-015]</span></a>
-      <a class="nav-link" href="bill-review.html">Bill Review <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-014]</span></a>
-      <a class="nav-link" href="billing-settings.html">Billing Settings <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-013]</span></a>
-      <a class="nav-link" href="reports.html">Reports <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-019]</span></a>
-      <a class="nav-link" href="audit-log.html">Audit Log <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-020]</span></a>
-      <a class="nav-link" href="technical-settings.html">Technical Settings</a>
-    </nav>
-
-    <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+<body class="admin-body">
+  <header class="app-header">
+    <a href="dashboard.html" class="brand-group">
+      <span class="brand-icon">🏠</span>
+      <div class="brand-text">
+        <h1>Emerita Boardinghouse</h1>
+        <span>Payment Management System</span>
+      </div>
+    </a>
+    <div class="header-actions">
+      <div class="role-badge">
+        <span class="role-dot"></span>
+        <span>Landlady Admin</span>
+      </div>
+      <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+    </div>
   </header>
 
-  <main>
-    <div class="page-heading">
-      <h1>Appliance fees <span class="ticket-badge">L-015</span></h1>
-      <p class="subheading">
-        Add, edit, or remove standard appliance charges from a tenant's bill.
-        Each appliance fee is ₱100.
-      </p>
-    </div>
-
-    <div id="alert-box" class="alert" role="alert" hidden></div>
-
-    <div id="loading" class="state" role="status">
-      Loading billing records…
-    </div>
-
-    <div id="empty-state" class="state" hidden>
-      No billing records are available for appliance-fee management.
-    </div>
-
-    <section id="content" hidden>
-      <div class="card">
-        <label class="field-label" for="bill-select">Select billing record</label>
-        <select id="bill-select"></select>
-
-        <div class="bill-summary">
-          <div class="summary-item">
-            <span class="summary-label">Tenant</span>
-            <span id="tenant-name" class="summary-value">—</span>
-          </div>
-          <div class="summary-item">
-            <span class="summary-label">Billing month</span>
-            <span id="billing-month" class="summary-value">—</span>
-          </div>
-          <div class="summary-item">
-            <span class="summary-label">Due date</span>
-            <span id="due-date" class="summary-value">—</span>
-          </div>
-          <div class="summary-item">
-            <span class="summary-label">Subtotal</span>
-            <span id="subtotal" class="summary-value">₱0.00</span>
-          </div>
-        </div>
-
-        <span id="review-status" class="review-status">draft</span>
+  <div class="app-container">
+    <aside class="app-sidebar" aria-label="Admin Navigation">
+      <div class="sidebar-section">
+        <div class="sidebar-group-title">Dashboard Modules</div>
+        <nav class="sidebar-menu">
+          <a class="sidebar-link" href="dashboard.html#calendar">
+            <span class="nav-icon">📅</span>
+            <span class="nav-label">Rent Calendar</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#reminders">
+            <span class="nav-icon">✉️</span>
+            <span class="nav-label">Payment Reminders</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#records">
+            <span class="nav-icon">👥</span>
+            <span class="nav-label">Tenant Records</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#reservations">
+            <span class="nav-icon">🏷️</span>
+            <span class="nav-label">Room Reservations</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#transactions">
+            <span class="nav-icon">💳</span>
+            <span class="nav-label">Transactions</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#manual-payment">
+            <span class="nav-icon">💵</span>
+            <span class="nav-label">Record Payment</span>
+          </a>
+        </nav>
       </div>
 
-      <div class="card">
-        <div class="section-heading">
-          <div>
-            <div class="section-title">Current charges</div>
-            <div class="subheading">Rent and utilities are shown for reference.</div>
-          </div>
-        </div>
+      <div class="sidebar-section">
+        <div class="sidebar-group-title">Management</div>
+        <nav class="sidebar-menu">
+          <a class="sidebar-link" href="tenants.html">
+            <span class="nav-icon">🏢</span>
+            <span class="nav-label">Tenants</span>
+          </a>
+          <a class="sidebar-link" href="reports.html">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label">Reports</span>
+          </a>
+          <a class="sidebar-link" href="audit-log.html">
+            <span class="nav-icon">📋</span>
+            <span class="nav-label">Activity Log</span>
+          </a>
+          <a class="sidebar-link active" href="appliance-fees.html">
+            <span class="nav-icon">🔌</span>
+            <span class="nav-label">Appliance Fees</span>
+          </a>
+          <a class="sidebar-link" href="bill-review.html">
+            <span class="nav-icon">📝</span>
+            <span class="nav-label">Bill Review</span>
+          </a>
+          <a class="sidebar-link" href="billing-settings.html">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-label">Billing Settings</span>
+          </a>
+          <a class="sidebar-link" href="technical-settings.html">
+            <span class="nav-icon">🛠️</span>
+            <span class="nav-label">Technical Settings</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
 
-        <div id="charge-lines"></div>
+    <main class="app-main">
+      <div class="page-heading">
+        <h1>Appliance fees <span class="ticket-badge">L-015</span></h1>
+        <p class="subheading">
+          Add, edit, or remove standard appliance charges from a tenant's bill.
+          Each appliance fee is ₱100.
+        </p>
       </div>
 
-      <div class="card">
-        <div class="section-heading">
-          <div>
-            <div class="section-title">Additional appliance fees</div>
-            <div class="subheading">Every appliance fee is fixed at ₱100.</div>
+      <div id="alert-box" class="alert" role="alert" hidden></div>
+
+      <div id="loading" class="state" role="status">
+        Loading billing records…
+      </div>
+
+      <div id="empty-state" class="state" hidden>
+        No billing records are available for appliance-fee management.
+      </div>
+
+      <section id="content" hidden>
+        <div class="card">
+          <label class="field-label" for="bill-select">Select billing record</label>
+          <select id="bill-select"></select>
+
+          <div class="bill-summary">
+            <div class="summary-item">
+              <span class="summary-label">Tenant</span>
+              <span id="tenant-name" class="summary-value">—</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Billing month</span>
+              <span id="billing-month" class="summary-value">—</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Due date</span>
+              <span id="due-date" class="summary-value">—</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-label">Subtotal</span>
+              <span id="subtotal" class="summary-value">₱0.00</span>
+            </div>
           </div>
 
-          <button id="btn-add-fee" class="btn btn-outline" type="button">
-            + Add appliance
-          </button>
+          <span id="review-status" class="review-status">draft</span>
         </div>
 
-        <div class="fee-heading">
-          <span>Appliance name</span>
-          <span>Standard fee</span>
-          <span></span>
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <div class="section-title">Current charges</div>
+              <div class="subheading">Rent and utilities are shown for reference.</div>
+            </div>
+          </div>
+
+          <div id="charge-lines"></div>
         </div>
 
-        <div id="fee-rows"></div>
+        <div class="card">
+          <div class="section-heading">
+            <div>
+              <div class="section-title">Additional appliance fees</div>
+              <div class="subheading">Every appliance fee is fixed at ₱100.</div>
+            </div>
 
-        <div class="total-row">
-          <span>Updated subtotal</span>
-          <span id="updated-subtotal">₱0.00</span>
-        </div>
+            <button id="btn-add-fee" class="btn btn-outline" type="button">
+              + Add appliance
+            </button>
+          </div>
 
-        <div class="actions">
-          <button id="btn-save" class="btn btn-primary" type="button">
-            Save appliance fees
-          </button>
+          <div class="fee-heading">
+            <span>Appliance name</span>
+            <span>Standard fee</span>
+            <span></span>
+          </div>
+
+          <div id="fee-rows"></div>
+
+          <div class="total-row">
+            <span>Updated subtotal</span>
+            <span id="updated-subtotal">₱0.00</span>
+          </div>
+
+          <div class="actions">
+            <button id="btn-save" class="btn btn-primary" type="button">
+              Save appliance fees
+            </button>
+          </div>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
   <script>
-    const API_URL = "http://localhost:5000/api/landlady/billing";
+    const API_HOST = (window.location.hostname && window.location.hostname !== "") ? window.location.hostname : "localhost";
+    const API_BASE = `${window.location.protocol === "https:" ? "https:" : "http:"}//${API_HOST}:5000`;
+    const API_URL = `${API_BASE}/api/landlady/billing`;
     const token = localStorage.getItem("landladyToken");
 
     const loading = document.getElementById("loading");
@@ -798,4 +870,5 @@
     loadBills();
   </script>
 </body>
+
 </html>

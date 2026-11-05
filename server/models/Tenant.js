@@ -32,6 +32,17 @@ const tenantSchema = new mongoose.Schema(
       required: [true, "Password is required"],
     },
 
+    // ── External API: Google Sign-In ──────────────────────────────────────────
+    authProvider: {
+      type: String,
+      enum: ["local", "google"],
+      default: "local",
+    },
+    avatar: {
+      type: String,
+      default: null,
+    },
+
     // ── OTP fields (used during login Step 2 — T-003) ────────────────────────
     otp: {
       type: String,

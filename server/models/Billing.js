@@ -105,6 +105,14 @@ const billingSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    // ── External API: Google Calendar Sync ───────────────────────────────────
+    // Stores the unique Google Calendar event ID to update (patch) existing events
+    // instead of creating duplicates on repeated syncs.
+    googleCalendarEventId: {
+      type: String,
+      default: null,
+    },
   },
   {
     timestamps: true, // createdAt, updatedAt

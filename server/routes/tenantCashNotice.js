@@ -1,4 +1,4 @@
-﻿const express = require("express");
+const express = require("express");
 const crypto = require("crypto");
 const mongoose = require("mongoose");
 const router = express.Router();
@@ -70,10 +70,10 @@ router.post("/", authTenant, async (req, res) => {
     });
 
     await logActivity(req, {
-      actor:       { type: "tenant", id: tenantId },
-      action:      "payment.submitted",
+      actor: { type: "tenant", id: tenantId },
+      action: "payment.submitted",
       description: `Tenant submitted a cash payment notice of PHP ${payment.amount.toFixed(2)}.`,
-      target:      `Payment ${payment.referenceNumber}`,
+      target: `Payment ${payment.referenceNumber}`,
     });
     return res.status(201).json({
       message: "Cash payment notice successfully sent. Please hand over the cash to the landlady.",

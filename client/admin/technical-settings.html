@@ -366,26 +366,55 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="admin_css/admin-layout.css" />
 </head>
 
-<body>
-  <header>
-        <nav class="header-navigation" aria-label="Admin navigation">
-      <span class="brand">Emerita Boardinghouse</span>
-      <a class="nav-link" href="dashboard.html">Rent calendar</a>
-      <a class="nav-link" href="tenants.html">Tenants <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-017]</span></a>
-      <a class="nav-link" href="transactions.html">Transactions <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-010]</span></a>
-      <a class="nav-link" href="appliance-fees.html">Appliance Fees <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-015]</span></a>
-      <a class="nav-link" href="bill-review.html">Bill Review <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-014]</span></a>
-      <a class="nav-link" href="billing-settings.html">Billing Settings <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-013]</span></a>
-      <a class="nav-link" href="reports.html">Reports <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-019]</span></a>
-      <a class="nav-link" href="audit-log.html">Audit Log <span style="font-size:10px;font-weight:700;color:var(--teal);">[L-020]</span></a>
-      <a class="nav-link" href="technical-settings.html" aria-current="page">Technical Settings</a>
-    </nav>
-    <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+<body class="admin-body">
+  <header class="app-header">
+    <a href="dashboard.html" class="brand-group">
+      <span class="brand-icon">🏠</span>
+      <div class="brand-text">
+        <h1>Emerita Boardinghouse</h1>
+        <span>Payment Management System</span>
+      </div>
+    </a>
+    <div class="header-actions">
+      <div class="role-badge">
+        <span class="role-dot"></span>
+        <span>Landlady Admin</span>
+      </div>
+      <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+    </div>
   </header>
 
-  <main>
+  <div class="app-container">
+    <aside class="app-sidebar" aria-label="Admin Navigation">
+      <div class="sidebar-section">
+        <div class="sidebar-group-title">Dashboard Modules</div>
+        <nav class="sidebar-menu">
+          <a class="sidebar-link" href="dashboard.html#calendar"><span class="nav-icon">📅</span><span class="nav-label">Rent Calendar</span></a>
+          <a class="sidebar-link" href="dashboard.html#reminders"><span class="nav-icon">✉️</span><span class="nav-label">Payment Reminders</span></a>
+          <a class="sidebar-link" href="dashboard.html#records"><span class="nav-icon">👥</span><span class="nav-label">Tenant Records</span></a>
+          <a class="sidebar-link" href="dashboard.html#reservations"><span class="nav-icon">🏷️</span><span class="nav-label">Room Reservations</span></a>
+          <a class="sidebar-link" href="dashboard.html#transactions"><span class="nav-icon">💳</span><span class="nav-label">Transactions</span></a>
+          <a class="sidebar-link" href="dashboard.html#manual-payment"><span class="nav-icon">💵</span><span class="nav-label">Record Payment</span></a>
+        </nav>
+      </div>
+      <div class="sidebar-section">
+        <div class="sidebar-group-title">Management</div>
+        <nav class="sidebar-menu">
+          <a class="sidebar-link" href="tenants.html"><span class="nav-icon">🏢</span><span class="nav-label">Tenants</span></a>
+          <a class="sidebar-link" href="reports.html"><span class="nav-icon">📊</span><span class="nav-label">Reports</span></a>
+          <a class="sidebar-link" href="audit-log.html"><span class="nav-icon">📋</span><span class="nav-label">Activity Log</span></a>
+          <a class="sidebar-link" href="appliance-fees.html"><span class="nav-icon">🔌</span><span class="nav-label">Appliance Fees</span></a>
+          <a class="sidebar-link" href="bill-review.html"><span class="nav-icon">📝</span><span class="nav-label">Bill Review</span></a>
+          <a class="sidebar-link" href="billing-settings.html"><span class="nav-icon">⚙️</span><span class="nav-label">Billing Settings</span></a>
+          <a class="sidebar-link active" href="technical-settings.html"><span class="nav-icon">🛠️</span><span class="nav-label">Technical Settings</span></a>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="app-main">
     <div id="alert-box" class="alert" hidden></div>
 
     <div class="page-heading">
@@ -412,12 +441,11 @@
       </div>
 
       <div class="guide-box">
-        <strong>💡 Demonstration Tip:</strong> Toggle the <strong>QR / Digital Payment (T-016)</strong> switch OFF, then
-        attempt to generate a QR payment on the tenant dashboard to show how the system gracefully handles disabled
-        services.
+        <strong>💡 Demonstration Tip:</strong> You can toggle any <strong>External API</strong> switch (e.g. <em>Stripe Card Gateway</em>, <em>Cloudinary</em>, <em>OCR.space</em>, or <em>Google Sign-In</em>) OFF in real-time, then attempt the corresponding action on the tenant portal to demonstrate instant kill-switch handling and graceful fallbacks.
       </div>
     </div>
-  </main>
+    </main>
+  </div>
 
   <script>
     const token = localStorage.getItem("landladyToken");
@@ -425,7 +453,9 @@
       window.location.href = "login.html";
     }
 
-    const API_FLAGS = "http://localhost:5000/api/admin/feature-flags";
+    const API_HOST = (window.location.hostname && window.location.hostname !== "") ? window.location.hostname : "localhost";
+    const API_BASE = `${window.location.protocol === "https:" ? "https:" : "http:"}//${API_HOST}:5000`;
+    const API_FLAGS = `${API_BASE}/api/admin/feature-flags`;
 
     const FLAG_DESCRIPTIONS = {
       reservation: "Controls T-015 room reservation and reservation status APIs.",
@@ -436,7 +466,11 @@
       tenant_notifications: "Controls T-011 tenant notifications feed and announcement fetching.",
       recaptcha: "EXTERNAL API: Google reCAPTCHA v2 / v3 verification on tenant and landlady logins. When OFF, bypasses verification during Google outages.",
       email_service: "EXTERNAL API: Gmail SMTP / Nodemailer email delivery for reminders and reset links. When OFF, halts external network calls and safely simulates deliveries.",
-      google_calendar: "EXTERNAL API: Google Calendar integration, web sync, and embedded calendar controls in the Landlady Dashboard."
+      google_calendar: "EXTERNAL API: Google Calendar integration, web sync, and embedded calendar controls in the Landlady Dashboard.",
+      cloudinary: "EXTERNAL API: Cloudinary Cloud Storage. When OFF, switches receipt uploads to local server disk storage (uploads/receipts/) without interrupting payment proofs.",
+      ocr_space: "EXTERNAL API: OCR.space Data Extraction. When OFF, skips auto-reading receipt screenshots and prompts tenants to manually type their reference number.",
+      google_auth: "EXTERNAL API: Google Sign-In (OAuth 2.0). When OFF, disables Google Sign-In on the tenant portal and returns a 503 Service Unavailable notice.",
+      stripe: "EXTERNAL API: Stripe Card Payment Gateway. When OFF, disables credit/debit card checkout sessions and returns a 503 Service Unavailable notice."
     };
 
     function showAlert(msg, isSuccess = false) {

@@ -846,7 +846,10 @@
           <h1>Rent calendar</h1>
           <div class="subheading">Monthly due dates and tenant payment status</div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button class="btn-action btn-outline" id="btn-sync-all-gcal" onclick="syncAllToGoogleCalendar()" style="display:inline-flex;align-items:center;gap:6px;background:#eff6ff;color:#3730a3;border:1px solid #c7d2fe;font-weight:600;" title="Push all tenant due dates for this month to Google Calendar via REST API">
+            🔄 Sync All to Google Calendar
+          </button>
           <button class="btn-action btn-outline" id="btn-toggle-gcal-embed" onclick="toggleGoogleCalendarEmbed()">
             📅 Toggle Google Calendar View
           </button>
@@ -1348,13 +1351,16 @@
       window.location.href = "login.html";
     }
 
-    const API_CALENDAR = "http://localhost:5000/api/landlady/calendar";
-    const API_REMINDERS = "http://localhost:5000/api/landlady/reminders";
-    const API_TENANTS = "http://localhost:5000/api/landlady/tenants";
-    const API_RESERVATIONS = "http://localhost:5000/api/landlady/reservations";
-    const API_TRANSACTIONS = "http://localhost:5000/api/landlady/transactions";
-    const API_MANUAL_PAYMENTS = "http://localhost:5000/api/landlady/manual-payments";
-    const API_RECEIPTS = "http://localhost:5000/api/landlady/receipts";
+    const API_HOST = (window.location.hostname && window.location.hostname !== "") ? window.location.hostname : "localhost";
+    const API_BASE = `${window.location.protocol === "https:" ? "https:" : "http:"}//${API_HOST}:5000`;
+
+    const API_CALENDAR = `${API_BASE}/api/landlady/calendar`;
+    const API_REMINDERS = `${API_BASE}/api/landlady/reminders`;
+    const API_TENANTS = `${API_BASE}/api/landlady/tenants`;
+    const API_RESERVATIONS = `${API_BASE}/api/landlady/reservations`;
+    const API_TRANSACTIONS = `${API_BASE}/api/landlady/transactions`;
+    const API_MANUAL_PAYMENTS = `${API_BASE}/api/landlady/manual-payments`;
+    const API_RECEIPTS = `${API_BASE}/api/landlady/receipts`;
 
     function showAlert(msg, isSuccess = false) {
       const box = document.getElementById("alert-box");
@@ -1596,7 +1602,7 @@
       modal.classList.add("show");
 
       try {
-        const res = await fetch("http://localhost:5000/api/tenant/reservation/units", { headers: { Authorization: `Bearer ${token}` } });
+        const res = await fetch(`${API_BASE}/api/tenant/reservation/units`, { headers: { Authorization: `Bearer ${token}` } });
         const units = await res.json();
         if (Array.isArray(units) && units.length > 0) {
           select.innerHTML = units.map(u => `<option value="${u._id}" data-rent="${u.monthlyRent}">${u.unitNumber} - ${u.roomType} (${formatPeso(u.monthlyRent)}/mo)</option>`).join("");
@@ -1783,6 +1789,49 @@
         window.open(data.googleCalendarUrl, "_blank", "noopener,noreferrer");
       } catch (err) {
         showAlert(err.message);
+      }
+    }
+
+    async function syncAllToGoogleCalendar() {
+      if (!googleCalendarActive) {
+        showAlert("Google Calendar External API is currently disabled via technical settings.");
+        return;
+      }
+      const btn = document.getElementById("btn-sync-all-gcal");
+      const origText = btn ? btn.innerHTML : "";
+      try {
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = "⏳ Syncing with Google API...";
+        }
+
+        const year = monthCursor.getUTCFullYear();
+        const month = monthCursor.getUTCMonth() + 1;
+
+        const res = await fetch(`${API_CALENDAR}/sync-all`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ year, month }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed to sync to Google Calendar.");
+
+        if (data.mode === "pending_credentials") {
+          showAlert(`ℹ️ ${data.message}`);
+        } else {
+          showAlert(data.message, true);
+        }
+      } catch (err) {
+        showAlert(err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origText;
+        }
       }
     }
 
@@ -2116,7 +2165,7 @@
       btn.textContent = "Logging out...";
 
       try {
-        await fetch("http://localhost:5000/api/landlady/logout", {
+        await fetch(`${API_BASE}/api/landlady/logout`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

@@ -14,14 +14,14 @@
 //   from / dateFrom   YYYY-MM-DD (inclusive)  default: first day of current month
 //   to   / dateTo     YYYY-MM-DD (inclusive)  default: today
 
-const express  = require("express");
-const router   = express.Router();
+const express = require("express");
+const router = express.Router();
 
-const Payment  = require("../models/Payment");
-const Billing  = require("../models/Billing");
-const Tenant   = require("../models/Tenant");
-const Unit     = require("../models/Unit");
-const Lease    = require("../models/Lease");
+const Payment = require("../models/Payment");
+const Billing = require("../models/Billing");
+const Tenant = require("../models/Tenant");
+const Unit = require("../models/Unit");
+const Lease = require("../models/Lease");
 const authLandlady = require("../middleware/authLandlady");
 
 // All endpoints require landlady authentication
@@ -60,14 +60,14 @@ function parseDate(value) {
 function getPeriod(query) {
   const now = new Date();
   const defaultFrom = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const defaultTo   = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const defaultTo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
   // Accept from/dateFrom and to/dateTo
   const fromStr = query.from || query.dateFrom || null;
-  const toStr   = query.to   || query.dateTo   || null;
+  const toStr = query.to || query.dateTo || null;
 
-  const start   = fromStr ? parseDateStrict(fromStr, "From date") : defaultFrom;
-  const endDate = toStr   ? parseDateStrict(toStr,   "To date")   : defaultTo;
+  const start = fromStr ? parseDateStrict(fromStr, "From date") : defaultFrom;
+  const endDate = toStr ? parseDateStrict(toStr, "To date") : defaultTo;
 
   if (start > endDate) throw new Error("From date must be on or before to date.");
 
@@ -132,7 +132,7 @@ async function buildReport(period) {
   for (const bill of bills) {
     const charges = (Number(bill.rentAmount) || 0)
       + (bill.utilityCharges || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
-      + (bill.applianceFees  || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      + (bill.applianceFees || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
     const balance = Math.max(0, charges - (approvedByBill.get(String(bill._id)) || 0));
     if (!balance) continue;
     if (bill.status === "overdue" || new Date(bill.dueDate) < now) overdue += balance;
@@ -140,16 +140,16 @@ async function buildReport(period) {
   }
 
   const unitCounts = units.reduce((counts, u) => {
-    if (u.status === "occupied")  counts.occupied += 1;
-    if (u.status === "available") counts.vacant   += 1;
-    if (u.status === "locked")    counts.lockedReservations += 1;
+    if (u.status === "occupied") counts.occupied += 1;
+    if (u.status === "available") counts.vacant += 1;
+    if (u.status === "locked") counts.lockedReservations += 1;
     return counts;
   }, { occupied: 0, vacant: 0, lockedReservations: 0 });
 
   return {
     period: {
       from: period.start.toISOString().slice(0, 10),
-      to:   period.endDate.toISOString().slice(0, 10),
+      to: period.endDate.toISOString().slice(0, 10),
     },
     financial: {
       totalCollected,
@@ -167,15 +167,15 @@ async function buildReport(period) {
       breakdownByMethod,
     },
     operations: {
-      occupiedUnits:      unitCounts.occupied,
-      vacantUnits:        unitCounts.vacant,
-      activeTenants:      activeTenantIds.length,
+      occupiedUnits: unitCounts.occupied,
+      vacantUnits: unitCounts.vacant,
+      activeTenants: activeTenantIds.length,
       lockedReservations: unitCounts.lockedReservations,
     },
     operational: {
-      occupiedUnits:      unitCounts.occupied,
-      vacantUnits:        unitCounts.vacant,
-      activeTenants:      activeTenantIds.length,
+      occupiedUnits: unitCounts.occupied,
+      vacantUnits: unitCounts.vacant,
+      activeTenants: activeTenantIds.length,
       lockedReservations: unitCounts.lockedReservations,
     },
   };
@@ -185,18 +185,18 @@ function reportCsv(report) {
   const rows = [
     ["section", "metric", "value"],
     ["period", "from", report.period.from],
-    ["period", "to",   report.period.to],
+    ["period", "to", report.period.to],
     ["financial", "total_collected", report.financial.totalCollected],
-    ["financial", "unpaid",          report.financial.unpaid],
-    ["financial", "overdue",         report.financial.overdue],
+    ["financial", "unpaid", report.financial.unpaid],
+    ["financial", "overdue", report.financial.overdue],
     ["financial", "penalties_collected", report.financial.penaltyTrackingAvailable
       ? report.financial.penaltiesCollected
       : "not tracked"],
     ...METHODS.map((m) => ["payment_method", m, report.financial.breakdownByMethod[m]]),
-    ["operations", "occupied_units",       report.operations.occupiedUnits],
-    ["operations", "vacant_units",         report.operations.vacantUnits],
-    ["operations", "active_tenants",       report.operations.activeTenants],
-    ["operations", "locked_reservations",  report.operations.lockedReservations],
+    ["operations", "occupied_units", report.operations.occupiedUnits],
+    ["operations", "vacant_units", report.operations.vacantUnits],
+    ["operations", "active_tenants", report.operations.activeTenants],
+    ["operations", "locked_reservations", report.operations.lockedReservations],
   ];
   return rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
 }
@@ -231,14 +231,14 @@ router.get("/financial", async (req, res) => {
   try {
     const now = new Date();
     const defaultFrom = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-    const defaultTo   = new Date();
+    const defaultTo = new Date();
     defaultTo.setUTCHours(23, 59, 59, 999);
 
     const fromStr = req.query.dateFrom || req.query.from || null;
-    const toStr   = req.query.dateTo   || req.query.to   || null;
+    const toStr = req.query.dateTo || req.query.to || null;
 
     const fromDate = parseDate(fromStr) || defaultFrom;
-    const toDate   = parseDate(toStr)   || defaultTo;
+    const toDate = parseDate(toStr) || defaultTo;
 
     if (fromDate > toDate) {
       return res.status(400).json({ message: "dateFrom must be before or equal to dateTo." });
@@ -276,7 +276,7 @@ router.get("/financial", async (req, res) => {
     ]);
     let unpaidTotal = 0, unpaidCount = 0, overdueTotal = 0, overdueCount = 0;
     for (const row of unpaidAgg) {
-      if (row._id === "unpaid")  { unpaidTotal  = row.total; unpaidCount  = row.count; }
+      if (row._id === "unpaid") { unpaidTotal = row.total; unpaidCount = row.count; }
       if (row._id === "overdue") { overdueTotal = row.total; overdueCount = row.count; }
     }
 
@@ -295,8 +295,8 @@ router.get("/financial", async (req, res) => {
     return res.status(200).json({
       period: { from: fromDate.toISOString(), to: toDateEnd.toISOString() },
       collected: { total: twoDecimals(collectedTotal), count: collectedCount, byMethod },
-      pending:   { total: twoDecimals(pending.total),  count: pending.count },
-      unpaidBilling:  { total: twoDecimals(unpaidTotal),  count: unpaidCount  },
+      pending: { total: twoDecimals(pending.total), count: pending.count },
+      unpaidBilling: { total: twoDecimals(unpaidTotal), count: unpaidCount },
       overdueBilling: { total: twoDecimals(overdueTotal), count: overdueCount },
       penaltiesAccrued: { total: twoDecimals(penaltiesAccrued) },
     });
@@ -338,8 +338,8 @@ router.get("/operational", async (req, res) => {
     for (const row of reservationAgg) { resCounts[row._id] = row.count; }
 
     return res.status(200).json({
-      units:        { total: unitTotal,   available: unitCounts.available, occupied: unitCounts.occupied, locked: unitCounts.locked, maintenance: unitCounts.maintenance },
-      tenants:      { total: tenantTotal, active: tenantCounts.active,     inactive: tenantCounts.inactive },
+      units: { total: unitTotal, available: unitCounts.available, occupied: unitCounts.occupied, locked: unitCounts.locked, maintenance: unitCounts.maintenance },
+      tenants: { total: tenantTotal, active: tenantCounts.active, inactive: tenantCounts.inactive },
       reservations: { pending: resCounts.pending, approved: resCounts.approved },
     });
   } catch (err) {
@@ -355,10 +355,10 @@ router.get("/export/csv", async (req, res) => {
     const now = new Date();
     const defaultFrom = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     const fromStr = req.query.dateFrom || req.query.from || null;
-    const toStr   = req.query.dateTo   || req.query.to   || null;
+    const toStr = req.query.dateTo || req.query.to || null;
 
     const fromDate = parseDate(fromStr) || defaultFrom;
-    let toDate     = parseDate(toStr)   || new Date();
+    let toDate = parseDate(toStr) || new Date();
     toDate.setUTCHours(23, 59, 59, 999);
 
     if (fromDate > toDate) {
@@ -369,7 +369,7 @@ router.get("/export/csv", async (req, res) => {
       status: "approved",
       createdAt: { $gte: fromDate, $lte: toDate },
     })
-      .populate("tenant",  "firstName lastName email")
+      .populate("tenant", "firstName lastName email")
       .populate("billing", "billingMonth")
       .sort({ createdAt: -1 })
       .lean();
@@ -383,7 +383,7 @@ router.get("/export/csv", async (req, res) => {
 
     const headers = ["Reference Number", "Date", "Tenant Name", "Tenant Email", "Type", "Method", "Amount (PHP)", "Billing Month"];
     const rows = payments.map((p) => {
-      const tenantName   = p.tenant  ? `${p.tenant.firstName || ""} ${p.tenant.lastName || ""}`.trim() : "N/A";
+      const tenantName = p.tenant ? `${p.tenant.firstName || ""} ${p.tenant.lastName || ""}`.trim() : "N/A";
       const billingMonth = p.billing && p.billing.billingMonth
         ? new Date(p.billing.billingMonth).toLocaleDateString("en-PH", { month: "long", year: "numeric" })
         : "N/A";
@@ -399,7 +399,7 @@ router.get("/export/csv", async (req, res) => {
       ].join(",");
     });
 
-    const csv      = [headers.join(","), ...rows].join("\r\n");
+    const csv = [headers.join(","), ...rows].join("\r\n");
     const filename = `financial-report-${fromDate.toISOString().slice(0, 10)}-to-${toDate.toISOString().slice(0, 10)}.csv`;
 
     res.setHeader("Content-Type", "text/csv; charset=utf-8");

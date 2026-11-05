@@ -34,11 +34,14 @@ app.use(express.static(path.join(__dirname, "..", "client")));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
+// Rate limiter: ONLY on sensitive auth endpoints (login, password reset) — NOT on dashboard management APIs
 app.use("/api/tenant/auth", authRateLimiter);
-app.use("/api/landlady/login", authRateLimiter);
-app.use("/api/landlady/forgot-password", authRateLimiter);
-app.use("/api/landlady/verify-reset-code", authRateLimiter);
-app.use("/api/landlady/reset-password", authRateLimiter);
+app.use([
+  "/api/landlady/login",
+  "/api/landlady/forgot-password",
+  "/api/landlady/verify-reset-code",
+  "/api/landlady/reset-password",
+], authRateLimiter);
 
 app.use("/api/landlady", require("./routes/landladyAuth"));
 app.use("/api/landlady", require("./routes/landladyPasswordReset"));
@@ -59,10 +62,6 @@ app.use("/api/tenant/digital-payment", tenantDigitalPaymentRoutes);
 app.use("/api/tenant/statement", tenantStatementRoutes);
 app.use("/api/tenant/receipts", tenantReceiptsRoutes);
 
-app.use("/api/landlady", require("./routes/landladyApplianceFees"));
-app.use("/api/landlady", require("./routes/landladyBillReview"));
-app.use("/api/landlady", require("./routes/landladyBillingSettings"));
-
 app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");
 });
@@ -77,6 +76,7 @@ app.use("/api/tenant/profile", require("./routes/tenantProfile"));
 app.use("/api/tenant/lease", require("./routes/tenantLease"));
 app.use("/api/tenant/reservation", require("./routes/tenantReservation"));
 app.use("/api/tenant/payment/qr", require("./routes/tenantQrPayment"));
+app.use("/api/tenant/stripe", require("./routes/tenantStripePayment"));
 
 // ── FEATURE FLAGS: Admin API to toggle features ON/OFF ──
 // Endpoint: GET/POST /api/admin/feature-flags
@@ -94,11 +94,6 @@ mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
     console.log("Connected to MongoDB");
-    try {
-      require("./services/billingReminderScheduler")();
-    } catch (schedErr) {
-      console.error("Billing reminder scheduler failed to start:", schedErr.message);
-    }
     app.listen(5000, () => console.log("Server running on port 5000"));
   })
   .catch((err) => {

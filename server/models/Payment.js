@@ -47,10 +47,16 @@ const paymentSchema = new mongoose.Schema(
     method: {
       type: String,
       enum: {
-        values: ["qr", "cash", "bank"],
-        message: "Payment method must be qr, cash, or bank",
+        values: ["qr", "cash", "bank", "stripe"],
+        message: "Payment method must be qr, cash, bank, or stripe",
       },
       required: [true, "Payment method is required"],
+    },
+
+    // External API: Stripe Checkout Session tracking
+    stripeSessionId: {
+      type: String,
+      default: null,
     },
 
     // Unique reference number for audit and tracking

@@ -6,7 +6,7 @@ const rateLimit = require("express-rate-limit");
 
 const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // allow 10 requests per IP per window
+  max: process.env.AUTH_RATE_LIMIT_MAX ? parseInt(process.env.AUTH_RATE_LIMIT_MAX, 10) : 50, // generous limit for testing/demos
   standardHeaders: true, // return rate limit info in RateLimit-* headers
   legacyHeaders: false,
   message: {
