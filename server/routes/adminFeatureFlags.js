@@ -55,7 +55,13 @@ router.post("/", authLandlady, (req, res) => {
   }
 
   flags[flag] = enabled;
-  writeFlags(flags);
+  try {
+    writeFlags(flags);
+  } catch (err) {
+    return res.status(500).json({
+      message: "Could not save the feature setting. The existing setting remains in effect.",
+    });
+  }
 
   console.log(`[FEATURE FLAGS] Admin toggled "${flag}" → ${enabled ? "ON" : "OFF"}`);
 

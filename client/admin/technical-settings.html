@@ -432,8 +432,8 @@
         <span>Feature Flags & Service Endpoints</span>
       </div>
       <div class="card-subtitle">
-        Turn off any API instantly to simulate downtime, maintenance, or feature restrictions. When disabled, the tenant
-        interface will receive a clean <code>503 Service Unavailable</code> notice.
+        External API switches stop calls to that service immediately. Where available, the system uses a local fallback;
+        otherwise the dependent action is unavailable. Feature switches return a clear disabled response.
       </div>
 
       <div id="switches-container" class="switches-grid">
@@ -464,9 +464,9 @@
       digital_payment: "Controls T-018 digital payment screenshot / receipt proof uploads.",
       receipt_history: "Controls T-020 and T-021 tenant receipt history queries and downloads.",
       tenant_notifications: "Controls T-011 tenant notifications feed and announcement fetching.",
-      recaptcha: "EXTERNAL API: Google reCAPTCHA v2 / v3 verification on tenant and landlady logins. When OFF, bypasses verification during Google outages.",
+      recaptcha: "EXTERNAL API: Google reCAPTCHA verification on tenant and landlady logins. When OFF, the widget is hidden, no Google verification call is made, and password login continues without CAPTCHA.",
       email_service: "EXTERNAL API: Gmail SMTP / Nodemailer email delivery for reminders and reset links. When OFF, halts external network calls and safely simulates deliveries.",
-      google_calendar: "EXTERNAL API: Google Calendar integration, web sync, and embedded calendar controls in the Landlady Dashboard.",
+      google_calendar: "EXTERNAL API: Google Calendar integration, web sync, and embedded calendar in the Landlady Dashboard. When OFF, sync actions, links, and the embedded calendar are unavailable.",
       cloudinary: "EXTERNAL API: Cloudinary Cloud Storage. When OFF, switches receipt uploads to local server disk storage (uploads/receipts/) without interrupting payment proofs.",
       ocr_space: "EXTERNAL API: OCR.space Data Extraction. When OFF, skips auto-reading receipt screenshots and prompts tenants to manually type their reference number.",
       google_auth: "EXTERNAL API: Google Sign-In (OAuth 2.0). When OFF, disables Google Sign-In on the tenant portal and returns a 503 Service Unavailable notice.",

@@ -9,8 +9,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
-  <!-- Google Identity Services (Sign in with Google) -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     * {
       box-sizing: border-box;
@@ -426,7 +424,6 @@
       }
     }
   </style>
-  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
 </head>
 
 <body>
@@ -568,6 +565,8 @@
     const API_BASE = `${window.location.protocol === "https:" ? "https:" : "http:"}//${API_HOST}:5000`;
     const API_URL = `${API_BASE}/api/tenant/auth/login`;
     const GOOGLE_AUTH_URL = `${API_BASE}/api/tenant/auth/google`;
+    let recaptchaEnabled = false;
+    let recaptchaStatusReady = false;
 
     /* ── Helpers ── */
     const $ = id => document.getElementById(id);
@@ -710,6 +709,11 @@
     /* ── Form submit ── */
     async function handleLogin(e) {
       e.preventDefault();
+      if (!recaptchaStatusReady) {
+        showAlert("Unable to load login security settings. Please refresh the page and try again.", false);
+        return;
+      }
+
       const identifier = identifierInput.value.trim();
       const password = passwordInput.value;
 
@@ -724,13 +728,14 @@
       if (pwErr) { showFieldError('password', 'password-error-text', pwErr); hasError = true; }
       else markFieldValid('password');
 
-      // Always enforce reCAPTCHA — the test site key works on localhost too
-      const recaptchaToken = typeof grecaptcha !== 'undefined' ? grecaptcha.getResponse() : '';
+      const recaptchaToken = recaptchaEnabled && typeof grecaptcha !== 'undefined'
+        ? grecaptcha.getResponse()
+        : "";
 
-      if (!recaptchaToken) {
+      if (recaptchaEnabled && !recaptchaToken) {
         $('captcha-error').classList.add('visible');
         hasError = true;
-      } else {
+      } else if (recaptchaEnabled) {
         $('captcha-error').classList.remove('visible');
       }
 
@@ -763,9 +768,33 @@
       } catch (err) {
         showAlert(err.message, false);
       } finally {
-        if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
+        if (recaptchaEnabled && typeof grecaptcha !== 'undefined') grecaptcha.reset();
         btn.disabled = false;
         btn.textContent = "Log In";
+      }
+    }
+
+    async function initRecaptcha() {
+      try {
+        const res = await fetch(`${API_BASE}/api/public/recaptcha-status`);
+        if (!res.ok) throw new Error("Could not load reCAPTCHA status.");
+        const status = await res.json();
+        recaptchaEnabled = status.enabled === true;
+        recaptchaStatusReady = true;
+
+        if (!recaptchaEnabled) {
+          $("recaptcha-wrap").style.display = "none";
+          return;
+        }
+
+        const script = document.createElement("script");
+        script.src = "https://www.google.com/recaptcha/api.js";
+        script.async = true;
+        script.defer = true;
+        document.head.appendChild(script);
+      } catch (err) {
+        console.error("[RECAPTCHA STATUS]", err);
+        showAlert("Unable to load login security settings. Please refresh the page and try again.", false);
       }
     }
 
@@ -783,14 +812,24 @@
           const customBtn = document.getElementById("btn-google-login");
           if (!googleAuthEnabled) {
             if (customBtn) {
-              customBtn.style.opacity = "0.5";
-              customBtn.title = "Google Sign-In is disabled by administrator";
+              customBtn.style.display = "none";
             }
             return;
           }
 
           if (cfg.clientId) {
             googleClientId = cfg.clientId;
+            if (!window.google || !window.google.accounts) {
+              await new Promise((resolve, reject) => {
+                const script = document.createElement("script");
+                script.src = "https://accounts.google.com/gsi/client";
+                script.async = true;
+                script.defer = true;
+                script.onload = resolve;
+                script.onerror = () => reject(new Error("Could not load Google Sign-In."));
+                document.head.appendChild(script);
+              });
+            }
             if (window.google && window.google.accounts) {
               google.accounts.id.initialize({
                 client_id: googleClientId,
@@ -881,7 +920,10 @@
       }
     }
 
-    window.addEventListener("DOMContentLoaded", initGoogleSignIn);
+    window.addEventListener("DOMContentLoaded", () => {
+      initRecaptcha();
+      initGoogleSignIn();
+    });
   </script>
 </body>
 

@@ -203,18 +203,23 @@ router.post("/", authTenant, uploadReceipt, async (req, res) => {
       message: "Payment submitted. Please wait for the landlady's approval.",
       payment,
       // OCR metadata returned to client for transparency
-      ocr: ocrSpace.isConfigured()
+      ocr: isEnabled("ocr_space") && ocrSpace.isConfigured()
         ? {
             extracted: !!ocrResult,
             referenceNumber: ocrReferenceNumber,
             amount: ocrAmount,
             autoFilled: !!ocrReferenceNumber && !req.body.referenceNumber?.trim(),
           }
-        : { extracted: false, reason: "OCR service not configured." },
+        : {
+            extracted: false,
+            reason: !isEnabled("ocr_space")
+              ? "OCR service is disabled via technical settings."
+              : "OCR service not configured.",
+          },
       // Storage metadata for debugging / transparency
       storage: {
-        mode: cloudinaryUtil.isConfigured() ? "cloudinary" : "local",
-        url: cloudinaryUtil.isConfigured() ? receiptStoragePath : null,
+        mode: isEnabled("cloudinary") && cloudinaryUtil.isConfigured() ? "cloudinary" : "local",
+        url: isEnabled("cloudinary") && cloudinaryUtil.isConfigured() ? receiptStoragePath : null,
       },
     });
   } catch (err) {

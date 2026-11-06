@@ -109,6 +109,7 @@ function writeFlags(flags) {
     fs.writeFileSync(FLAGS_FILE, JSON.stringify(flags, null, 2), "utf8");
   } catch (err) {
     console.error("[FEATURE FLAGS] Could not save flags file:", err.message);
+    throw err;
   }
 }
 

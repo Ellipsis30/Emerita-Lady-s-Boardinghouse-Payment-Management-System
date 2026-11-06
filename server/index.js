@@ -7,6 +7,7 @@ const mongoose = require("mongoose");
 const tenantAuthRouter = require("./routes/tenantAuth");
 const passwordResetRouter = require("./routes/passwordReset");
 const authRateLimiter = require("./middleware/authRateLimiter");
+const { isEnabled } = require("./config/featureFlags");
 
 
 const tenantBillingRoutes = require("./routes/tenantBilling");
@@ -32,6 +33,13 @@ app.use(express.json());
 const path = require("path");
 app.use(express.static(path.join(__dirname, "..", "client")));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+
+app.get("/api/public/recaptcha-status", (req, res) => {
+  const secret = process.env.RECAPTCHA_SECRET;
+  return res.json({
+    enabled: isEnabled("recaptcha") && Boolean(secret && secret.trim()),
+  });
+});
 
 // ── Routes ────────────────────────────────────────────────────────────────────
 // Rate limiter: ONLY on sensitive auth endpoints (login, password reset) — NOT on dashboard management APIs
