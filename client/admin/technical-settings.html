@@ -470,7 +470,8 @@
       cloudinary: "EXTERNAL API: Cloudinary Cloud Storage. When OFF, switches receipt uploads to local server disk storage (uploads/receipts/) without interrupting payment proofs.",
       ocr_space: "EXTERNAL API: OCR.space Data Extraction. When OFF, skips auto-reading receipt screenshots and prompts tenants to manually type their reference number.",
       google_auth: "EXTERNAL API: Google Sign-In (OAuth 2.0). When OFF, disables Google Sign-In on the tenant portal and returns a 503 Service Unavailable notice.",
-      stripe: "EXTERNAL API: Stripe Card Payment Gateway. When OFF, disables credit/debit card checkout sessions and returns a 503 Service Unavailable notice."
+      stripe: "EXTERNAL API: Stripe Card Payment Gateway. When OFF, disables credit/debit card checkout sessions and returns a 503 Service Unavailable notice.",
+      openstreetmap: "EXTERNAL API: OpenStreetMap tile layer for the boardinghouse location map. No API key is required; the map remains unavailable until its display and location are configured."
     };
 
     function showAlert(msg, isSuccess = false) {

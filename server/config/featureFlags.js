@@ -61,6 +61,9 @@ const DEFAULTS = {
 
   // External API: Stripe Card Payment Gateway
   stripe: true,
+
+  // External API: OpenStreetMap tile layer for the future boardinghouse map
+  openstreetmap: false,
 };
 
 // ── Human-readable label for each flag (used in the admin UI) ─
@@ -80,6 +83,7 @@ const LABELS = {
   ocr_space:            "OCR.space Receipt Data Extraction (External API)",
   google_auth:          "Google Sign-In OAuth 2.0 (External API)",
   stripe:               "Stripe Card Payment Gateway (External API)",
+  openstreetmap:        "OpenStreetMap Map Display (External API)",
 };
 
 // ─────────────────────────────────────────────────────────────
