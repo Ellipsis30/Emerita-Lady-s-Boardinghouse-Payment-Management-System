@@ -1,0 +1,35 @@
+<!-- ============================================================
+     Tenant Portal - Top Header Component
+     Emerita Boardinghouse Payment Management System
+     ============================================================ -->
+<header class="tenant-top-header" id="tenant-top-header" aria-label="Tenant Top Bar">
+  <div class="tenant-header-left">
+    <button type="button" class="sidebar-toggle-btn" id="btn-sidebar-toggle" aria-label="Toggle navigation menu" title="Toggle Menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </button>
+    <span class="header-page-title" id="header-page-title">Tenant Portal</span>
+  </div>
+
+  <div class="tenant-header-right">
+    <!-- Bell Notification Link -->
+    <a href="notifications.html" class="header-icon-btn" id="btn-notif-bell" aria-label="Notifications" title="Notifications &amp; Due Date Alerts">
+      <svg class="header-bell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+      </svg>
+      <span class="notif-badge" id="bell-badge" style="display:none;">1</span>
+    </a>
+
+    <!-- Profile Chip Link -->
+    <a href="profile.html" class="header-profile-chip" title="View Profile">
+      <div class="header-avatar-circle" id="avatar-initials">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="8" r="4"/><path d="M6 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/>
+        </svg>
+      </div>
+      <span class="header-user-name" id="tenant-display-name">Loading…</span>
+    </a>
+  </div>
+</header>

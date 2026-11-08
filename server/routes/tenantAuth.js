@@ -2,7 +2,7 @@ const express = require("express");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const axios = require("axios");
+const { OAuth2Client } = require("google-auth-library");
 const verifyRecaptcha = require("../middleware/verifyRecaptcha");
 
 const Tenant = require("../models/Tenant");
@@ -13,6 +13,7 @@ const logActivity = require("../utils/logActivity");
 const { isEnabled } = require("../config/featureFlags");
 
 const router = express.Router();
+const googleOAuthClient = new OAuth2Client();
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPER: Generate a random 6-digit OTP string
@@ -192,6 +193,45 @@ router.post("/login", verifyRecaptcha, async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// T-003B | POST /api/tenant/auth/resend-otp
+// Resends a fresh 6-digit OTP to the tenant's email
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/resend-otp", async (req, res) => {
+  try {
+    const { identifier, email } = req.body;
+    const accountIdentifier = (identifier || email || "").toLowerCase().trim();
+
+    if (!accountIdentifier) {
+      return res.status(400).json({ message: "Email address is required." });
+    }
+
+    const tenant = await Tenant.findOne({ email: accountIdentifier });
+    if (!tenant) {
+      return res.status(404).json({ message: "No tenant account found with this email." });
+    }
+
+    // Generate fresh OTP
+    const otp = generateOTP();
+    tenant.otp = otp;
+    tenant.otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    await tenant.save();
+
+    await sendEmail({
+      to: tenant.email,
+      subject: "Your Emerita Boardinghouse Login Code (Resent)",
+      html: otpEmailTemplate(tenant.firstName, otp),
+    });
+
+    return res.status(200).json({
+      message: `A fresh 6-digit verification code was sent to ${tenant.email}.`,
+    });
+  } catch (err) {
+    console.error("[RESEND OTP ERROR]", err);
+    return res.status(500).json({ message: "Server error resending verification code." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // T-003 | POST /api/tenant/auth/verify-otp
 // Step 2 of 2: verify OTP → issue JWT
 // ─────────────────────────────────────────────────────────────────────────────
@@ -324,69 +364,39 @@ router.post("/google", async (req, res) => {
       });
     }
 
-    const { credential, mockUser } = req.body;
+    const { credential } = req.body;
 
-    if (!credential && !mockUser) {
+    if (typeof credential !== "string" || !credential.trim()) {
       return res.status(400).json({ message: "Google credential token is required." });
     }
 
-    let email = null;
-    let firstName = null;
-    let lastName = null;
-    let avatar = null;
-
-    // 1. If real Google credential provided, verify via Google tokeninfo
-    if (credential) {
-      try {
-        const googleRes = await axios.get(
-          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
-          { timeout: 7000 }
-        );
-        const data = googleRes.data;
-
-        // If GOOGLE_CLIENT_ID is configured in .env, verify audience
-        if (process.env.GOOGLE_CLIENT_ID && data.aud !== process.env.GOOGLE_CLIENT_ID) {
-          console.warn("[GOOGLE AUTH] Token audience mismatch:", data.aud, "expected:", process.env.GOOGLE_CLIENT_ID);
-        }
-
-        email = data.email;
-        firstName = data.given_name || (data.name ? data.name.split(" ")[0] : "Tenant");
-        lastName = data.family_name || (data.name ? data.name.split(" ").slice(1).join(" ") : "User");
-        avatar = data.picture || null;
-      } catch (verifyErr) {
-        // Fallback: decode JWT payload if Google endpoint didn't reply (e.g. offline dev / mock token)
-        try {
-          const decoded = jwt.decode(credential);
-          if (decoded && decoded.email) {
-            email = decoded.email;
-            firstName = decoded.given_name || decoded.name || "Tenant";
-            lastName = decoded.family_name || "User";
-            avatar = decoded.picture || null;
-          }
-        } catch (decodeErr) {
-          // ignore
-        }
-
-        if (!email) {
-          return res.status(400).json({
-            message: "Google verification failed. Token is invalid or expired.",
-          });
-        }
-      }
-    } else if (mockUser && mockUser.email) {
-      // Dev/Demo fallback before client ID is provided
-      email = mockUser.email;
-      firstName = mockUser.firstName || "Demo";
-      lastName = mockUser.lastName || "Tenant";
-      avatar = mockUser.avatar || null;
+    if (!process.env.GOOGLE_CLIENT_ID) {
+      return res.status(503).json({ message: "Google Sign-In is not configured on the server." });
     }
 
-    if (!email) {
-      return res.status(400).json({ message: "Unable to retrieve verified email from Google." });
+    let googleProfile;
+    try {
+      const ticket = await googleOAuthClient.verifyIdToken({
+        idToken: credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+      googleProfile = ticket.getPayload();
+    } catch (verifyErr) {
+      console.warn("[GOOGLE AUTH] ID token verification failed:", verifyErr.message);
+      return res.status(401).json({ message: "Google verification failed. Token is invalid or expired." });
     }
+
+    if (!googleProfile?.email || googleProfile.email_verified !== true) {
+      return res.status(401).json({ message: "Google did not provide a verified email address." });
+    }
+
+    const email = googleProfile.email.trim().toLowerCase();
+    const firstName = googleProfile.given_name || (googleProfile.name ? googleProfile.name.split(" ")[0] : "Tenant");
+    const lastName = googleProfile.family_name || (googleProfile.name ? googleProfile.name.split(" ").slice(1).join(" ") : "User");
+    const avatar = googleProfile.picture || null;
 
     // 2. Find or auto-register tenant in MongoDB
-    let tenant = await Tenant.findOne({ email: email.toLowerCase() });
+    let tenant = await Tenant.findOne({ email });
 
     if (!tenant) {
       // Auto-register new Google user with a secure random hashed password
@@ -396,7 +406,7 @@ router.post("/google", async (req, res) => {
       tenant = await Tenant.create({
         firstName: firstName || "Google",
         lastName: lastName || "User",
-        email: email.toLowerCase(),
+        email,
         password: hashedPassword,
         authProvider: "google",
         avatar: avatar || null,

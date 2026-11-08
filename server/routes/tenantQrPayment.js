@@ -5,6 +5,7 @@ const QRCode = require("qrcode");
 const authTenant = require("../middleware/authTenant");
 const Payment = require("../models/Payment");
 const Billing = require("../models/Billing");
+const PaymentQrSettings = require("../models/PaymentQrSettings");
 const PAYMENT_TYPES = require("../config/paymentTypes");
 const logActivity = require("../utils/logActivity");
 
@@ -146,6 +147,8 @@ const getLocalIp = require("../utils/getLocalIp");
       target: `Payment ${payment.referenceNumber}`,
     });
 
+    const qrSettings = await PaymentQrSettings.findOne();
+
     return res.status(200).json({
       message: "QR Code successfully generated.",
       referenceNumber,
@@ -157,10 +160,25 @@ const getLocalIp = require("../utils/getLocalIp");
       type: payment.type,
       method: payment.method,
       createdAt: payment.createdAt,
+      landladyQrSettings: qrSettings || null,
     });
   } catch (err) {
     console.error("[TENANT QR PAYMENT ERROR]", err);
     return res.status(500).json({ message: "Server error generating QR code payment." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/tenant/payment/qr/landlady-settings
+// Returns the landlady's uploaded GCash & Maya QR codes and details
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/landlady-settings", async (req, res) => {
+  try {
+    const settings = await PaymentQrSettings.findOne();
+    return res.status(200).json({ settings: settings || null });
+  } catch (err) {
+    console.error("[LANDLADY SETTINGS ERROR]", err);
+    return res.status(500).json({ message: "Failed to load landlady QR settings." });
   }
 });
 

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Billing Statement — Emerita Boardinghouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../shared/css/tokens.css" />
+  <link rel="stylesheet" href="css/tenant-layout.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #005ce6;
+      --bg: #f3f0fa;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --indigo-dk: #4338ca;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --amber-bg: #fffbeb;
+      --amber-bd: #fde68a;
+      --amber-txt: #92400e;
+      --red-bg: #fef2f2;
+      --red-bd: #fecaca;
+      --red-txt: #991b1b;
+      --green-bg: #ecfdf5;
+      --green-bd: #a7f3d0;
+      --green-txt: #065f46;
+      --radius: 10px;
+      --shadow: 0 2px 4px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .page-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700;
+    }
+    .badge.paid { background: var(--green-bg); color: var(--green-txt); border: 1px solid var(--green-bd); }
+    .badge.unpaid { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+    .badge.overdue { background: var(--red-bg); color: var(--red-txt); border: 1px solid var(--red-bd); }
+
+    .stmt-header-card {
+      background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .stmt-header-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+    }
+    .stmt-meta-label {
+      font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px;
+    }
+    .stmt-meta-val {
+      font-size: 13px; font-weight: 700; color: var(--text);
+    }
+    .stmt-table {
+      width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px;
+    }
+    .stmt-table th {
+      background: #f1f5f9; padding: 10px 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); border-bottom: 1px solid var(--border);
+    }
+    .stmt-table td {
+      padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: var(--text);
+    }
+    .stmt-cat-row {
+      background: #fafafc; font-weight: 700; color: var(--indigo); font-size: 12px;
+    }
+    .stmt-total-card {
+      background: #fff;
+      border: 2px solid var(--indigo);
+      border-radius: 9px;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .stmt-total-amount {
+      font-size: 22px; font-weight: 800; color: var(--indigo);
+    }
+
+    .btn-primary {
+      padding: 8px 16px; background: var(--indigo); color: #fff; border: none; border-radius: 7px; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary:hover { background: var(--indigo-dk); }
+    .btn-outline {
+      padding: 7px 14px; background: #fff; border: 1.5px solid var(--border); border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-outline:hover { border-color: var(--indigo); color: var(--indigo); }
+
+    #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1e293b; color: #f8fafc; padding: 10px 18px; border-radius: 7px; font-size: 12px; font-weight: 500; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 9999; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      .page-card, .page-card * { visibility: visible !important; }
+      .page-card { position: absolute; left: 0; top: 0; width: 100%; border: none; box-shadow: none; }
+      .stmt-actions { display: none !important; }
+    }
+  </style>
+</head>
+
+<body class="tenant-layout">
+  <!-- Sidebar Mount -->
+  <div id="sidebar-mount"></div>
+
+  <!-- Main Wrapper -->
+  <div class="tenant-main-wrapper">
+    <!-- Header Mount -->
+    <div id="header-mount"></div>
+
+    <main class="tenant-app-main">
+      <div class="page-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h1 style="font-size:20px;font-weight:800;color:var(--text);">Current Billing Statement</h1>
+            <p style="font-size:13px;color:var(--muted);margin-top:2px;">Itemized statement including rent, appliances, utilities, and dynamic late penalties</p>
+          </div>
+          <div class="stmt-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-outline" onclick="window.print()">
+              🖨️ Print / Download
+            </button>
+            <a href="pay-now.html" class="btn-primary">
+              💳 Pay Now →
+            </a>
+          </div>
+        </div>
+
+        <!-- Statement Header Card -->
+        <div class="stmt-header-card">
+          <div class="stmt-header-grid">
+            <div>
+              <div class="stmt-meta-label">Tenant Name</div>
+              <div class="stmt-meta-val" id="stmt-tenant-name">—</div>
+            </div>
+            <div>
+              <div class="stmt-meta-label">Room / Unit</div>
+              <div class="stmt-meta-val" id="stmt-unit">—</div>
+            </div>
+            <div>
+              <div class="stmt-meta-label">Billing Period</div>
+              <div class="stmt-meta-val" id="stmt-period">—</div>
+            </div>
+            <div>
+              <div class="stmt-meta-label">Due Date</div>
+              <div class="stmt-meta-val" id="stmt-due-date">—</div>
+            </div>
+            <div>
+              <div class="stmt-meta-label">Billing Status</div>
+              <div><span id="stmt-status-badge" class="badge unpaid">Loading…</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Itemized Charges Table -->
+        <table class="stmt-table" aria-label="Itemized billing breakdown">
+          <thead>
+            <tr>
+              <th style="width:55%;">Description</th>
+              <th style="width:20%;text-align:center;">Category</th>
+              <th style="width:25%;text-align:right;">Amount (PHP)</th>
+            </tr>
+          </thead>
+          <tbody id="stmt-table-body">
+            <tr><td colspan="3" style="text-align:center;padding:24px;color:var(--muted);">Loading itemized statement…</td></tr>
+          </tbody>
+        </table>
+
+        <!-- Total Due Card -->
+        <div class="stmt-total-card">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Total Amount Due</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Sum of monthly rent, appliance fees, utilities &amp; penalties</div>
+          </div>
+          <div class="stmt-total-amount" id="stmt-total-due">₱0.00</div>
+        </div>
+
+        <!-- Notice & Actions Footer -->
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#f8fafc;border:1px solid var(--border);border-radius:8px;font-size:12px;color:var(--muted);gap:12px;flex-wrap:wrap;">
+          <span>ℹ️ Rent amounts, appliance fees, and penalties are verified and configured server-side.</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn-outline" id="btn-stmt-gcal" onclick="syncTenantBillToGoogleCalendar()" title="Add to Google Calendar">
+              📅 Add to Google Calendar
+            </button>
+            <a href="pay-now.html" class="btn-primary">
+              💳 Pay Now
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer Mount -->
+    <div id="footer-mount"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="../shared/js/config.js"></script>
+  <script src="../shared/js/helpers.js"></script>
+  <script src="../shared/js/auth-guard.js"></script>
+  <script src="component/loader.js"></script>
+  <script src="js/tenant-dashboard.js"></script>
+</body>
+</html>
+

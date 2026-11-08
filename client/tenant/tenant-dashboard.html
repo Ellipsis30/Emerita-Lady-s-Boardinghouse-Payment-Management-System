@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tenant Dashboard — Emerita Boardinghouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Shared design tokens -->
+  <link rel="stylesheet" href="../shared/css/tokens.css" />
+  <!-- Purple sidebar layout (mirrors landlady) -->
+  <link rel="stylesheet" href="css/tenant-layout.css" />
+  <!-- Page-specific styles -->
+  <link rel="stylesheet" href="css/dashboard.css" />
+
+  <style>
+    /* ── Reset & local tokens ────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:       #005ce6;
+      --bg:            #f3f0fa;
+      --surface:       #ffffff;
+      --border:        #e2e8f0;
+      --text:          #1e293b;
+      --muted:         #64748b;
+      --indigo:        #4f46e5;
+      --indigo-dk:     #4338ca;
+      --green:         #10b981;
+      --red:           #ef4444;
+      --amber:         #f59e0b;
+      --amber-bg:      #fffbeb;
+      --amber-bd:      #fde68a;
+      --amber-txt:     #92400e;
+      --red-bg:        #fef2f2;
+      --red-bd:        #fecaca;
+      --red-txt:       #991b1b;
+      --green-bg:      #ecfdf5;
+      --green-bd:      #a7f3d0;
+      --green-txt:     #065f46;
+      --radius:        10px;
+      --shadow:        0 2px 4px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+      --shadow-lg:     0 18px 40px rgba(15,23,42,0.18);
+    }
+
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* ── Cut-off banner ──────────────────────────────────────────────────────── */
+    .cutoff-banner {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+      border-radius: 8px; background: #991b1b; border: 1.5px solid #7f1d1d;
+      color: #fff; box-shadow: 0 4px 10px rgba(127,29,29,.15);
+      flex-shrink: 0; font-size: 13px; margin-bottom: 12px;
+    }
+    .cutoff-banner .alert-icon { flex-shrink: 0; }
+    .cutoff-banner .alert-body { flex: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .cutoff-banner .alert-title { font-size: 13px; font-weight: 700; }
+    .cutoff-banner .alert-sub   { font-size: 12px; opacity: 0.9; }
+    .cutoff-banner .alert-amount{ font-size: 13px; font-weight: 700; margin-left: auto; }
+
+    /* ── Due-date alert ──────────────────────────────────────────────────────── */
+    .due-alert {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+      border-radius: 8px; border: 1.5px solid transparent;
+      flex-shrink: 0; font-size: 13px; margin-bottom: 12px;
+    }
+    .due-alert.approaching { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber-txt); }
+    .due-alert.overdue     { background: var(--red-bg);   border-color: var(--red-bd);   color: var(--red-txt); }
+    .due-alert.critical    { background: #fff1f2;          border-color: #fecdd3;          color: #9f1239; }
+    .due-alert .alert-icon { flex-shrink: 0; }
+    .due-alert .alert-body { flex: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .due-alert .alert-title  { font-size: 13px; font-weight: 700; }
+    .due-alert .alert-sub    { font-size: 12px; opacity: 0.9; }
+    .due-alert .alert-amount { font-size: 13px; font-weight: 700; margin-left: auto; }
+    .due-alert .dismiss-btn {
+      background: none; border: none; cursor: pointer; color: inherit;
+      opacity: 0.6; padding: 2px; display: flex; align-items: center; transition: opacity 0.15s;
+    }
+    .due-alert .dismiss-btn:hover { opacity: 1; }
+
+    /* ── Stats strip ─────────────────────────────────────────────────────────── */
+    .stats-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .stat-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 18px; box-shadow: var(--shadow);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .stat-meta { display: flex; flex-direction: column; }
+    .stat-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 2px; }
+    .stat-value { font-size: 20px; font-weight: 800; color: var(--text); }
+    .stat-value.indigo { color: var(--indigo); }
+    .stat-value.green  { color: var(--green); }
+    .stat-value.red    { color: var(--red); }
+    .stat-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; background: var(--bg); flex-shrink: 0; }
+
+    /* ── Summary section ─────────────────────────────────────────────────────── */
+    .summary-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .section-label  { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+    .summary-hint   { font-size: 12px; color: var(--indigo); font-weight: 600; }
+
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+    }
+    @media (max-width: 1100px) { .summary-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 700px)  { .summary-grid { grid-template-columns: 1fr; } .stats-strip { grid-template-columns: 1fr; } }
+
+    .summary-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px 18px; box-shadow: var(--shadow);
+      cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;
+      transition: all 0.18s ease; user-select: none; min-height: 130px;
+      text-decoration: none; color: inherit;
+    }
+    .summary-card:hover { transform: translateY(-2px); border-color: var(--indigo); box-shadow: 0 8px 20px rgba(79,70,229,0.1); }
+    .summary-card.featured { background: linear-gradient(135deg, #fff 0%, #f5f7ff 100%); border-color: #c7d2fe; }
+
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+    .card-icon { width: 38px; height: 38px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+    .card-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; background: #e0e7ff; color: var(--indigo); }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .card-desc  { font-size: 12px; color: var(--muted); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-bottom {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--indigo); font-weight: 700;
+    }
+
+    #toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: #1e293b; color: #f8fafc; padding: 10px 18px; border-radius: 7px;
+      font-size: 12px; font-weight: 500; opacity: 0; transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none; z-index: 9999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+
+<body class="tenant-layout">
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       SIDEBAR (Auto-mounted by component/loader.js)
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <div id="sidebar-mount"></div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       MAIN WRAPPER — Header + Content + Footer
+       ══════════════════════════════════════════════════════════════════════════ -->
+  <div class="tenant-main-wrapper">
+
+    <!-- Top Header (Auto-mounted by component/loader.js) -->
+    <div id="header-mount"></div>
+
+    <!-- ── Main Content ─────────────────────────────────────────────────────── -->
+    <main class="tenant-app-main">
+
+      <!-- T-012: Cut-off banner -->
+      <div class="cutoff-banner show" id="cutoff-banner" role="alert">
+        <div class="alert-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </div>
+        <div class="alert-body">
+          <div class="alert-title" id="cutoff-title">Unpaid bill: service cut-off notice</div>
+          <div class="alert-sub" id="cutoff-sub">Cut-off date: October 25, 2026 · 10 day(s) left until service disconnection
+            <a href="billing-statement.html" style="color:#b91c1c;font-weight:700;text-decoration:underline;margin-left:6px;">View Bill →</a>
+          </div>
+          <div class="alert-amount" id="cutoff-amount">Amount due: ₱1,800.00</div>
+        </div>
+      </div>
+
+      <!-- T-009: Due-date banner -->
+      <div class="due-alert show normal" id="due-alert" role="alert">
+        <div class="alert-icon" id="alert-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+        </div>
+        <div class="alert-body">
+          <div class="alert-title" id="alert-title">🔔 Rent Due Soon</div>
+          <div class="alert-sub" id="alert-sub">Your rent is due in 10 day(s) on October 20, 2026.
+            <a href="billing-statement.html" style="color:var(--indigo);font-weight:700;text-decoration:underline;margin-left:6px;">View Bill →</a>
+          </div>
+          <div class="alert-amount" id="alert-amount">Amount due: ₱1,800.00</div>
+        </div>
+        <button class="dismiss-btn" id="dismiss-alert" aria-label="Dismiss due-date alert" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Stats strip -->
+      <div class="stats-strip">
+        <div class="stat-box">
+          <div class="stat-meta">
+            <div class="stat-label">Days Until Due</div>
+            <div class="stat-value indigo" id="stat-days">10</div>
+          </div>
+          <div class="stat-icon" style="background:#e0e7ff;color:var(--indigo);">⏱</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-meta">
+            <div class="stat-label">Amount Due</div>
+            <div class="stat-value" id="stat-amount">₱1,800.00</div>
+          </div>
+          <div class="stat-icon" style="background:#ecfdf5;color:var(--green);">₱</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-meta">
+            <div class="stat-label">Due Date</div>
+            <div class="stat-value" style="font-size:16px;" id="stat-due-date">October 20, 2026</div>
+          </div>
+          <div class="stat-icon" style="background:#fef3c7;color:var(--amber);">📅</div>
+        </div>
+      </div>
+
+      <!-- Section header -->
+      <div class="summary-header">
+        <span class="section-label">Dashboard Summary</span>
+        <span class="summary-hint">Click any section to view &amp; interact ↗</span>
+      </div>
+
+      <!-- Summary cards (Direct independent page navigation — no popup modals) -->
+      <div class="summary-grid">
+
+        <!-- Billing & Breakdown (T-010) -->
+        <a href="billing-statement.html" class="summary-card featured">
+          <div class="card-top">
+            <div class="card-icon" style="background:#e0e7ff;color:var(--indigo);">📊</div>
+            <span class="card-badge">T-010</span>
+          </div>
+          <div>
+            <div class="card-title">Billing &amp; Breakdown</div>
+            <div class="card-desc">Detailed monthly rent breakdown, utility charges, grace period &amp; dynamic penalties.</div>
+          </div>
+          <div class="card-bottom"><span>Current Cycle</span><span>Open Breakdown ↗</span></div>
+        </a>
+
+        <!-- Receipt History (T-021) -->
+        <a href="receipts.html" class="summary-card">
+          <div class="card-top">
+            <div class="card-icon" style="background:#ecfdf5;color:#059669;">🧾</div>
+            <span class="card-badge" style="background:#ecfdf5;color:#059669;">T-021</span>
+          </div>
+          <div>
+            <div class="card-title">Receipt History</div>
+            <div class="card-desc">Filter by month/year, paginate receipts, and inspect approved payment proofs.</div>
+          </div>
+          <div class="card-bottom"><span>Approved Records</span><span>View Receipts ↗</span></div>
+        </a>
+
+        <!-- Unit & Lease (T-014) -->
+        <a href="unit-lease.html" class="summary-card">
+          <div class="card-top">
+            <div class="card-icon" style="background:#ede9fe;color:#7c3aed;">🏠</div>
+            <span class="card-badge" style="background:#ede9fe;color:#7c3aed;">T-014</span>
+          </div>
+          <div>
+            <div class="card-title">Unit &amp; Lease</div>
+            <div class="card-desc">Assigned room specifications, stay dates, remaining days &amp; contract parameters.</div>
+          </div>
+          <div class="card-bottom"><span>Active Contract</span><span>View Unit ↗</span></div>
+        </a>
+
+        <!-- Room Reservation (T-015) -->
+        <a href="reservation.html" class="summary-card">
+          <div class="card-top">
+            <div class="card-icon" style="background:#ffe4e6;color:#e11d48;">🔒</div>
+            <span class="card-badge" style="background:#ffe4e6;color:#e11d48;">T-015</span>
+          </div>
+          <div>
+            <div class="card-title">Room Reservation</div>
+            <div class="card-desc">Select available rooms, lock units, and submit reservation deposit fees.</div>
+          </div>
+          <div class="card-bottom"><span>Pre-tenancy</span><span>Reserve Room ↗</span></div>
+        </a>
+
+        <!-- QR Code Payment (T-016) -->
+        <a href="pay-now.html" class="summary-card">
+          <div class="card-top">
+            <div class="card-icon" style="background:#ccfbf1;color:#0d9488;">📲</div>
+            <span class="card-badge" style="background:#ccfbf1;color:#0d9488;">T-016</span>
+          </div>
+          <div>
+            <div class="card-title">QR Code Payment</div>
+            <div class="card-desc">Auto-generate secure payment QR codes for fast GCash &amp; Maya transfers.</div>
+          </div>
+          <div class="card-bottom"><span>Instant Digital Pay</span><span>Pay via QR ↗</span></div>
+        </a>
+
+        <!-- Tenant Profile (T-013) -->
+        <a href="profile.html" class="summary-card">
+          <div class="card-top">
+            <div class="card-icon" style="background:#e0f2fe;color:#0284c7;">👤</div>
+            <span class="card-badge" style="background:#e0f2fe;color:#0284c7;">T-013</span>
+          </div>
+          <div>
+            <div class="card-title">Tenant Profile</div>
+            <div class="card-desc">Manage account information, registered email address, and security password.</div>
+          </div>
+          <div class="card-bottom"><span>Account Credentials</span><span>Edit Profile ↗</span></div>
+        </a>
+
+      </div>
+    </main>
+
+    <!-- Footer Mount (Auto-mounted by component/loader.js) -->
+    <div id="footer-mount"></div>
+
+  </div><!-- /.tenant-main-wrapper -->
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <!-- Payment Success Modal -->
+  <div id="payment-success-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);backdrop-filter:blur(6px);z-index:99999;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#fff;border-radius:24px;max-width:440px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);position:relative;border:2px solid #86efac;animation:popIn 0.35s ease;">
+      <div style="width:76px;height:76px;background:#dcfce7;border-radius:50%;color:#16a34a;display:flex;align-items:center;justify-content:center;font-size:38px;margin:0 auto 16px;box-shadow:0 8px 24px rgba(22,163,74,0.25);">✓</div>
+      <div style="font-size:22px;font-weight:800;color:#0f172a;margin-bottom:6px;">Payment Authorized!</div>
+      <div style="font-size:13px;color:#64748b;margin-bottom:20px;line-height:1.5;">Your payment was authorized on GCash / Maya. Now attach your payment receipt screenshot and verify your reference number below to submit proof to the landlady.</div>
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-align:left;font-size:13px;margin-bottom:20px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="color:#64748b;">Amount Paid</span><span style="font-weight:800;color:#16a34a;font-size:16px;" id="success-modal-amount">PHP 1,800.00</span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span style="color:#64748b;">Reference No.</span><span style="font-weight:700;color:#0f172a;font-family:monospace;" id="success-modal-ref">—</span></div>
+        <div style="display:flex;justify-content:space-between;"><span style="color:#64748b;">E-Wallet Status</span><span style="font-weight:700;color:#16a34a;background:#dcfce7;padding:3px 10px;border-radius:12px;font-size:11px;">AUTHORIZED / PAID</span></div>
+      </div>
+      <button type="button" class="btn-primary" onclick="redirectToUploadProof()" style="width:100%;padding:14px;font-size:15px;border-radius:14px;background:#16a34a;border:none;color:white;font-weight:700;cursor:pointer;margin-bottom:10px;">📸 Upload Receipt &amp; Submit Proof ➔</button>
+      <button type="button" class="btn-outline" onclick="closePaymentSuccessModal()" style="width:100%;padding:11px;font-size:13px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#64748b;font-weight:600;cursor:pointer;">View Statement &amp; Receipts History</button>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="../shared/js/config.js"></script>
+  <script src="../shared/js/helpers.js"></script>
+  <script src="../shared/js/auth-guard.js"></script>
+  <script src="component/loader.js"></script>
+  <script src="js/tenant-dashboard.js"></script>
+
+</body>
+</html>

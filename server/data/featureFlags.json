@@ -11,5 +11,6 @@
   "cloudinary": true,
   "ocr_space": true,
   "google_auth": true,
-  "stripe": true
+  "stripe": true,
+  "openstreetmap": true
 }

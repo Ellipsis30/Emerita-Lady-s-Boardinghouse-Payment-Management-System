@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verify Reset Code - Emerita Boardinghouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../shared/css/tokens.css" />
+  <link rel="stylesheet" href="css/auth.css" />
+</head>
+
+<body>
+
+  <div class="page-container">
+    <!-- Left Hero Panel -->
+    <aside class="hero-panel">
+      <div class="brand-title">EMERITA LADIES' BOARDING HOUSE</div>
+
+      <div class="hero-content">
+        <h1 class="hero-heading">
+          Management Portal.
+          <span class="highlight">Admin Control.</span>
+          Made Simple.
+        </h1>
+        <p class="hero-description">
+          Access the landlady administration dashboard to oversee tenants, monitor room assignments, review payments, and manage boardinghouse operations.
+        </p>
+      </div>
+
+      <div class="hero-footer"></div>
+    </aside>
+
+    <!-- Right Form Panel -->
+    <main class="form-panel">
+      <div class="form-container">
+        <div class="header">
+          <h2>Verify Reset Code</h2>
+          <p>We've sent a 6-digit verification code to your registered admin email.</p>
+        </div>
+
+        <!-- Email info badge -->
+        <div id="email-badge" class="email-info-badge" style="display: none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#754aba" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+          </svg>
+          <span>Code sent to: <strong id="sent-email">...</strong></span>
+        </div>
+
+        <div id="alert-box" class="alert" role="status" aria-live="polite"></div>
+
+        <form id="verify-form" onsubmit="handleVerify(event)">
+          <div class="form-group">
+            <label>6-Digit Verification Code</label>
+            <div class="otp-row" id="otp-inputs">
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="0" autofocus />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="1" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="2" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="3" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="4" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="5" />
+            </div>
+            <!-- Hidden input that holds the full joined OTP code for compatibility -->
+            <input type="hidden" id="code" name="code" />
+            <div class="hint">Tip: You can paste your entire 6-digit code directly into the first box.</div>
+          </div>
+
+          <button type="submit" id="btn-submit" class="btn">Verify Code</button>
+        </form>
+
+        <div class="footer-links">
+          <a href="forgot-password.html" class="back-link">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            <span>Request a different code</span>
+          </a>
+          <a href="login.html" class="code-link">Return to Login</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../shared/js/config.js"></script>
+  <script src="../shared/js/helpers.js"></script>
+  <script src="../shared/js/auth-guard.js"></script>
+  <script src="js/verify-reset-code.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pay Now — Emerita Boardinghouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../shared/css/tokens.css" />
+  <link rel="stylesheet" href="css/tenant-layout.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #005ce6;
+      --bg: #f3f0fa;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --indigo-dk: #4338ca;
+      --green: #10b981;
+      --red: #ef4444;
+      --radius: 10px;
+      --shadow: 0 2px 4px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .page-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .filter-tab {
+      padding: 6px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all 0.15s; font-family: inherit;
+    }
+    .filter-tab:hover { border-color: var(--indigo); color: var(--indigo); }
+    .filter-tab.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+
+    .payment-stepper { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+    .pay-card-section { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+    .pay-step-header { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+    .pay-step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--indigo); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; flex-shrink: 0; }
+
+    .qr-hero-box { display: flex; flex-direction: column; align-items: center; padding: 16px; background: #fff; border: 1px solid var(--border); border-radius: 8px; text-align: center; }
+    .profile-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .profile-input {
+      width: 100%; padding: 9px 12px; font-size: 13px; border: 1.5px solid var(--border); border-radius: 6px; outline: none; font-family: inherit; background: #fff; transition: border-color 0.15s;
+    }
+    .profile-input:focus { border-color: var(--indigo); }
+    .profile-input[readonly] { background: #f1f5f9 !important; color: #334155 !important; cursor: not-allowed; font-weight: 700; }
+
+    .upload-zone { border: 2px dashed #cbd5e1; border-radius: 8px; padding: 18px; text-align: center; background: #fff; cursor: pointer; transition: all 0.15s; display: block; }
+    .upload-zone:hover { border-color: var(--indigo); background: #f5f3ff; }
+    .receipt-preview-wrap { margin-top: 10px; display: none; align-items: center; gap: 12px; padding: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 7px; }
+    .receipt-preview-img { width: 56px; height: 56px; object-fit: cover; border-radius: 5px; border: 1px solid #10b981; }
+    .field-error-msg { font-size: 11px; color: #991b1b; margin-top: 4px; display: none; font-weight: 600; }
+
+    .btn-primary {
+      width: 100%; padding: 12px; background: var(--indigo); color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.15s; font-family: inherit;
+    }
+    .btn-primary:hover { background: var(--indigo-dk); }
+    .btn-outline { padding: 7px 14px; background: transparent; border: 1.5px solid var(--border); border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; font-family: inherit; }
+
+    #toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: #1e293b; color: #f8fafc; padding: 10px 18px; border-radius: 7px; font-size: 12px; font-weight: 500; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; z-index: 9999; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+
+<body class="tenant-layout">
+  <!-- Sidebar Mount -->
+  <div id="sidebar-mount"></div>
+
+  <!-- Main Wrapper -->
+  <div class="tenant-main-wrapper">
+    <!-- Header Mount -->
+    <div id="header-mount"></div>
+
+    <main class="tenant-app-main">
+      <div class="page-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h1 style="font-size:20px;font-weight:800;color:var(--text);">Pay Now</h1>
+            <p style="font-size:13px;color:var(--muted);margin-top:2px;">Scan QR to pay and submit proof, or schedule cash handover</p>
+          </div>
+          <div class="filter-tabs">
+            <button type="button" class="filter-tab active" id="tab-pay-qr" onclick="switchPayMethod('qr')">📲 Digital / QR</button>
+            <button type="button" class="filter-tab" id="tab-pay-stripe" onclick="switchPayMethod('stripe')" style="border-color:#c7d2fe;color:#4338ca;font-weight:600;">💳 Card (Stripe)</button>
+            <button type="button" class="filter-tab" id="tab-pay-cash" onclick="switchPayMethod('cash')">💵 Cash Notice</button>
+          </div>
+        </div>
+
+        <!-- 1. Digital QR Flow -->
+        <div id="flow-digital-qr" class="payment-stepper">
+          <!-- Step 1: QR Selection -->
+          <div class="pay-card-section">
+            <div class="pay-step-header" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="pay-step-num">1</span>
+                <span>Choose Payment QR / E-Wallet</span>
+              </div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                <button type="button" class="filter-tab active" id="tab-qr-dynamic" onclick="switchQrSource('dynamic')">⚡ Auto QRPh</button>
+                <button type="button" class="filter-tab" id="tab-qr-gcash" onclick="switchQrSource('gcash')" style="color:#0284c7;">💙 GCash QR</button>
+                <button type="button" class="filter-tab" id="tab-qr-maya" onclick="switchQrSource('maya')" style="color:#059669;">💚 Maya QR</button>
+              </div>
+            </div>
+
+            <!-- Auto QR View -->
+            <div id="view-qr-dynamic" class="qr-hero-box">
+              <div id="qr-loading-spinner" style="display:none;padding:30px;color:var(--muted);font-size:13px;">Generating QR Code…</div>
+              <img id="qr-image" src="" alt="Payment QR Code" style="width:170px;height:170px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:6px;display:none;" />
+              <div id="qr-placeholder" style="color:var(--muted);font-size:13px;padding:24px 10px;">Loading auto-generated QR code…</div>
+              <div style="font-size:13px;font-weight:700;color:var(--text);margin-top:4px;" id="qr-ref-display">REF: —</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">Scan using your phone's camera, GCash, or Maya</div>
+
+              <div id="qr-direct-link-container" style="display:none;margin-top:10px;width:100%;">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:8px;max-width:280px;margin:0 auto;">
+                  <a id="qr-direct-link" href="#" target="_blank" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:8px 16px;background:#f0fdf4;border:1.5px solid #86efac;color:#15803d;border-radius:20px;text-decoration:none;font-weight:700;width:100%;">📱 Open Demo Payment Screen ↗</a>
+                  <button type="button" id="btn-simulate-pay-success" onclick="simulatePaymentSuccessAndRedirect()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:8px 16px;background:#f8fafc;border:1.5px solid #cbd5e1;color:#1e293b;border-radius:20px;font-weight:700;cursor:pointer;width:100%;">⚡ Simulate Payment &amp; Upload Receipt</button>
+                </div>
+              </div>
+
+              <div id="qr-poll-status" style="display:none;align-items:center;justify-content:center;gap:6px;font-size:11px;color:#059669;margin-top:8px;font-weight:600;">
+                <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;"></span><span>Listening for phone payment…</span>
+              </div>
+            </div>
+
+            <!-- Landlady GCash View -->
+            <div id="view-qr-gcash" class="qr-hero-box" style="display:none;">
+              <img id="landlady-gcash-img" src="" alt="Landlady GCash QR" style="width:190px;height:190px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,0.08);background:#fff;padding:8px;border:1.5px solid #bae6fd;display:none;object-fit:contain;" />
+              <div id="landlady-gcash-empty" style="color:var(--muted);font-size:13px;padding:24px 10px;">
+                No GCash QR uploaded yet. Please use the Auto QRPh tab or ask your landlady.
+              </div>
+              <div style="font-size:14px;font-weight:800;color:#0369a1;margin-top:8px;" id="landlady-gcash-name">Account Name: Emerita M.</div>
+              <div style="font-size:14px;font-weight:700;color:#0f172a;margin-top:3px;font-family:monospace;" id="landlady-gcash-num">GCash: —</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:6px;max-width:340px;line-height:1.4;" id="landlady-gcash-instruct"></div>
+            </div>
+
+            <!-- Landlady Maya View -->
+            <div id="view-qr-maya" class="qr-hero-box" style="display:none;">
+              <img id="landlady-maya-img" src="" alt="Landlady Maya QR" style="width:190px;height:190px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,0.08);background:#fff;padding:8px;border:1.5px solid #a7f3d0;display:none;object-fit:contain;" />
+              <div id="landlady-maya-empty" style="color:var(--muted);font-size:13px;padding:24px 10px;">
+                No Maya QR uploaded yet. Please use the Auto QRPh tab or ask your landlady.
+              </div>
+              <div style="font-size:14px;font-weight:800;color:#047857;margin-top:8px;" id="landlady-maya-name">Account Name: Emerita M.</div>
+              <div style="font-size:14px;font-weight:700;color:#0f172a;margin-top:3px;font-family:monospace;" id="landlady-maya-num">Maya: —</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:6px;max-width:340px;line-height:1.4;" id="landlady-maya-instruct"></div>
+            </div>
+          </div>
+
+          <!-- Step 2: Payment Type & Fixed Amount -->
+          <div class="pay-card-section">
+            <div class="pay-step-header"><span class="pay-step-num">2</span><span>Payment Type &amp; Fixed Amount</span></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div>
+                <label class="profile-label" for="qr-payment-type">Payment Type</label>
+                <select id="qr-payment-type" class="profile-input" onchange="handlePaymentTypeChanged()">
+                  <option value="rent">Monthly Rent Payment</option>
+                  <option value="reservation">Room Reservation Fee</option>
+                </select>
+              </div>
+              <div>
+                <label class="profile-label" for="qr-payment-amount">Amount to Pay</label>
+                <input type="text" id="qr-payment-amount" class="profile-input" value="PHP 1,800.00" readonly disabled />
+              </div>
+            </div>
+          </div>
+
+          <div id="qr-payment-authorized-notice" style="display:none;background:#ecfdf5;border:1.5px solid #86efac;border-radius:10px;padding:12px 16px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:22px;">✅</span>
+              <div>
+                <div style="font-size:13px;font-weight:800;color:#065f46;">Payment Authorized on GCash / Maya!</div>
+                <div style="font-size:12px;color:#047857;margin-top:2px;">Step 1 complete. Now upload your payment receipt below and verify your reference number.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Upload Receipt -->
+          <div class="pay-card-section" id="section-upload-proof">
+            <div class="pay-step-header"><span class="pay-step-num">3</span><span>Upload Payment Receipt</span></div>
+            <label class="upload-zone" for="pay-receipt-file-input" id="dropzone-label">
+              <div style="font-size:24px;margin-bottom:4px;">📎</div>
+              <div style="font-size:13px;font-weight:700;color:var(--text);" id="pay-upload-prompt">Click to select payment receipt (JPG, PNG, PDF)</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:2px;">Maximum file size: 5 MB</div>
+              <input type="file" id="pay-receipt-file-input" accept=".jpg,.jpeg,.png,.pdf" style="display:none;" onchange="handleReceiptFileChosen(event)" />
+            </label>
+            <div id="receipt-upload-error" class="field-error-msg">Please attach your payment receipt (JPG, PNG, or PDF).</div>
+            <div id="receipt-preview-container" class="receipt-preview-wrap">
+              <img id="receipt-preview-thumbnail" class="receipt-preview-img" src="" alt="Proof preview" />
+              <div style="flex:1;min-width:0;">
+                <div id="receipt-preview-filename" style="font-size:12px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">proof.jpg</div>
+                <div id="receipt-preview-filesize" style="font-size:11px;color:var(--muted);">0 KB</div>
+              </div>
+              <button type="button" class="btn-outline" style="padding:4px 8px;font-size:11px;" onclick="removeChosenReceipt()">✕ Remove</button>
+            </div>
+          </div>
+
+          <!-- Step 4: Reference Number -->
+          <div class="pay-card-section">
+            <div class="pay-step-header"><span class="pay-step-num">4</span><span>Transaction Reference Number</span></div>
+            <label class="profile-label" for="pay-reference-input">Reference number provided by your payment provider</label>
+            <div id="ocr-autofill-badge" style="display:none;margin-bottom:6px;padding:6px 10px;background:#eff6ff;border:1px solid #c7d2fe;border-radius:6px;font-size:11px;color:#3730a3;display:flex;align-items:center;gap:6px;">
+              <span>🔍</span><span id="ocr-badge-text">Reference number auto-read from your receipt screenshot.</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="text" id="pay-reference-input" class="profile-input" placeholder="e.g. 102938475829 — or upload screenshot to auto-fill" maxlength="80" autocomplete="off" oninput="hideFieldError('reference-error')" style="flex:1;" />
+              <div id="ocr-scanning-spinner" style="display:none;font-size:11px;color:var(--muted);white-space:nowrap;padding:4px 8px;">🔍 Scanning…</div>
+            </div>
+            <div id="reference-error" class="field-error-msg">Transaction reference number is required.</div>
+          </div>
+
+          <div id="payment-submit-feedback" style="display:none;padding:12px 14px;border-radius:7px;font-size:13px;"></div>
+          <button type="button" id="btn-submit-digital-pay" class="btn-primary" onclick="submitDigitalPaymentProof()">🚀 Submit Payment Proof</button>
+        </div>
+
+        <!-- 2. Cash Notice Flow -->
+        <div id="flow-cash-notice" style="display:none;flex-direction:column;gap:14px;margin-top:16px;">
+          <div class="pay-card-section">
+            <div style="font-size:14px;font-weight:700;margin-bottom:6px;">💵 In-Person Cash Payment</div>
+            <div style="font-size:13px;color:var(--muted);line-height:1.5;">You may hand over cash directly to the landlady. Once you submit this notice, your payment will be marked pending landlady verification. No digital receipt upload is required.</div>
+          </div>
+          <div class="pay-card-section">
+            <label class="profile-label" for="cash-remarks">Optional Note / Handover Time</label>
+            <input type="text" id="cash-remarks" class="profile-input" placeholder="e.g. Will pay cash at the office on due date" maxlength="160" />
+          </div>
+          <div id="cash-feedback" style="display:none;padding:12px 14px;border-radius:7px;font-size:13px;"></div>
+          <button type="button" id="btn-submit-cash" class="btn-primary" onclick="submitCashNotice()">Submit Cash Payment Notice</button>
+        </div>
+
+        <!-- 3. Stripe Flow -->
+        <div id="flow-stripe" style="display:none;flex-direction:column;gap:14px;margin-top:16px;">
+          <div class="pay-card-section" style="background:#f8fafc;border:1.5px solid #c7d2fe;border-radius:10px;padding:18px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <span style="font-size:26px;">💳</span>
+              <div>
+                <div style="font-size:15px;font-weight:800;color:#1e1b4b;">Automated Card Checkout (Stripe)</div>
+                <div style="font-size:12px;color:var(--muted);">Pay securely using Visa, Mastercard, or debit card</div>
+              </div>
+            </div>
+            <div style="margin:12px 0;padding:12px;background:#fff;border-radius:8px;border:1px solid var(--border);">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;"><span style="color:var(--muted);">Payment For:</span><strong id="stripe-payment-for">Room Rent</strong></div>
+              <div style="display:flex;justify-content:space-between;font-size:15px;"><span style="font-weight:700;">Total Amount:</span><strong id="stripe-amount-display" style="color:var(--indigo);font-size:18px;">₱1,800.00</strong></div>
+            </div>
+            <div style="font-size:12px;color:#047857;background:#ecfdf5;padding:8px 12px;border-radius:6px;border:1px solid #a7f3d0;margin-bottom:14px;line-height:1.4;">✨ <strong>Instant &amp; Automated:</strong> Your bill will be automatically marked as <strong>PAID</strong> in real time. No receipt screenshot upload or manual verification required!</div>
+            <div id="stripe-feedback" style="display:none;padding:12px 14px;border-radius:7px;font-size:13px;margin-bottom:10px;"></div>
+            <button type="button" id="btn-stripe-checkout" class="btn-primary" onclick="startStripeCheckout()"><span>Pay with Stripe Checkout ↗</span></button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Footer Mount -->
+    <div id="footer-mount"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <!-- Scripts -->
+  <script src="../shared/js/config.js"></script>
+  <script src="../shared/js/helpers.js"></script>
+  <script src="../shared/js/auth-guard.js"></script>
+  <script src="component/loader.js"></script>
+  <script src="js/tenant-dashboard.js"></script>
+</body>
+</html>
+
