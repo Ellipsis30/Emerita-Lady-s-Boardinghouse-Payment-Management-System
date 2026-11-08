@@ -16,9 +16,31 @@ const { isEnabled } = require("../config/featureFlags");
  * @param {string} options.html    - HTML body of the email
  * @returns {Promise<Object>} Resolves when sent or simulated successfully
  */
+// One transporter for the process — creating a new SMTP connection per email
+// adds a full TLS handshake to every OTP/reminder and exhausts Gmail limits.
+let transporter = null;
+
+function getTransporter() {
+  if (!transporter) {
+    transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 20000,
+    });
+  }
+  return transporter;
+}
+
 const sendEmail = async ({ to, subject, html }) => {
   const isKillSwitchActive = !isEnabled("email_service");
-  const isConfigMissing = !process.env.EMAIL_USER || !process.env.EMAIL_PASS || process.env.EMAIL_USER.trim() === "";
+  const user = process.env.EMAIL_USER;
+  const pass = process.env.EMAIL_PASS;
+  const isConfigMissing = !user || !pass || user.trim() === "" || pass.trim() === "";
 
   // ── Graceful Fallback / Mock Mode ─────────────────────────────────────────
   if (isKillSwitchActive || isConfigMissing) {
@@ -26,15 +48,19 @@ const sendEmail = async ({ to, subject, html }) => {
       ? "[KILL SWITCH ACTIVE] External email_service is disabled"
       : "[MOCK MODE] EMAIL_USER / EMAIL_PASS is empty in .env";
 
-    // Extract OTP if present in the HTML template for quick developer convenience
-    const otpMatch = html && html.match(/<span[^>]*font-size:\s*40px[^>]*>([0-9]{6})<\/span>/);
-    const otpNotice = otpMatch ? ` >>> [DEVELOPER OTP: ${otpMatch[1]}] <<<` : "";
+    // Never print OTPs or recipient addresses in production logs.
+    if (process.env.NODE_ENV !== "production") {
+      const otpMatch = html && html.match(/<span[^>]*font-size:\s*40px[^>]*>([0-9]{6})<\/span>/);
+      const otpNotice = otpMatch ? ` >>> [DEVELOPER OTP: ${otpMatch[1]}] <<<` : "";
 
-    console.log(`\n======================================================`);
-    console.log(`✉️  ${reason}`);
-    console.log(`   To:      ${to}`);
-    console.log(`   Subject: ${subject}${otpNotice}`);
-    console.log(`======================================================\n`);
+      console.log(`\n======================================================`);
+      console.log(`✉️  ${reason}`);
+      console.log(`   To:      ${to}`);
+      console.log(`   Subject: ${subject}${otpNotice}`);
+      console.log(`======================================================\n`);
+    } else {
+      console.warn(`[EMAIL] ${reason}. Email simulated.`);
+    }
 
     return {
       success: true,
@@ -44,22 +70,14 @@ const sendEmail = async ({ to, subject, html }) => {
   }
 
   // ── Real Gmail SMTP Delivery ──────────────────────────────────────────────
-  const transporter = nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
-  });
-
   const mailOptions = {
-    from: `"Emerita Boardinghouse" <${process.env.EMAIL_USER}>`,
+    from: `"Emerita Boardinghouse" <${user}>`,
     to,
     subject,
     html,
   };
 
-  const info = await transporter.sendMail(mailOptions);
+  const info = await getTransporter().sendMail(mailOptions);
   return info;
 };
 

@@ -639,22 +639,23 @@
   // Load existing QR settings
   async function loadQrSettings() {
     try {
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      const token = localStorage.getItem('landladyToken') || sessionStorage.getItem('landladyToken');
       const res = await fetch('/api/landlady/payment-qr', { headers: { Authorization: 'Bearer ' + token } });
       if (!res.ok) return;
       const data = await res.json();
-      if (data.gcashAccountName)   document.getElementById('gcashAccountName').value   = data.gcashAccountName;
-      if (data.gcashAccountNumber) document.getElementById('gcashAccountNumber').value = data.gcashAccountNumber;
-      if (data.mayaAccountName)    document.getElementById('mayaAccountName').value    = data.mayaAccountName;
-      if (data.mayaAccountNumber)  document.getElementById('mayaAccountNumber').value  = data.mayaAccountNumber;
-      if (data.instructions)       document.getElementById('qrInstructions').value     = data.instructions;
-      if (data.gcashQrUrl) {
+      const settings = data.settings || data;
+      if (settings.gcashAccountName)   document.getElementById('gcashAccountName').value   = settings.gcashAccountName;
+      if (settings.gcashAccountNumber) document.getElementById('gcashAccountNumber').value = settings.gcashAccountNumber;
+      if (settings.mayaAccountName)    document.getElementById('mayaAccountName').value    = settings.mayaAccountName;
+      if (settings.mayaAccountNumber)  document.getElementById('mayaAccountNumber').value  = settings.mayaAccountNumber;
+      if (settings.instructions)       document.getElementById('qrInstructions').value     = settings.instructions;
+      if (settings.gcashQrUrl) {
         const p = document.getElementById('gcashQrPreview');
-        p.src = data.gcashQrUrl; p.style.display = 'block';
+        p.src = settings.gcashQrUrl; p.style.display = 'block';
       }
-      if (data.mayaQrUrl) {
+      if (settings.mayaQrUrl) {
         const p = document.getElementById('mayaQrPreview');
-        p.src = data.mayaQrUrl; p.style.display = 'block';
+        p.src = settings.mayaQrUrl; p.style.display = 'block';
       }
     } catch (_) {}
   }
@@ -666,7 +667,7 @@
     const btn = document.getElementById('btnSaveQr');
     btn.disabled = true; btn.textContent = 'Saving…';
     try {
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token');
+      const token = localStorage.getItem('landladyToken') || sessionStorage.getItem('landladyToken');
       const fd = new FormData();
       fd.append('gcashAccountName',   document.getElementById('gcashAccountName').value);
       fd.append('gcashAccountNumber', document.getElementById('gcashAccountNumber').value);

@@ -44,8 +44,13 @@ async function createCheckoutSession({
     };
   }
 
+  const numericAmount = Number(amount);
+  if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+    throw new Error("Invalid payment amount.");
+  }
+
   const secretKey = process.env.STRIPE_SECRET_KEY.trim();
-  const unitAmountInCentavos = Math.round(Number(amount) * 100);
+  const unitAmountInCentavos = Math.round(numericAmount * 100);
 
   const productLabel =
     type === "reservation"
@@ -123,9 +128,31 @@ async function retrieveSession(sessionId) {
   return response.data;
 }
 
+/**
+ * Confirms a Checkout Session actually belongs to this payment before approving it.
+ * Without this, a tenant could pass a different paid session ID and get their own
+ * pending payment auto-approved.
+ */
+function sessionMatchesPayment(session, payment) {
+  if (!session || !payment) return false;
+
+  // Demo checkout (no Stripe keys configured) has no live metadata to compare.
+  if (session.mode === "demo") return session.payment_status === "paid";
+
+  if (session.payment_status !== "paid") return false;
+  if ((session.currency || "").toLowerCase() !== "php") return false;
+
+  const expectedCents = Math.round(Number(payment.amount) * 100);
+  if (Number(session.amount_total) !== expectedCents) return false;
+  if (!session.client_reference_id || session.client_reference_id !== payment.referenceNumber) return false;
+
+  return true;
+}
+
 module.exports = {
   isConfigured,
   createCheckoutSession,
   retrieveSession,
+  sessionMatchesPayment,
 };
 

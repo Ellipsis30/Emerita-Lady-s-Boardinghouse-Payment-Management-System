@@ -36,10 +36,11 @@ async function verifyRecaptcha(req, res, next) {
           secret: secret,
           response: recaptchaToken.trim(),
         },
+        timeout: 10000,
       }
     );
 
-    const { success } = response.data;
+    const { success } = response.data || {};
 
     if (!success) {
       return res.status(403).json({ message: "reCAPTCHA verification failed. Please try again." });

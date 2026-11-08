@@ -14,10 +14,11 @@ const crypto = require("crypto");
  * Returns true when all three Cloudinary env variables are set.
  */
 function isConfigured() {
-  return Boolean(
-    process.env.CLOUDINARY_CLOUD_NAME &&
-    process.env.CLOUDINARY_API_KEY &&
-    process.env.CLOUDINARY_API_SECRET
+  const has = (value) => Boolean(value && value.trim() !== "");
+  return (
+    has(process.env.CLOUDINARY_CLOUD_NAME) &&
+    has(process.env.CLOUDINARY_API_KEY) &&
+    has(process.env.CLOUDINARY_API_SECRET)
   );
 }
 

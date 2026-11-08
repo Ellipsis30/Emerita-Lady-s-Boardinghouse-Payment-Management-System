@@ -89,17 +89,35 @@ const LABELS = {
 // ─────────────────────────────────────────────────────────────
 // Read the current flags from disk.
 // Falls back to DEFAULTS if the file is missing or corrupted.
+//
+// Cached in memory: isEnabled() is called several times per request,
+// so re-reading + parsing the JSON on every call was pure overhead.
+// Admin writes refresh the cache immediately.
 // ─────────────────────────────────────────────────────────────
+let cachedFlags = null;
+let cacheLoadedAt = 0;
+const CACHE_TTL_MS = 1000;
+
 function readFlags() {
+  const now = Date.now();
+  // shortcut: manual edits to the JSON can take up to 1s to appear; admin writes are instant.
+  if (cachedFlags && now - cacheLoadedAt < CACHE_TTL_MS) {
+    return { ...cachedFlags };
+  }
+
   try {
     if (fs.existsSync(FLAGS_FILE)) {
       const raw = fs.readFileSync(FLAGS_FILE, "utf8");
-      return { ...DEFAULTS, ...JSON.parse(raw) };
+      cachedFlags = { ...DEFAULTS, ...JSON.parse(raw) };
+      cacheLoadedAt = now;
+      return { ...cachedFlags };
     }
   } catch (err) {
     console.error("[FEATURE FLAGS] Could not read flags file, using defaults:", err.message);
   }
-  return { ...DEFAULTS };
+  cachedFlags = { ...DEFAULTS };
+  cacheLoadedAt = now;
+  return { ...cachedFlags };
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -111,6 +129,8 @@ function writeFlags(flags) {
       fs.mkdirSync(DATA_DIR, { recursive: true });
     }
     fs.writeFileSync(FLAGS_FILE, JSON.stringify(flags, null, 2), "utf8");
+    cachedFlags = { ...DEFAULTS, ...flags };
+    cacheLoadedAt = Date.now();
   } catch (err) {
     console.error("[FEATURE FLAGS] Could not save flags file:", err.message);
     throw err;

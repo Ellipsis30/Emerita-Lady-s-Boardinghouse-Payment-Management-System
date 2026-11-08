@@ -12,7 +12,7 @@ const FormData = require("form-data");
  * Returns true when the OCR_SPACE_API_KEY is configured in .env.
  */
 function isConfigured() {
-  return Boolean(process.env.OCR_SPACE_API_KEY);
+  return Boolean(process.env.OCR_SPACE_API_KEY && process.env.OCR_SPACE_API_KEY.trim() !== "");
 }
 
 /**

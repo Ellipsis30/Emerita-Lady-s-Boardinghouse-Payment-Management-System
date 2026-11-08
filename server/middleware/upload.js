@@ -124,3 +124,6 @@ function uploadReceipt(req, res, next) {
 }
 
 module.exports = uploadReceipt;
+// OCR previews are throwaway scans — keep them on local disk instead of
+// creating a permanent Cloudinary asset for every preview.
+module.exports.uploadPreview = diskUpload;

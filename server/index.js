@@ -8,6 +8,7 @@ const tenantAuthRouter = require("./routes/tenantAuth");
 const passwordResetRouter = require("./routes/passwordReset");
 const authRateLimiter = require("./middleware/authRateLimiter");
 const { isEnabled } = require("./config/featureFlags");
+const startBillingReminderScheduler = require("./services/billingReminderScheduler");
 
 
 const tenantBillingRoutes = require("./routes/tenantBilling");
@@ -16,7 +17,7 @@ const tenantNotificationRoutes = require("./routes/tenantNotifications");
 const tenantCashNoticeRoutes = require("./routes/tenantCashNotice");
 const tenantDigitalPaymentRoutes = require("./routes/tenantDigitalPayment");
 const tenantStatementRoutes = require("./routes/tenantStatement");
-const tenantReceiptsRoutes = require("./routes/tenantReceipts");
+const tenantReceiptHistoryRoutes = require("./routes/tenantReceiptHistory");
 
 const landladyTransactions = require("./routes/landladyTransactions");
 const landladyManualPayment = require("./routes/landladyManualPayment");
@@ -65,11 +66,14 @@ app.use("/api/landlady/tenants", landladyTenantRecords); // L-017 (after L-008 s
 app.use("/api/landlady/reminders", landladyReminders); // L-016
 app.use("/api/landlady/reservations", landladyReservations); // L-018
 app.use("/api/landlady", require("./routes/landladyPaymentQr"));
+app.use("/api/landlady", require("./routes/landladyBillReview"));
+app.use("/api/landlady", require("./routes/landladyApplianceFees"));
+app.use("/api/landlady", require("./routes/landladyBillingSettings"));
 
 app.use("/api/tenant/cash-notice", tenantCashNoticeRoutes);
 app.use("/api/tenant/digital-payment", tenantDigitalPaymentRoutes);
 app.use("/api/tenant/statement", tenantStatementRoutes);
-app.use("/api/tenant/receipts", tenantReceiptsRoutes);
+app.use("/api/tenant/receipts", tenantReceiptHistoryRoutes);
 
 app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");
@@ -103,6 +107,7 @@ mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
     console.log("Connected to MongoDB");
+    startBillingReminderScheduler();
     app.listen(5000, () => console.log("Server running on port 5000"));
   })
   .catch((err) => {

@@ -70,7 +70,6 @@
     }
 
     function closeSectionModal() {
-      stopPaymentStatusPolling();
       const modal = $('section-modal');
       if (modal) modal.classList.remove('show');
       document.querySelectorAll('.sidebar-link, .side-item').forEach(el => el.classList.remove('active'));
@@ -134,17 +133,25 @@
       loadLease(token);
       loadAvailableUnits(token);
 
+      // Pay Now page: load the landlady's uploaded QR codes and prefill from the URL.
+      if ($('flow-digital-qr')) {
+        const params = new URLSearchParams(window.location.search);
+        const type = params.get('type');
+        const select = $('qr-payment-type');
+        if (type && select) select.value = type;
+        handlePaymentTypeChanged();
+        switchQrSource('gcash');
+        fetchLandladyQrSettings();
+        const ref = params.get('ref');
+        const refInput = $('pay-reference-input');
+        if (ref && refInput) refInput.value = ref;
+      }
+
       const urlParams = new URLSearchParams(window.location.search);
       if (urlParams.get('payment') === 'success') {
         const paidRef = urlParams.get('ref') || '';
         showToast('✓ Payment completed and verified successfully!' + (paidRef ? ' (' + paidRef + ')' : ''), 5000);
         window.history.replaceState({}, document.title, window.location.pathname);
-      }
-
-      const pendingRef = sessionStorage.getItem('pending_upload_ref');
-      if (pendingRef) {
-        sessionStorage.removeItem('pending_upload_ref');
-        setTimeout(() => redirectToUploadProof(pendingRef), 450);
       }
     }
 
@@ -160,13 +167,9 @@
         let data = res.ok ? await res.json() : null;
 
         if (!data || !data.show) {
-          data = {
-            show: true,
-            cutOffDate: '2026-10-25T00:00:00.000Z',
-            daysLeft: 10,
-            amountDue: 1800,
-            message: 'Your bill is unpaid. 10 day(s) remain until service cut-off.'
-          };
+          banner.classList.remove('show');
+          banner.style.display = 'none';
+          return;
         }
 
         banner.classList.add('show');
@@ -183,30 +186,30 @@
         syncStatsWithCutoff(data);
       } catch (err) {
         console.error('[CUTOFF ERROR]', err);
-        if (banner) {
-          banner.classList.add('show');
-          banner.style.display = 'flex';
-          syncStatsWithCutoff({ daysLeft: 10, amountDue: 1800, dueDate: '2026-10-20T00:00:00.000Z' });
-        }
+        banner.classList.remove('show');
+        banner.style.display = 'none';
       }
     }
 
     function syncStatsWithCutoff(cutoffData) {
       if (!cutoffData) return;
-      const daysLeftVal = cutoffData.daysLeft != null ? cutoffData.daysLeft : 10;
+      const daysLeftVal = cutoffData.daysLeft;
       const daysEl = $('stat-days');
       if (daysEl) {
-        daysEl.textContent = daysLeftVal < 0 ? `${Math.abs(daysLeftVal)} overdue` : daysLeftVal;
-        daysEl.className = `stat-value ${daysLeftVal < 0 ? 'red' : daysLeftVal <= 1 ? 'red' : 'indigo'}`;
+        daysEl.textContent = daysLeftVal == null ? '—' : daysLeftVal < 0 ? `${Math.abs(daysLeftVal)} overdue` : daysLeftVal;
+        daysEl.className = `stat-value ${daysLeftVal == null ? '' : daysLeftVal < 0 || daysLeftVal <= 1 ? 'red' : 'indigo'}`;
       }
       const amountEl = $('stat-amount');
       if (amountEl) {
-        const amt = cutoffData.amountDue != null ? Number(cutoffData.amountDue) : 1800;
-        amountEl.textContent = `₱${amt.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+        amountEl.textContent = cutoffData.amountDue != null
+          ? `₱${Number(cutoffData.amountDue).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
+          : '—';
       }
       const dueDateEl = $('stat-due-date');
       if (dueDateEl) {
-        dueDateEl.textContent = cutoffData.dueDate ? fmtDate(cutoffData.dueDate) : (cutoffData.cutOffDate ? fmtDate(cutoffData.cutOffDate) : 'October 20, 2026');
+        dueDateEl.textContent = cutoffData.dueDate
+          ? fmtDate(cutoffData.dueDate)
+          : cutoffData.cutOffDate ? fmtDate(cutoffData.cutOffDate) : '—';
       }
     }
 
@@ -224,16 +227,7 @@
         }
 
         let data = res.ok ? await res.json() : null;
-        if (!data) {
-          data = {
-            show: true,
-            isPaid: false,
-            urgency: 'normal',
-            daysLeft: 10,
-            dueDate: '2026-10-20T00:00:00.000Z',
-            amountDue: 1800
-          };
-        }
+        if (!data) return;
         renderAlert(data);
         renderStats(data);
       } catch (err) {
@@ -326,7 +320,6 @@
             return;
           } catch (_) {}
         }
-        syncStatsWithCutoff({ daysLeft: 2, amountDue: 1800, dueDate: '2026-10-10T00:00:00.000Z' });
         return;
       }
 
@@ -364,20 +357,8 @@
         });
 
         if (res.status === 404) {
-          renderBillingDetail({
-            billingMonth: 'October 2026',
-            status: 'pending',
-            dueDate: '2026-10-10T00:00:00Z',
-            rentAmount: 1800,
-            utilitiesTotal: 0,
-            utilityCharges: [],
-            graceStatus: 'within grace period',
-            gracePeriodDays: 5,
-            daysLate: 0,
-            penaltyPerDay: 50,
-            penalty: 0,
-            totalDue: 1800
-          });
+          el.innerHTML = `<div style="text-align:center;padding:24px 0;color:var(--muted);font-size:14px;">
+            No billing breakdown yet.</div>`;
           return;
         }
 
@@ -504,12 +485,11 @@
         $('receipt-previous').disabled = receiptPage <= 1;
         $('receipt-next').disabled = receiptPage >= receiptPages;
       } catch (err) {
-        // Server is offline or returned an error — fall back to demo receipt data
-        console.warn('[RECEIPTS] Server unavailable, showing demo data:', err.message);
+        console.warn('[RECEIPTS] Could not load receipts:', err.message);
         receiptPage = 1;
         receiptPages = 1;
-        renderReceipts([]); // empty array triggers the dummy data block inside renderReceipts
-        $('receipt-page-label').textContent = 'Page 1 of 1 · Demo';
+        renderReceipts([]);
+        $('receipt-page-label').textContent = 'Page 1 of 1';
         $('receipt-previous').disabled = true;
         $('receipt-next').disabled = true;
       }
@@ -517,56 +497,8 @@
 
     function renderReceipts(payments) {
       if (!payments || !payments.length) {
-        payments = [
-          {
-            _id: 'demo-rcp-01',
-            referenceNumber: 'PAY-20261018-RCP001',
-            amount: 1800,
-            status: 'approved',
-            method: 'qr',
-            createdAt: '2026-10-18T10:30:00.000Z'
-          },
-          {
-            _id: 'demo-rcp-02',
-            referenceNumber: 'PAY-20260905-RCP002',
-            amount: 1800,
-            status: 'approved',
-            method: 'cash',
-            createdAt: '2026-09-05T09:15:00.000Z'
-          },
-          {
-            _id: 'demo-rcp-03',
-            referenceNumber: 'PAY-20260801-RCP003',
-            amount: 1800,
-            status: 'approved',
-            method: 'qr',
-            createdAt: '2026-08-01T14:20:00.000Z'
-          },
-          {
-            _id: 'demo-rcp-04',
-            referenceNumber: 'PAY-20260705-RCP004',
-            amount: 1850,
-            status: 'approved',
-            method: 'qr',
-            createdAt: '2026-07-05T08:45:00.000Z'
-          },
-          {
-            _id: 'demo-rcp-05',
-            referenceNumber: 'PAY-20260608-RCP005',
-            amount: 1800,
-            status: 'approved',
-            method: 'cash',
-            createdAt: '2026-06-08T11:00:00.000Z'
-          },
-          {
-            _id: 'demo-rcp-06',
-            referenceNumber: 'PAY-20260510-RCP006',
-            amount: 1800,
-            status: 'approved',
-            method: 'qr',
-            createdAt: '2026-05-10T09:30:00.000Z'
-          }
-        ];
+        $('receipt-list').innerHTML = '<div style="padding:20px 0;color:var(--muted);font-size:13px;">No approved receipts yet.</div>';
+        return;
       }
       $('receipt-list').innerHTML = payments.map((payment) => {
         const date = payment.paymentDate || payment.paidAt || payment.createdAt;
@@ -581,7 +513,7 @@
     async function loadReceiptDetail(paymentId, token) {
       let receipt = null;
       try {
-        if (token && paymentId && !paymentId.startsWith('demo-')) {
+        if (token && paymentId) {
           const res = await fetch(`${BASE}/api/tenant/receipts/${encodeURIComponent(paymentId)}`, {
             headers: { Authorization: `Bearer ${token}` },
           });
@@ -592,28 +524,20 @@
           }
         }
       } catch (err) {
-        console.warn('[RECEIPT FETCH FALLBACK TO DEMO]', err);
+        console.warn('[RECEIPT FETCH ERROR]', err);
       }
 
-      // Demo fallback if no receipt returned from server
-      const demoReceipts = {
-        'demo-rcp-01': { referenceNumber: 'PAY-20261018-RCP001', amount: 1800, status: 'approved', method: 'qr', paymentDate: new Date('2026-10-18T10:30:00.000Z'), billing: { billingMonth: new Date('2026-10-01T00:00:00.000Z'), rentAmount: 1800 } },
-        'demo-rcp-02': { referenceNumber: 'PAY-20260905-RCP002', amount: 1800, status: 'approved', method: 'cash', paymentDate: new Date('2026-09-05T09:15:00.000Z'), billing: { billingMonth: new Date('2026-09-01T00:00:00.000Z'), rentAmount: 1800 } },
-        'demo-rcp-03': { referenceNumber: 'PAY-20260801-RCP003', amount: 1800, status: 'approved', method: 'qr', paymentDate: new Date('2026-08-01T14:20:00.000Z'), billing: { billingMonth: new Date('2026-08-01T00:00:00.000Z'), rentAmount: 1800 } },
-        'demo-rcp-04': { referenceNumber: 'PAY-20260705-RCP004', amount: 1850, status: 'approved', method: 'qr', paymentDate: new Date('2026-07-05T08:45:00.000Z'), billing: { billingMonth: new Date('2026-07-01T00:00:00.000Z'), rentAmount: 1800 } },
-        'demo-rcp-05': { referenceNumber: 'PAY-20260608-RCP005', amount: 1800, status: 'approved', method: 'cash', paymentDate: new Date('2026-06-08T11:00:00.000Z'), billing: { billingMonth: new Date('2026-06-01T00:00:00.000Z'), rentAmount: 1800 } },
-        'demo-rcp-06': { referenceNumber: 'PAY-20260510-RCP006', amount: 1800, status: 'approved', method: 'qr', paymentDate: new Date('2026-05-10T09:30:00.000Z'), billing: { billingMonth: new Date('2026-05-01T00:00:00.000Z'), rentAmount: 1800 } },
-      };
       if (!receipt) {
-        receipt = demoReceipts[paymentId] || demoReceipts['demo-rcp-01'];
+        showToast('Could not load this receipt.');
+        return;
       }
 
       const billing = receipt.billing || {};
       const date = receipt.paymentDate || receipt.paidAt || receipt.createdAt || new Date();
-      const amount = Number(receipt.amount || 1800).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
+      const amount = Number(receipt.amount || 0).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
       const methodRaw = (receipt.paymentMethod || receipt.method || 'qr').toLowerCase();
       const method = methodRaw === 'cash' ? '💵 In-Person Cash Payment' : '📲 GCash / Maya QR (Digital)';
-      const reference = receipt.receiptNumber || receipt.referenceNumber || 'PAY-20261018-RCP001';
+      const reference = receipt.receiptNumber || receipt.referenceNumber || 'Receipt';
 
       let receiptImgSrc = '';
       if (typeof receipt.receiptImage === 'string' && receipt.receiptImage.trim()) {
@@ -640,7 +564,7 @@
         <div class="receipt-detail-row"><span>Transaction Reference</span><strong style="font-family:monospace;font-size:13px;letter-spacing:0.5px;">${escapeHtml(reference)}</strong></div>
         <div class="receipt-detail-row"><span>Payment Channel</span><strong>${escapeHtml(method)}</strong></div>
         <div class="receipt-detail-row"><span>Date &amp; Time Paid</span><strong>${fmtDate(date)}</strong></div>
-        <div class="receipt-detail-row"><span>Payment For</span><strong>Monthly Room Rent (Room 101)</strong></div>
+        <div class="receipt-detail-row"><span>Payment For</span><strong>Monthly Room Rent</strong></div>
         ${billing.billingMonth ? `<div class="receipt-detail-row"><span>Billing Cycle</span><strong>${fmtDate(billing.billingMonth)}</strong></div>` : ''}
         ${receiptImage}
       `;
@@ -677,19 +601,7 @@
         if (!res.ok) throw new Error('Failed to load notifications');
 
         const data = await res.json();
-        let items = data.notifications || [];
-
-        if (items.length === 0) {
-          const dummyNotifs = [
-            { title: 'Rent Due Reminder', message: 'Please be reminded that your rent payment for October is due on October 10, 2026.', type: 'reminder', createdAt: '2026-10-08T08:30:00Z' },
-            { title: 'Billing Dispatch: October 2026', message: 'Your new billing statement of ₱1,800.00 is now available for viewing.', type: 'billing', createdAt: '2026-10-01T10:00:00Z' },
-            { title: 'Scheduled Maintenance', message: 'The main gate will be under maintenance on October 12. Please use the back gate.', type: 'announcement', createdAt: '2026-10-05T14:15:00Z' }
-          ];
-          
-          items = type 
-            ? dummyNotifs.filter(n => n.type === type)
-            : dummyNotifs;
-        }
+        const items = data.notifications || [];
 
         if (countEl) countEl.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
 
@@ -776,11 +688,13 @@
         $('profile-firstname-display').textContent = data.firstName || '—';
         $('profile-lastname-display').textContent  = data.lastName || '—';
         $('profile-email-display').textContent      = data.email || '—';
+        $('profile-phone-display').textContent      = data.phone || '—';
         $('profile-since-display').textContent       = data.memberSince ? fmtDate(data.memberSince) : '—';
 
         $('edit-firstname').value = data.firstName || '';
         $('edit-lastname').value  = data.lastName || '';
         $('edit-email').value     = data.email || '';
+        $('edit-phone').value     = data.phone || '';
       } catch (err) {
         console.error('[PROFILE LOAD ERROR]', err);
       }
@@ -801,6 +715,8 @@
       $('edit-firstname').value = $('profile-firstname-display').textContent;
       $('edit-lastname').value  = $('profile-lastname-display').textContent;
       $('edit-email').value     = $('profile-email-display').textContent;
+      const phoneText = $('profile-phone-display').textContent;
+      $('edit-phone').value     = phoneText === '—' ? '' : phoneText;
     }
 
     async function saveProfile() {
@@ -810,6 +726,7 @@
       const firstName = $('edit-firstname').value.trim();
       const lastName  = $('edit-lastname').value.trim();
       const email     = $('edit-email').value.trim();
+      const phone     = $('edit-phone').value.trim();
       const currentPassword = $('edit-current-pw').value;
       const alertEl = $('profile-alert');
       const btn = $('btn-save-profile');
@@ -841,7 +758,7 @@
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ firstName, lastName, email, currentPassword }),
+          body: JSON.stringify({ firstName, lastName, email, phone, currentPassword }),
         });
         const data = await res.json();
 
@@ -854,6 +771,7 @@
         $('profile-firstname-display').textContent = data.firstName || firstName;
         $('profile-lastname-display').textContent  = data.lastName || lastName;
         $('profile-email-display').textContent      = data.email || email;
+        $('profile-phone-display').textContent      = data.phone || '—';
 
         const newName = `${data.firstName || firstName} ${data.lastName || lastName}`.trim();
         $('tenant-display-name').textContent = newName;
@@ -873,22 +791,16 @@
     /* ────────────────── T-014: Lease & Assigned Unit ───────────────────── */
     async function loadLease(token) {
       if (!$('lease-unit-name')) return;
-      const DUMMY_LEASE = {
-        unit: { unitNumber: 'Room 101', roomType: 'Single', floor: 1, capacity: 1 },
-        stayDates: { startDate: '2026-06-01T00:00:00.000Z', endDate: '2026-12-01T00:00:00.000Z', daysRemaining: 35 },
-        parameters: {
-          monthlyRent: 1800,
-          deposit: 1800,
-          terms: 'Rent payable on or before the 10th of each month. No overnight visitors. Standard boarding house guidelines apply.'
-        }
-      };
       try {
         const res = await fetch(`${BASE}/api/tenant/lease`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        let data = null;
-        if (res.ok) data = await res.json();
-        else data = DUMMY_LEASE;
+        if (res.status === 401) { forceLogout(); return; }
+        const data = await res.json();
+        if (!res.ok || !data.hasLease) {
+          $('lease-unit-name').textContent = 'No active lease';
+          return;
+        }
 
         if (data.unit) {
           $('lease-unit-name').textContent = `${data.unit.unitNumber} (${data.unit.roomType || 'Standard'})`;
@@ -904,26 +816,12 @@
           if (data.parameters.terms) $('lease-terms').textContent = data.parameters.terms;
         }
       } catch (err) {
-        console.warn('[LEASE] Using demo lease data:', err.message);
-        const data = DUMMY_LEASE;
-        $('lease-unit-name').textContent = `${data.unit.unitNumber} (${data.unit.roomType})`;
-        $('lease-floor-cap').textContent = `Floor ${data.unit.floor} • ${data.unit.capacity} Occupant(s)`;
-        $('lease-dates').textContent = `${fmtDate(data.stayDates.startDate)} – ${fmtDate(data.stayDates.endDate)}`;
-        $('lease-days-left').textContent = `${data.stayDates.daysRemaining} days remaining`;
-        $('lease-rate-deposit').textContent = `₱${Number(data.parameters.monthlyRent).toLocaleString('en-PH', { minimumFractionDigits: 2 })} / mo • Deposit: ₱${Number(data.parameters.deposit).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
-        $('lease-terms').textContent = data.parameters.terms;
+        console.warn('[LEASE] Could not load lease:', err.message);
+        $('lease-unit-name').textContent = 'Could not load lease';
       }
     }
 
     /* ─────────────── T-015: Available Units & Reservation ─────────────── */
-    const DUMMY_UNITS = [
-      { _id: '66f000000000000000000099', unitNumber: 'Room 102', roomType: 'Deluxe', monthlyRent: 1500, floor: 1, capacity: 2 },
-      { _id: '66f000000000000000000098', unitNumber: 'Room 201', roomType: 'Bedspace', monthlyRent: 800, floor: 2, capacity: 4 },
-      { _id: '66f000000000000000000097', unitNumber: 'Room 203', roomType: 'Single', monthlyRent: 1200, floor: 2, capacity: 1 },
-      { _id: '66f000000000000000000096', unitNumber: 'Room 301', roomType: 'Standard', monthlyRent: 1100, floor: 3, capacity: 1 },
-      { _id: '66f000000000000000000095', unitNumber: 'Room 302', roomType: 'Deluxe Twin', monthlyRent: 1600, floor: 3, capacity: 2 },
-    ];
-
     async function loadAvailableUnits(token) {
       const select = $('reserve-room-select');
       const btn = $('btn-submit-reservation');
@@ -934,29 +832,23 @@
         });
         if (!res.ok) throw new Error('Not available');
         const units = await res.json();
-        if (Array.isArray(units) && units.length > 0) {
-          select.innerHTML = '';
-          units.forEach(u => {
-            const opt = document.createElement('option');
-            opt.value = u._id;
-            opt.textContent = `${u.unitNumber} - ${u.roomType} (₱${Number(u.monthlyRent).toLocaleString()}/mo)`;
-            select.appendChild(opt);
-          });
-          if (btn) btn.disabled = false;
+        select.innerHTML = '';
+        if (!Array.isArray(units) || units.length === 0) {
+          select.innerHTML = '<option value="">No units available</option>';
+          if (btn) btn.disabled = true;
           return;
         }
-        throw new Error('Empty');
-      } catch (err) {
-        // Fallback to dummy units so UI is never empty
-        select.innerHTML = '';
-        DUMMY_UNITS.forEach(u => {
+        units.forEach(u => {
           const opt = document.createElement('option');
           opt.value = u._id;
           opt.textContent = `${u.unitNumber} - ${u.roomType} (₱${Number(u.monthlyRent).toLocaleString()}/mo)`;
           select.appendChild(opt);
         });
         if (btn) btn.disabled = false;
-        console.warn('[LOAD UNITS] Using demo unit list:', err.message);
+      } catch (err) {
+        select.innerHTML = '<option value="">Could not load units</option>';
+        if (btn) btn.disabled = true;
+        console.warn('[LOAD UNITS] Could not load available units:', err.message);
       }
     }
 
@@ -994,45 +886,25 @@
           msgBox.style.color = '#065f46';
           msgBox.style.border = '1px solid #a7f3d0';
           msgBox.innerHTML = `<strong>✓ Unit Locked!</strong> ${data.message}`;
-          showToast('✓ Unit locked! QR Code ready.');
+          showToast('✓ Unit locked! Pay via GCash/Maya and upload your receipt.');
           loadAvailableUnits(token);
 
-          // Render QR Code view
-          const qrView = $('reservation-qr-view');
-          const qrImg = $('reservation-qr-img');
+          const payView = $('reservation-payment-view');
           const refDisplay = $('reservation-ref-display');
-          const openCheckoutBtn = $('btn-open-res-checkout');
+          const goPayBtn = $('btn-go-pay-now');
 
-          const checkoutUrl = `demo-checkout.html?ref=${encodeURIComponent(data.payment.referenceNumber)}&amount=${encodeURIComponent(data.payment.amount)}&type=reservation`;
-
-          if (qrImg && data.qrCode) {
-            qrImg.src = data.qrCode;
-          }
           if (refDisplay) {
             refDisplay.textContent = `REF: ${data.payment.referenceNumber}`;
           }
-          if (openCheckoutBtn) {
-            openCheckoutBtn.onclick = () => {
-              window.open(checkoutUrl, 'demoPaymentWindow', 'width=460,height=780,scrollbars=yes,resizable=yes');
+          if (goPayBtn) {
+            goPayBtn.onclick = () => {
+              window.location.href = `pay-now.html?type=reservation&ref=${encodeURIComponent(data.payment.referenceNumber)}`;
             };
           }
-
-          if (qrView) {
-            qrView.style.display = 'block';
-            qrView.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          if (payView) {
+            payView.style.display = 'block';
+            payView.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
           }
-
-          // Listen for real-time payment confirmation
-          startPaymentStatusPolling(data.payment.referenceNumber, data.payment.amount);
-
-          // Once QR code appears, automatically launch demo checkout UI
-          setTimeout(() => {
-            const win = window.open(checkoutUrl, 'demoPaymentWindow', 'width=460,height=780,scrollbars=yes,resizable=yes');
-            if (!win || win.closed || typeof win.closed === 'undefined') {
-              // If popup blocked, notify user to click button
-              showToast('📱 Click "Open Demo E-Wallet Checkout" to complete simulated payment.');
-            }
-          }, 700);
         } else {
           msgBox.style.background = '#fef2f2';
           msgBox.style.color = '#991b1b';
@@ -1070,25 +942,10 @@
     /* ────────────────── T-019: Itemized Billing Statement ───────────────── */
     let currentStatementData = null;
 
-    const DUMMY_STATEMENT = {
-      tenantName: 'Maria Santos',
-      roomUnit: 'Room 101 (Single)',
-      billingMonth: '2026-10-01T00:00:00.000Z',
-      dueDate: '2026-10-10T00:00:00.000Z',
-      status: 'Unpaid',
-      totalDue: 2050,
-      lines: {
-        rent: 1800,
-        applianceFees: [
-          { name: 'Electric Fan', amount: 50 },
-          { name: 'Personal Ref', amount: 100 }
-        ],
-        penalty: { amount: 100, daysLate: 2, reason: '2 days past 5-day grace period' },
-        utilities: [
-          { label: 'Water (shared)', amount: 0 }
-        ]
-      }
-    };
+    function renderNoStatement(message) {
+      const tbody = $('stmt-table-body');
+      if (tbody) tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;padding:20px;color:var(--muted);font-size:13px;">${escapeHtml(message)}</td></tr>`;
+    }
 
     async function loadStatement(token) {
       const tbody = $('stmt-table-body');
@@ -1099,8 +956,8 @@
         });
         if (res.status === 401) { forceLogout(); return; }
         if (!res.ok) {
-          currentStatementData = DUMMY_STATEMENT;
-          renderStatement(DUMMY_STATEMENT);
+          currentStatementData = null;
+          renderNoStatement('No billing statement yet.');
           return;
         }
 
@@ -1108,9 +965,9 @@
         currentStatementData = data;
         renderStatement(data);
       } catch (err) {
-        console.warn('[STATEMENT] Using demo statement data:', err.message);
-        currentStatementData = DUMMY_STATEMENT;
-        renderStatement(DUMMY_STATEMENT);
+        console.warn('[STATEMENT] Could not load statement:', err.message);
+        currentStatementData = null;
+        renderNoStatement('Could not load your billing statement.');
       }
     }
 
@@ -1294,88 +1151,6 @@
           amountInput.value = 'PHP 0.00';
         }
       }
-
-      generateQrCodeForType(type);
-    }
-
-    async function generateQrCodeForType(type = 'rent') {
-      const img = $('qr-image');
-      const placeholder = $('qr-placeholder');
-      const spinner = $('qr-loading-spinner');
-      const refDisplay = $('qr-ref-display');
-
-      const token = getToken();
-      if (!token) {
-        if (spinner) spinner.style.display = 'none';
-        if (img) img.style.display = 'none';
-        if (placeholder) {
-          placeholder.innerHTML = '<span style="color:var(--amber-txt);">⚠️ Please log in to generate payment QR code.</span>';
-          placeholder.style.display = 'block';
-        }
-        if (refDisplay) refDisplay.textContent = 'REF: —';
-        return;
-      }
-
-      if (spinner) spinner.style.display = 'block';
-      if (placeholder) placeholder.style.display = 'none';
-      if (img) img.style.display = 'none';
-      if (refDisplay) refDisplay.textContent = 'REF: Generating…';
-
-      try {
-        const billingId = (type === 'rent' && currentStatementData?.billingId) ? currentStatementData.billingId : undefined;
-        const res = await fetch(`${BASE}/api/tenant/payment/qr`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`
-          },
-          body: JSON.stringify({ type, billingId })
-        });
-        const data = await res.json();
-        if (res.ok && data.qrCode) {
-          if (img) {
-            img.src = data.qrCode;
-            img.style.display = 'block';
-          }
-          if (placeholder) placeholder.style.display = 'none';
-          if (refDisplay) {
-            refDisplay.textContent = `REF: ${data.referenceNumber}`;
-          }
-          if (data.checkoutUrl) {
-            const directLink = $('qr-direct-link');
-            const linkBox = $('qr-direct-link-container');
-            if (directLink) directLink.href = data.checkoutUrl;
-            if (linkBox) linkBox.style.display = 'block';
-          }
-          if (data.landladyQrSettings) {
-            renderLandladyQrSettings(data.landladyQrSettings);
-          }
-          // Start live listener for phone scanning confirmation
-          startPaymentStatusPolling(data.referenceNumber, data.amount);
-          // Pre-populate reference number input as a convenience
-          const refInput = $('pay-reference-input');
-          if (refInput && !refInput.value) {
-            refInput.value = data.referenceNumber;
-          }
-        } else {
-          if (img) img.style.display = 'none';
-          if (placeholder) {
-            placeholder.innerHTML = `<span style="color:var(--red);">⚠️ ${data.message || 'Failed to generate QR code.'}</span><br><button type="button" class="btn-outline" style="margin-top:8px;padding:4px 10px;font-size:11px;" onclick="generateQrCodeForType('${type}')">🔄 Retry</button>`;
-            placeholder.style.display = 'block';
-          }
-          if (refDisplay) refDisplay.textContent = 'REF: —';
-        }
-      } catch (err) {
-        console.error('[QR GENERATE ERROR]', err);
-        if (img) img.style.display = 'none';
-        if (placeholder) {
-          placeholder.innerHTML = `<span style="color:var(--red);">⚠️ Server connection failed. Please ensure the backend is running.</span><br><button type="button" class="btn-outline" style="margin-top:8px;padding:4px 10px;font-size:11px;" onclick="generateQrCodeForType('${type}')">🔄 Retry</button>`;
-          placeholder.style.display = 'block';
-        }
-        if (refDisplay) refDisplay.textContent = 'REF: —';
-      } finally {
-        if (spinner) spinner.style.display = 'none';
-      }
     }
 
     function switchPayMethod(method) {
@@ -1403,25 +1178,20 @@
     }
 
     function switchQrSource(source) {
-      const dynamicView = $('view-qr-dynamic');
       const gcashView = $('view-qr-gcash');
       const mayaView = $('view-qr-maya');
-      const tabDyn = $('tab-qr-dynamic');
       const tabGcash = $('tab-qr-gcash');
       const tabMaya = $('tab-qr-maya');
 
-      [tabDyn, tabGcash, tabMaya].forEach(t => t?.classList.remove('active'));
-      [dynamicView, gcashView, mayaView].forEach(v => { if (v) v.style.display = 'none'; });
+      [tabGcash, tabMaya].forEach(t => t?.classList.remove('active'));
+      [gcashView, mayaView].forEach(v => { if (v) v.style.display = 'none'; });
 
-      if (source === 'gcash') {
-        if (gcashView) gcashView.style.display = 'flex';
-        tabGcash?.classList.add('active');
-      } else if (source === 'maya') {
+      if (source === 'maya') {
         if (mayaView) mayaView.style.display = 'flex';
         tabMaya?.classList.add('active');
       } else {
-        if (dynamicView) dynamicView.style.display = 'flex';
-        tabDyn?.classList.add('active');
+        if (gcashView) gcashView.style.display = 'flex';
+        tabGcash?.classList.add('active');
       }
     }
 
@@ -1539,18 +1309,15 @@
           // Redirect directly to official hosted Stripe Checkout
           window.location.href = data.url;
         } else {
-          // If in pending_keys mode (no STRIPE_SECRET_KEY in .env yet), offer demo auto-pay
-          const confirmDemo = confirm(
-            `STRIPE_SECRET_KEY is not configured yet in server/.env.\n\n` +
-            `Would you like to simulate a successful card checkout for Reference: ${data.referenceNumber} (₱${data.amount})?`
-          );
-          if (confirmDemo) {
-            confirmStripePayment(data.referenceNumber, data.sessionId);
-          } else {
-            if (btn) {
-              btn.disabled = false;
-              btn.innerHTML = '<span>Pay with Stripe Checkout ↗</span>';
-            }
+          if (feedback) {
+            feedback.style.display = 'block';
+            feedback.style.background = '#fef2f2';
+            feedback.style.color = '#991b1b';
+            feedback.textContent = 'Card checkout is unavailable. Please pay via GCash/Maya and upload your receipt.';
+          }
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span>Pay with Stripe Checkout ↗</span>';
           }
         }
       } catch (err) {
@@ -1765,9 +1532,6 @@
         const data = await res.json();
 
         if (res.ok) {
-          // Stop any leftover polling timer
-          stopPaymentStatusPolling();
-
           // Hide the initial "Payment Authorized on GCash / Maya! Step 1 complete..." guidance banner
           const authNotice = $('qr-payment-authorized-notice');
           if (authNotice) authNotice.style.display = 'none';
@@ -1847,8 +1611,17 @@
       btn.textContent = 'Submitting…';
 
       try {
-        const amount = currentStatementData?.totalDue || 1800;
+        const amount = currentStatementData?.totalDue;
         const billingId = currentStatementData?.billingId || undefined;
+        if (amount == null) {
+          feedback.style.display = 'block';
+          feedback.style.background = '#fef2f2';
+          feedback.style.color = '#991b1b';
+          feedback.textContent = 'No billing statement to pay. Please refresh and try again.';
+          btn.disabled = false;
+          btn.textContent = 'Submit Cash Payment Notice';
+          return;
+        }
         const res = await fetch(`${BASE}/api/tenant/cash-notice`, {
           method: 'POST',
           headers: {
@@ -1886,7 +1659,7 @@
     }
 
     /* ────────────────────────── T-008: Logout ──────────────────────────── */
-    $('btn-logout').addEventListener('click', () => {
+    $('btn-logout')?.addEventListener('click', () => {
       if (!confirm('Are you sure you want to log out?')) return;
       handleLogout();
     });
@@ -1939,7 +1712,7 @@
     }
 
     /* ────────────────────────── Dismiss alert (T-009) ─────────────────── */
-    $('dismiss-alert').addEventListener('click', () => {
+    $('dismiss-alert')?.addEventListener('click', () => {
       sessionStorage.setItem('dismissed_due_alert', 'true');
       const banner = $('due-alert');
       banner.style.transition = 'opacity 0.22s, transform 0.22s';
@@ -1955,217 +1728,10 @@
       return d.toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' });
     }
 
-    /* ────────────────────────── Payment Status Listener & Celebration Modal ── */
-    let paymentPollTimer = null;
-
-    function startPaymentStatusPolling(refNumber, amount) {
-      stopPaymentStatusPolling();
-      const pollStatus = $('qr-poll-status');
-      if (pollStatus) pollStatus.style.display = 'flex';
-      const resPollStatus = $('reservation-poll-status');
-      if (resPollStatus) resPollStatus.style.display = 'flex';
-
-      paymentPollTimer = setInterval(async () => {
-        try {
-          const res = await fetch(`${BASE}/api/tenant/payment/qr/status/${refNumber}`);
-          if (!res.ok) return;
-          const data = await res.json();
-          if (data && data.status === 'approved') {
-            stopPaymentStatusPolling();
-            // Flash green success banner FIRST, then redirect to upload proof after short delay
-            showPaymentApprovedFlash(refNumber);
-            setTimeout(() => {
-              redirectToUploadProof(refNumber, data.type || (refNumber.startsWith('RES-') ? 'reservation' : 'rent'));
-            }, 1800);
-            const token = getToken();
-            if (token) {
-              loadStatement(token);
-              loadReceipts(token);
-            }
-          }
-        } catch (e) {
-          // ignore transient poll error
-        }
-      }, 2000);
-    }
-
-    function stopPaymentStatusPolling() {
-      if (paymentPollTimer) {
-        clearInterval(paymentPollTimer);
-        paymentPollTimer = null;
-      }
-      const pollStatus = $('qr-poll-status');
-      if (pollStatus) pollStatus.style.display = 'none';
-      const resPollStatus = $('reservation-poll-status');
-      if (resPollStatus) resPollStatus.style.display = 'none';
-    }
-
-    let currentPendingPaymentRef = '';
-
-    function showPaymentSuccessModal(ref, amount) {
-      currentPendingPaymentRef = ref || '';
-      const modal = $('payment-success-modal');
-      const refEl = $('success-modal-ref');
-      const amtEl = $('success-modal-amount');
-      if (refEl) refEl.textContent = ref;
-      if (amtEl) {
-        amtEl.textContent = typeof amount === 'number'
-          ? `PHP ${amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-          : amount;
-      }
-      if (modal) {
-        modal.style.display = 'flex';
-      }
-      showToast(`🎉 Payment ${ref} authorized! Please upload your receipt.`);
-    }
-
-    async function simulatePaymentSuccessAndRedirect() {
-      const btn = $('btn-simulate-pay-success');
-      const refText = $('qr-ref-display')?.textContent.replace(/^REF:\s*/, '').trim() || '';
-      const ref = (refText && refText !== '—' && !refText.includes('Generating'))
-        ? refText
-        : 'PAY-DEMO-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Authorizing… ⌛';
-      }
-
-      try {
-        await fetch(`${BASE}/api/tenant/payment/qr/confirm-demo`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ referenceNumber: ref })
-        });
-      } catch (err) {
-        console.warn('Simulated payment notice error:', err);
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = '⚡ Simulate Payment &amp; Upload Receipt';
-        }
-      }
-
-      // Flash green success banner FIRST, then redirect to upload proof after short delay
-      showPaymentApprovedFlash(ref);
-      setTimeout(() => redirectToUploadProof(ref), 1800);
-    }
-
-    function showPaymentApprovedFlash(ref) {
-      // Create / reuse a floating green flash overlay
-      let flash = $('payment-approved-flash');
-      if (!flash) {
-        flash = document.createElement('div');
-        flash.id = 'payment-approved-flash';
-        flash.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999999;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(135deg,#059669,#10b981);color:#fff;padding:18px 24px;font-size:15px;font-weight:800;box-shadow:0 6px 30px rgba(5,150,105,0.45);animation:slideDownFadeIn 0.35s ease;letter-spacing:0.2px;';
-        flash.innerHTML = '<span style="font-size:28px;">✅</span><span>Payment Successfully Authorized! Please upload your receipt screenshot below.</span>';
-        document.body.appendChild(flash);
-      } else {
-        flash.style.display = 'flex';
-      }
-      // Auto-dismiss after 3s
-      clearTimeout(flash._dismissTimer);
-      flash._dismissTimer = setTimeout(() => {
-        flash.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
-        flash.style.opacity = '0';
-        flash.style.transform = 'translateY(-100%)';
-        setTimeout(() => { flash.style.display = 'none'; flash.style.opacity = ''; flash.style.transform = ''; }, 450);
-      }, 3000);
-    }
-
-    function redirectToUploadProof(ref, payType) {
-      const targetRef = ref || currentPendingPaymentRef || $('qr-ref-display')?.textContent.replace(/^REF:\s*/, '').trim() || '';
-      const resolvedType = payType || (targetRef.startsWith('RES-') ? 'reservation' : 'rent');
-      const modal = $('payment-success-modal');
-      if (modal) modal.style.display = 'none';
-
-      if (!window.location.pathname.endsWith('pay-now.html') && !$('flow-qr')) {
-        window.location.href = `pay-now.html?ref=${encodeURIComponent(targetRef)}&type=${encodeURIComponent(resolvedType)}&action=upload-proof`;
-        return;
-      }
-
-      // ── Reset any stale feedback from a previous submission ──
-      const oldFeedback = $('payment-submit-feedback');
-      if (oldFeedback) {
-        oldFeedback.style.display = 'none';
-        oldFeedback.innerHTML = '';
-      }
-      // Reset upload area to fresh state
-      removeChosenReceipt();
-
-      // Keep user in the Pay Now section
-      if ($('section-modal')) {
-        openSectionModal('pane-qr', 'Pay Now (Digital / QR)', 'T-016 / T-018');
-      }
-      switchPayMethod('qr');
-
-      // If this is for a reservation, set the dropdown and amount accordingly
-      const select = $('qr-payment-type');
-      if (select) {
-        select.value = resolvedType;
-      }
-      const amountInput = $('qr-payment-amount');
-      if (amountInput) {
-        const cfg = PAYMENT_CONFIG[resolvedType] || PAYMENT_CONFIG.rent;
-        amountInput.value = `PHP ${cfg.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
-      }
-
-      // Pre-fill reference number input and highlight it
-      const refInput = $('pay-reference-input');
-      if (refInput && targetRef && targetRef !== '—') {
-        refInput.value = targetRef;
-      }
-
-      // Show the guidance banner
-      const banner = $('qr-payment-authorized-notice');
-      if (banner) {
-        banner.style.display = 'block';
-      }
-
-      // Smoothly scroll down to Step 3: Upload Payment Receipt
-      const dropzone = $('dropzone-label') || $('pay-receipt-file-input');
-      if (dropzone) {
-        setTimeout(() => {
-          dropzone.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 200);
-        dropzone.style.transition = 'all 0.4s ease';
-        dropzone.style.borderColor = '#10b981';
-        dropzone.style.background = '#f0fdf4';
-        dropzone.style.boxShadow = '0 0 0 4px rgba(16, 185, 129, 0.25)';
-        if (refInput) {
-          refInput.style.transition = 'all 0.4s ease';
-          refInput.style.borderColor = '#10b981';
-          refInput.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.2)';
-        }
-        setTimeout(() => {
-          dropzone.style.borderColor = '';
-          dropzone.style.background = '';
-          dropzone.style.boxShadow = '';
-          if (refInput) {
-            refInput.style.borderColor = '';
-            refInput.style.boxShadow = '';
-          }
-        }, 3500);
-      }
-    }
-
-    function closePaymentSuccessModal() {
-      const modal = $('payment-success-modal');
-      if (modal) modal.style.display = 'none';
-      if (!$('section-modal')) {
-        window.location.href = 'receipts.html';
-        return;
-      }
-      closeSectionModal();
-      openSectionModal('pane-receipts', 'Payment Receipts', 'T-020 / T-021');
-    }
-
     /* ────────────────────────── Bootstrap ──────────────────────────────── */
     const storedToken = getToken();
     const urlParams = new URLSearchParams(window.location.search);
-    const redirectAction = urlParams.get('action') || (urlParams.get('payment') === 'success' ? 'upload-proof' : null);
     const redirectRef = urlParams.get('ref') || '';
-    const redirectType = urlParams.get('type') || '';
     const stripeStatus = urlParams.get('stripe_status');
     const stripeSessionId = urlParams.get('session_id');
 
@@ -2185,12 +1751,5 @@
             window.history.replaceState({}, document.title, window.location.pathname);
           } catch(e) {}
         }, 500);
-      } else if (redirectAction === 'upload-proof') {
-        setTimeout(() => redirectToUploadProof(redirectRef, redirectType), 400);
-      }
-    } else {
-      if (redirectAction === 'upload-proof') {
-        sessionStorage.setItem('pending_upload_ref', redirectRef);
-        sessionStorage.setItem('pending_upload_type', redirectType);
       }
     }

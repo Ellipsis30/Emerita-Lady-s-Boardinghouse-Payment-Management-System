@@ -19,10 +19,11 @@ let tokenExpiresAt = 0;
  * Checks whether Google Service Account credentials are fully configured in .env.
  */
 function isConfigured() {
-  return Boolean(
-    process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL &&
-    process.env.GOOGLE_PRIVATE_KEY &&
-    process.env.GOOGLE_CALENDAR_ID
+  const has = (value) => Boolean(value && value.trim() !== "");
+  return (
+    has(process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL) &&
+    has(process.env.GOOGLE_PRIVATE_KEY) &&
+    has(process.env.GOOGLE_CALENDAR_ID)
   );
 }
 
@@ -76,6 +77,9 @@ async function getAccessToken() {
  */
 function formatDate(date) {
   const d = new Date(date);
+  if (Number.isNaN(d.getTime())) {
+    throw new Error("Invalid date supplied to Google Calendar sync.");
+  }
   const yyyy = d.getUTCFullYear();
   const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
   const dd = String(d.getUTCDate()).padStart(2, "0");
@@ -147,6 +151,11 @@ async function syncBillEvent(bill) {
       const res = await axios.patch(patchUrl, eventPayload, { headers, timeout: 10000 });
       return { eventId: res.data.id, action: "updated" };
     } catch (err) {
+      // Expired cached token: drop it so the next call fetches a fresh one.
+      if (err.response && err.response.status === 401) {
+        cachedAccessToken = null;
+        tokenExpiresAt = 0;
+      }
       // If event was not found on Google Calendar, fall through to create a new one
       if (err.response && err.response.status !== 404) {
         throw new Error(err.response.data?.error?.message || err.message);

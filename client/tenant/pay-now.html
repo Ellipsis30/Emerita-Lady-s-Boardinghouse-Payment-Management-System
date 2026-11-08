@@ -114,37 +114,16 @@
                 <span>Choose Payment QR / E-Wallet</span>
               </div>
               <div style="display:flex;gap:4px;flex-wrap:wrap;">
-                <button type="button" class="filter-tab active" id="tab-qr-dynamic" onclick="switchQrSource('dynamic')">⚡ Auto QRPh</button>
-                <button type="button" class="filter-tab" id="tab-qr-gcash" onclick="switchQrSource('gcash')" style="color:#0284c7;">💙 GCash QR</button>
+                <button type="button" class="filter-tab active" id="tab-qr-gcash" onclick="switchQrSource('gcash')" style="color:#0284c7;">💙 GCash QR</button>
                 <button type="button" class="filter-tab" id="tab-qr-maya" onclick="switchQrSource('maya')" style="color:#059669;">💚 Maya QR</button>
               </div>
             </div>
 
-            <!-- Auto QR View -->
-            <div id="view-qr-dynamic" class="qr-hero-box">
-              <div id="qr-loading-spinner" style="display:none;padding:30px;color:var(--muted);font-size:13px;">Generating QR Code…</div>
-              <img id="qr-image" src="" alt="Payment QR Code" style="width:170px;height:170px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:6px;display:none;" />
-              <div id="qr-placeholder" style="color:var(--muted);font-size:13px;padding:24px 10px;">Loading auto-generated QR code…</div>
-              <div style="font-size:13px;font-weight:700;color:var(--text);margin-top:4px;" id="qr-ref-display">REF: —</div>
-              <div style="font-size:11px;color:var(--muted);margin-top:2px;">Scan using your phone's camera, GCash, or Maya</div>
-
-              <div id="qr-direct-link-container" style="display:none;margin-top:10px;width:100%;">
-                <div style="display:flex;flex-direction:column;align-items:center;gap:8px;max-width:280px;margin:0 auto;">
-                  <a id="qr-direct-link" href="#" target="_blank" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:8px 16px;background:#f0fdf4;border:1.5px solid #86efac;color:#15803d;border-radius:20px;text-decoration:none;font-weight:700;width:100%;">📱 Open Demo Payment Screen ↗</a>
-                  <button type="button" id="btn-simulate-pay-success" onclick="simulatePaymentSuccessAndRedirect()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:8px 16px;background:#f8fafc;border:1.5px solid #cbd5e1;color:#1e293b;border-radius:20px;font-weight:700;cursor:pointer;width:100%;">⚡ Simulate Payment &amp; Upload Receipt</button>
-                </div>
-              </div>
-
-              <div id="qr-poll-status" style="display:none;align-items:center;justify-content:center;gap:6px;font-size:11px;color:#059669;margin-top:8px;font-weight:600;">
-                <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;"></span><span>Listening for phone payment…</span>
-              </div>
-            </div>
-
             <!-- Landlady GCash View -->
-            <div id="view-qr-gcash" class="qr-hero-box" style="display:none;">
+            <div id="view-qr-gcash" class="qr-hero-box" style="display:flex;">
               <img id="landlady-gcash-img" src="" alt="Landlady GCash QR" style="width:190px;height:190px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,0.08);background:#fff;padding:8px;border:1.5px solid #bae6fd;display:none;object-fit:contain;" />
               <div id="landlady-gcash-empty" style="color:var(--muted);font-size:13px;padding:24px 10px;">
-                No GCash QR uploaded yet. Please use the Auto QRPh tab or ask your landlady.
+                No GCash QR uploaded yet. Please ask your landlady.
               </div>
               <div style="font-size:14px;font-weight:800;color:#0369a1;margin-top:8px;" id="landlady-gcash-name">Account Name: Emerita M.</div>
               <div style="font-size:14px;font-weight:700;color:#0f172a;margin-top:3px;font-family:monospace;" id="landlady-gcash-num">GCash: —</div>
@@ -155,7 +134,7 @@
             <div id="view-qr-maya" class="qr-hero-box" style="display:none;">
               <img id="landlady-maya-img" src="" alt="Landlady Maya QR" style="width:190px;height:190px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,0.08);background:#fff;padding:8px;border:1.5px solid #a7f3d0;display:none;object-fit:contain;" />
               <div id="landlady-maya-empty" style="color:var(--muted);font-size:13px;padding:24px 10px;">
-                No Maya QR uploaded yet. Please use the Auto QRPh tab or ask your landlady.
+                No Maya QR uploaded yet. Please ask your landlady.
               </div>
               <div style="font-size:14px;font-weight:800;color:#047857;margin-top:8px;" id="landlady-maya-name">Account Name: Emerita M.</div>
               <div style="font-size:14px;font-weight:700;color:#0f172a;margin-top:3px;font-family:monospace;" id="landlady-maya-num">Maya: —</div>

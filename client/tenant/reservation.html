@@ -78,9 +78,7 @@
             <div style="flex:1;min-width:200px;">
               <label class="profile-label" for="reserve-room-select">Select Available Unit</label>
               <select id="reserve-room-select" class="profile-input">
-                <option value="66f000000000000000000099">Room 102 - Deluxe (₱1,500/mo)</option>
-                <option value="66f000000000000000000098">Room 201 - Bedspace (₱800/mo)</option>
-                <option value="66f000000000000000000097">Room 203 - Single (₱1,200/mo)</option>
+                <option value="">Loading available units…</option>
               </select>
             </div>
             <div style="flex:1;min-width:160px;">
@@ -94,35 +92,26 @@
           </button>
           <div id="reservation-status-msg" style="display:none;padding:12px 16px;border-radius:8px;font-size:13px;"></div>
 
-          <!-- Dynamic QR Code & Demo Checkout View -->
-          <div id="reservation-qr-view" style="display:none;margin-top:14px;padding:20px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;text-align:center;">
+          <!-- Reservation payment instructions (landlady-uploaded QR + receipt upload) -->
+          <div id="reservation-payment-view" style="display:none;margin-top:14px;padding:20px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;text-align:center;">
             <div style="display:inline-flex;align-items:center;gap:6px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;padding:4px 14px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:14px;">
               <span>✓ Unit Locked</span> • <span>Pending Reservation Payment</span>
             </div>
 
             <div style="font-size:15px;color:var(--text);font-weight:700;margin-bottom:4px;">
-              Scan QR with GCash / Maya
+              Pay with GCash / Maya
             </div>
             <div style="font-size:12px;color:var(--muted);margin-bottom:14px;">
-              Point your phone camera to scan, or test using the interactive demo screen
-            </div>
-
-            <div style="display:flex;justify-content:center;margin-bottom:14px;">
-              <img id="reservation-qr-img" src="" alt="Reservation QR Code" style="width:200px;height:200px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,0.08);background:#fff;padding:8px;border:1px solid #e2e8f0;display:block;" />
+              Scan the landlady's uploaded QR in Pay Now, then upload your payment receipt.
             </div>
 
             <div style="font-size:15px;font-weight:800;color:var(--text);" id="reservation-ref-display">REF: —</div>
             <div style="font-size:13px;color:var(--muted);margin-top:2px;">Reservation Fee: <strong style="color:#059669;font-weight:800;">PHP 500.00</strong></div>
 
             <div style="margin-top:16px;">
-              <button type="button" id="btn-open-res-checkout" class="btn-primary" style="background:#005ce6;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:700;width:auto;">
-                <span>📱 Open Demo E-Wallet Checkout</span><span>→</span>
+              <button type="button" id="btn-go-pay-now" class="btn-primary" style="background:#005ce6;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:700;width:auto;">
+                <span>Go to Pay Now →</span>
               </button>
-            </div>
-
-            <div id="reservation-poll-status" style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:#059669;margin-top:14px;font-weight:600;">
-              <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;"></span>
-              <span>Listening for payment confirmation…</span>
             </div>
           </div>
         </div>
