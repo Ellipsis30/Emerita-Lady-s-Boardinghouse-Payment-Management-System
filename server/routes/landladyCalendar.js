@@ -6,7 +6,7 @@ const router = express.Router();
 
 router.get("/", authLandlady, controller.getCalendar);
 
-router.get("/google-sync-url", authLandlady, controller.getGoogleSyncUrl);
+router.post("/sync-one", authLandlady, controller.syncOne);
 
 router.post("/sync-all", authLandlady, controller.syncAll);
 

@@ -45,8 +45,10 @@ exports.ocrPreview = async (req, res) => {
     const result = await ocrSpace.scanReceipt({
       imageUrl: req.file.cloudinaryUrl || null,
       filePath: req.file.path || null,
+      buffer: req.file.buffer || null,
+      fileName: req.file.originalname || null,
     });
-    // Discard the preview file from disk (Cloudinary upload already permanent)
+    // Discard the preview file from disk if disk mode was used
     discardFile(req.file);
     return res.status(200).json({
       referenceNumber: result.referenceNumber,

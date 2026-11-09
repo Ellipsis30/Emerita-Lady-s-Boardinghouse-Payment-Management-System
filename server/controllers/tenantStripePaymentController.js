@@ -110,9 +110,10 @@ exports.createCheckoutSession = async (req, res) => {
       mode: session.mode,
     });
   } catch (err) {
-    console.error("[STRIPE CHECKOUT ERROR]", err);
+    const stripeMsg = err.response?.data?.error?.message;
+    console.error("[STRIPE CHECKOUT ERROR]", stripeMsg || err.message || err);
     return res.status(500).json({
-      message: "Could not start the card payment. Please try again.",
+      message: stripeMsg || "Could not start the card payment. Please try again.",
     });
   }
 };

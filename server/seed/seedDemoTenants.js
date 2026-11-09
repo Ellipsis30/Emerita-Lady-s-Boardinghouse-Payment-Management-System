@@ -6,6 +6,7 @@ const Unit = require("../models/Unit");
 const Lease = require("../models/Lease");
 const Billing = require("../models/Billing");
 const Payment = require("../models/Payment");
+const Notification = require("../models/Notification");
 
 const REAL_TENANT_EMAIL = "christianglanz1234@gmail.com";
 const DEMO_PASSWORD = "Tenant123!";
@@ -134,11 +135,91 @@ async function run() {
     dueDate: new Date("2026-11-27T00:00:00.000Z"),
     gracePeriodDays: 0,
     penaltyPerDay: 0,
-    cutOffDate: null,
+    cutOffDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
     status: "unpaid",
     reviewStatus: "sent",
     approvedAt: new Date(),
   });
+
+  // Seed historical approved receipts for Christian
+  const octBillReal = await Billing.create({
+    tenant: realTenant._id,
+    billingMonth: new Date("2026-10-01T00:00:00.000Z"),
+    rentAmount: 1800,
+    dueDate: new Date("2026-10-27T00:00:00.000Z"),
+    status: "paid",
+    reviewStatus: "approved",
+    approvedAt: new Date("2026-10-05T09:30:00.000Z"),
+  });
+  const sepBillReal = await Billing.create({
+    tenant: realTenant._id,
+    billingMonth: new Date("2026-09-01T00:00:00.000Z"),
+    rentAmount: 1800,
+    dueDate: new Date("2026-09-27T00:00:00.000Z"),
+    status: "paid",
+    reviewStatus: "approved",
+    approvedAt: new Date("2026-09-04T14:15:00.000Z"),
+  });
+  const augBillReal = await Billing.create({
+    tenant: realTenant._id,
+    billingMonth: new Date("2026-08-01T00:00:00.000Z"),
+    rentAmount: 1800,
+    dueDate: new Date("2026-08-27T00:00:00.000Z"),
+    status: "paid",
+    reviewStatus: "approved",
+    approvedAt: new Date("2026-08-03T11:00:00.000Z"),
+  });
+
+  await Payment.insertMany([
+    {
+      tenant: realTenant._id,
+      billing: octBillReal._id,
+      amount: 1800,
+      type: "rent",
+      method: "qr",
+      referenceNumber: "GCASH-20261005-901842",
+      status: "approved",
+      reviewedAt: new Date("2026-10-05T10:00:00.000Z"),
+      reviewNote: "Verified GCash payment for Room 101 October rent.",
+      createdAt: new Date("2026-10-05T09:30:00.000Z"),
+    },
+    {
+      tenant: realTenant._id,
+      billing: sepBillReal._id,
+      amount: 1800,
+      type: "rent",
+      method: "cash",
+      referenceNumber: "CASH-20260904-0012",
+      status: "approved",
+      reviewedAt: new Date("2026-09-04T14:20:00.000Z"),
+      reviewNote: "In-person cash handover at boardinghouse office.",
+      createdAt: new Date("2026-09-04T14:15:00.000Z"),
+    },
+    {
+      tenant: realTenant._id,
+      billing: augBillReal._id,
+      amount: 1800,
+      type: "rent",
+      method: "qr",
+      referenceNumber: "MAYA-20260803-348211",
+      status: "approved",
+      reviewedAt: new Date("2026-08-03T11:20:00.000Z"),
+      reviewNote: "Maya QR payment confirmed for August rent.",
+      createdAt: new Date("2026-08-03T11:00:00.000Z"),
+    },
+    {
+      tenant: realTenant._id,
+      billing: null,
+      amount: 1000,
+      type: "reservation",
+      method: "qr",
+      referenceNumber: "RES-20260728-119854",
+      status: "approved",
+      reviewedAt: new Date("2026-07-28T16:00:00.000Z"),
+      reviewNote: "Room 101 advance security reservation deposit verified.",
+      createdAt: new Date("2026-07-28T15:45:00.000Z"),
+    },
+  ]);
 
   // ── Demo tenants ────────────────────────────────────────────────────────
   for (const demo of DEMO_TENANTS) {
@@ -177,7 +258,7 @@ async function run() {
       dueDate: new Date(demo.bill.dueDate),
       gracePeriodDays: demo.bill.gracePeriodDays || 0,
       penaltyPerDay: demo.bill.penaltyPerDay || 0,
-      cutOffDate: null,
+      cutOffDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
       status: demo.bill.status,
       reviewStatus: "sent",
       approvedAt: new Date(),
@@ -206,14 +287,78 @@ async function run() {
     }))
   );
 
+  // ── Seed notifications for tenants ──────────────────────────────────────
+  const allTenants = await Tenant.find({});
+  const now = new Date();
+  await Notification.deleteMany({ tenant: { $in: allTenants.map(t => t._id) } });
+
+  for (const t of allTenants) {
+    const bill = await Billing.findOne({ tenant: t._id }).sort({ dueDate: 1 });
+    const billAmount = bill ? `₱${Number(bill.rentAmount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}` : "₱1,800.00";
+    await Notification.insertMany([
+      {
+        tenant: t._id,
+        type: "announcement",
+        title: "New Digital QR & Stripe Card Payments Available",
+        message: "You can now settle your monthly room rent and reservations via Landlady GCash / Maya QR codes or instant automated card checkout with Stripe on the 'Pay Now' page.",
+        isRead: false,
+        createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
+      },
+      {
+        tenant: t._id,
+        type: "reminder",
+        title: "Service Cut-off Notice Warning",
+        message: `Notice: The deadline for unpaid rent (${billAmount}) is approaching. Please settle your bill or upload your payment receipt to avoid boardinghouse service cut-off.`,
+        isRead: false,
+        billings: bill ? [bill._id] : [],
+        createdAt: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000),
+      },
+      {
+        tenant: t._id,
+        type: "announcement",
+        title: "Quiet Hours & Main Gate Lock Policy",
+        message: "Friendly reminder to all boardinghouse residents: Quiet hours start at 10:00 PM daily. The main gate is secured at 10:30 PM for tenant safety. Please notify the landlady in advance for late arrivals.",
+        isRead: true,
+        createdAt: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000),
+      },
+      {
+        tenant: t._id,
+        type: "announcement",
+        title: "Scheduled Water Tank Maintenance & Cleaning",
+        message: "Please be advised that the overhead water tank will undergo scheduled cleaning this Saturday from 9:00 AM to 1:00 PM. Water service will be temporarily interrupted during this period.",
+        isRead: true,
+        createdAt: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000),
+      },
+      {
+        tenant: t._id,
+        type: "reminder",
+        title: "Monthly Rent Payment Reminder",
+        message: `A friendly reminder that your monthly rent of ${billAmount} has been posted. You may submit proof of payment via digital QR upload or hand over cash directly to the office.`,
+        isRead: true,
+        billings: bill ? [bill._id] : [],
+        createdAt: new Date(now.getTime() - 4 * 24 * 60 * 60 * 1000),
+      },
+      {
+        tenant: t._id,
+        type: "billing",
+        title: "November 2026 Billing Statement Dispatched",
+        message: `Your monthly statement for November 2026 (${billAmount}) has been officially generated and dispatched. Please view your Billing Statement tab for breakdown details.`,
+        isRead: true,
+        billings: bill ? [bill._id] : [],
+        createdAt: new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000),
+      },
+    ]);
+  }
+
   const counts = await Promise.all([
     Tenant.countDocuments(),
     Unit.countDocuments(),
     Lease.countDocuments(),
     Billing.countDocuments(),
     Payment.countDocuments(),
+    Notification.countDocuments(),
   ]);
-  console.log(`Seeded: ${counts[0]} tenants, ${counts[1]} units, ${counts[2]} leases, ${counts[3]} billings, ${counts[4]} payments.`);
+  console.log(`Seeded: ${counts[0]} tenants, ${counts[1]} units, ${counts[2]} leases, ${counts[3]} billings, ${counts[4]} payments, ${counts[5]} notifications.`);
   console.log(`Demo tenant login password: ${DEMO_PASSWORD}`);
   await mongoose.disconnect();
 }

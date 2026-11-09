@@ -58,7 +58,7 @@ async function createCheckoutSession({
       : "Monthly Room Rent";
 
   const formParams = new URLSearchParams();
-  formParams.append("payment_method_types[0]", "card");
+  // Note: payment_method_types is deprecated by Stripe for Checkout Sessions (dynamic methods managed in Dashboard)
   formParams.append("mode", "payment");
   formParams.append("success_url", successUrl);
   formParams.append("cancel_url", cancelUrl);

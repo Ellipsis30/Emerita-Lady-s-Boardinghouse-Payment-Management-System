@@ -136,17 +136,17 @@ async function updateBillReview(req, res) {
         !name ||
         typeof fee.amount !== "number" ||
         !Number.isFinite(fee.amount) ||
-        fee.amount !== 100
+        fee.amount < 0
       ) {
         return res.status(400).json({
           message:
-            "Each appliance fee must have a name and an amount of exactly 100.",
+            "Each appliance fee must have a name and a non-negative amount.",
         });
       }
 
       normalizedFees.push({
         name,
-        amount: 100,
+        amount: Math.round(fee.amount * 100) / 100,
       });
     }
 
@@ -158,12 +158,7 @@ async function updateBillReview(req, res) {
       });
     }
 
-    if (bill.reviewStatus === "sent") {
-      return res.status(409).json({
-        message: "This bill was already sent and can no longer be edited.",
-      });
-    }
-
+    // Note: Lock removed for testing flexibility. Bills can be updated multiple times.
     bill.rentAmount = rentAmount;
     bill.applianceFees = normalizedFees;
     bill.reviewStatus = "draft";
@@ -219,12 +214,7 @@ async function approveSendBill(req, res) {
       });
     }
 
-    if (bill.reviewStatus === "sent") {
-      return res.status(409).json({
-        message: "This bill was already sent.",
-      });
-    }
-
+    // Note: Lock removed for testing flexibility. Bills can be approved & re-sent multiple times.
     if (!bill.tenant || !bill.tenant.email) {
       return res.status(400).json({
         message: "The tenant does not have a valid email address.",
@@ -248,11 +238,11 @@ async function approveSendBill(req, res) {
 
     const applianceRows = (bill.applianceFees || []).length
       ? bill.applianceFees
-          .map(
-            (fee) =>
-              `<li>${fee.name}: ₱${fee.amount.toFixed(2)}</li>`
-          )
-          .join("")
+        .map(
+          (fee) =>
+            `<li>${fee.name}: ₱${fee.amount.toFixed(2)}</li>`
+        )
+        .join("")
       : "<li>No additional appliance fees</li>";
 
     bill.reviewStatus = "sent";
@@ -301,8 +291,44 @@ async function approveSendBill(req, res) {
   }
 }
 
+// POST /api/landlady/billing/:billingId/reset-draft
+// Resets a bill back to draft status so it can be re-tested from scratch.
+async function resetBillDraft(req, res) {
+  try {
+    if (!mongoose.isValidObjectId(req.params.billingId)) {
+      return res.status(400).json({ message: "Invalid billing ID." });
+    }
+
+    const bill = await Billing.findById(req.params.billingId);
+    if (!bill) {
+      return res.status(404).json({
+        message: "Billing record not found.",
+      });
+    }
+
+    bill.reviewStatus = "draft";
+    bill.approvedAt = null;
+    await bill.save();
+
+    return res.status(200).json({
+      message: "Bill reset to draft status successfully.",
+      bill: {
+        id: bill._id,
+        reviewStatus: bill.reviewStatus,
+        approvedAt: bill.approvedAt,
+      },
+    });
+  } catch (err) {
+    console.error("[LANDLADY BILL RESET DRAFT ERROR]", err);
+    return res.status(500).json({
+      message: "Server error resetting bill to draft.",
+    });
+  }
+}
+
 module.exports = {
   getBillReview,
   updateBillReview,
   approveSendBill,
+  resetBillDraft,
 };

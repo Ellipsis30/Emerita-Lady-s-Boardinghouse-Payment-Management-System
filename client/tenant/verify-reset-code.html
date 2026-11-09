@@ -47,7 +47,7 @@
             <rect x="2" y="4" width="20" height="16" rx="2" />
             <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
           </svg>
-          <span>Code sent to: <strong id="user-email-display">...</strong></span>
+          <span>Code sent to: <strong id="sent-email" class="email-val">...</strong></span>
         </div>
 
         <div id="alert-box" class="alert"></div>
@@ -56,15 +56,16 @@
           <div class="form-group">
             <label>6-Digit Verification Code</label>
             <div class="otp-row" id="otp-inputs">
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="0" autofocus />
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="1" />
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="2" />
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="3" />
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="4" />
-              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-index="5" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="0" data-index="0" autofocus />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="1" data-index="1" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="2" data-index="2" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="3" data-index="3" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="4" data-index="4" />
+              <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="otp-digit" data-digit="5" data-index="5" />
             </div>
             <!-- Hidden input that holds the full joined OTP code for compatibility -->
-            <input type="hidden" id="reset-token" name="token" />
+            <input type="hidden" id="token" name="token" />
+            <input type="hidden" id="reset-token" name="reset-token" />
             <div class="hint">Tip: You can paste your entire 6-digit code directly into the first box.</div>
           </div>
 
@@ -87,7 +88,7 @@
   <script src="../shared/js/config.js"></script>
   <script src="../shared/js/helpers.js"></script>
   <script src="../shared/js/auth-guard.js"></script>
-  <script src="js/verify-reset-code.js"></script>
+  <script src="js/verify-reset-code.js?v=2.2"></script>
 </body>
 
 </html>

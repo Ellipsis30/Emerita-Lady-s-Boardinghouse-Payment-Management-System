@@ -66,6 +66,7 @@
 
     .upload-zone { border: 2px dashed #cbd5e1; border-radius: 8px; padding: 18px; text-align: center; background: #fff; cursor: pointer; transition: all 0.15s; display: block; }
     .upload-zone:hover { border-color: var(--indigo); background: #f5f3ff; }
+    .upload-zone.dragover { border-color: var(--indigo); background: #ede9fe; }
     .receipt-preview-wrap { margin-top: 10px; display: none; align-items: center; gap: 12px; padding: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 7px; }
     .receipt-preview-img { width: 56px; height: 56px; object-fit: cover; border-radius: 5px; border: 1px solid #10b981; }
     .field-error-msg { font-size: 11px; color: #991b1b; margin-top: 4px; display: none; font-weight: 600; }
@@ -173,12 +174,12 @@
           <!-- Step 3: Upload Receipt -->
           <div class="pay-card-section" id="section-upload-proof">
             <div class="pay-step-header"><span class="pay-step-num">3</span><span>Upload Payment Receipt</span></div>
-            <label class="upload-zone" for="pay-receipt-file-input" id="dropzone-label">
+            <label class="upload-zone" for="pay-receipt-file-input" id="dropzone-label" style="cursor:pointer;">
               <div style="font-size:24px;margin-bottom:4px;">📎</div>
               <div style="font-size:13px;font-weight:700;color:var(--text);" id="pay-upload-prompt">Click to select payment receipt (JPG, PNG, PDF)</div>
               <div style="font-size:11px;color:var(--muted);margin-top:2px;">Maximum file size: 5 MB</div>
-              <input type="file" id="pay-receipt-file-input" accept=".jpg,.jpeg,.png,.pdf" style="display:none;" onchange="handleReceiptFileChosen(event)" />
             </label>
+            <input type="file" id="pay-receipt-file-input" accept=".jpg,.jpeg,.png,.pdf" style="display:none;" onclick="this.value = null;" onchange="handleReceiptFileChosen(event)" />
             <div id="receipt-upload-error" class="field-error-msg">Please attach your payment receipt (JPG, PNG, or PDF).</div>
             <div id="receipt-preview-container" class="receipt-preview-wrap">
               <img id="receipt-preview-thumbnail" class="receipt-preview-img" src="" alt="Proof preview" />
@@ -194,7 +195,7 @@
           <div class="pay-card-section">
             <div class="pay-step-header"><span class="pay-step-num">4</span><span>Transaction Reference Number</span></div>
             <label class="profile-label" for="pay-reference-input">Reference number provided by your payment provider</label>
-            <div id="ocr-autofill-badge" style="display:none;margin-bottom:6px;padding:6px 10px;background:#eff6ff;border:1px solid #c7d2fe;border-radius:6px;font-size:11px;color:#3730a3;display:flex;align-items:center;gap:6px;">
+            <div id="ocr-autofill-badge" style="display:none;margin-bottom:6px;padding:6px 10px;background:#eff6ff;border:1px solid #c7d2fe;border-radius:6px;font-size:11px;color:#3730a3;align-items:center;gap:6px;">
               <span>🔍</span><span id="ocr-badge-text">Reference number auto-read from your receipt screenshot.</span>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">

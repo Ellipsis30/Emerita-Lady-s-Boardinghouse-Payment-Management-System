@@ -7,11 +7,13 @@
 
   // Elements
   const alertBox = document.getElementById("alert-box");
-  const hiddenToken = document.getElementById("token");
+  const hiddenToken = document.getElementById("token") || document.getElementById("reset-token");
   const submitBtn = document.getElementById("btn-submit");
   const emailBadge = document.getElementById("email-badge");
-  const sentEmailEl = document.getElementById("sent-email");
-  const otpInputs = Array.from(document.querySelectorAll("[data-digit]"));
+  const sentEmailEl = document.getElementById("sent-email") || document.getElementById("user-email-display");
+  const otpInputs = Array.from(
+    document.querySelectorAll("#otp-inputs input, .otp-digit, [data-digit], [data-index]")
+  );
 
   /* ── 1. Check for Passed Email ── */
   const urlParams = new URLSearchParams(window.location.search);

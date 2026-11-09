@@ -4,6 +4,7 @@ const {
   getBillReview,
   updateBillReview,
   approveSendBill,
+  resetBillDraft,
 } = require("../controllers/landladyBillReviewController");
 
 const router = express.Router();
@@ -28,6 +29,14 @@ router.post(
   "/billing/:billingId/approve-send",
   authLandlady,
   approveSendBill
+);
+
+// POST /api/landlady/billing/:billingId/reset-draft
+// Resets a bill back to draft status so it can be re-tested from scratch.
+router.post(
+  "/billing/:billingId/reset-draft",
+  authLandlady,
+  resetBillDraft
 );
 
 

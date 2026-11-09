@@ -45,12 +45,17 @@ exports.getCalendar = async (req, res) => {
       };
     });
 
+    const calendarId = (process.env.GOOGLE_CALENDAR_ID || "").trim();
+
     return res.status(200).json({
       year,
       month,
       dueDates,
       googleCalendarEnabled: isEnabled("google_calendar"),
       googleCalendarConfigured: googleCalendar.isConfigured(),
+      // Expose the registered Calendar ID so the frontend can build the embed/open link.
+      // Only expose when feature is enabled to avoid leaking config when disabled.
+      googleCalendarId: isEnabled("google_calendar") ? calendarId : null,
     });
   } catch (err) {
     console.error("[LANDLADY CALENDAR ERROR]", err);
@@ -58,10 +63,10 @@ exports.getCalendar = async (req, res) => {
   }
 };
 
-// ── GET /api/landlady/calendar/google-sync-url ──────────────────────────────
-// Generates a direct Google Calendar web event URL for a bill so the landlady
-// can add it to her Google Calendar with 1-click. Protected by kill switch.
-exports.getGoogleSyncUrl = async (req, res) => {
+// ── POST /api/landlady/calendar/sync-one ─────────────────────────────────────
+// Direct REST API synchronization: Syncs a single bill directly to the
+// registered Google Calendar ID via Service Account (no manual browser URL).
+exports.syncOne = async (req, res) => {
   try {
     if (!isEnabled("google_calendar")) {
       return res.status(503).json({
@@ -70,49 +75,45 @@ exports.getGoogleSyncUrl = async (req, res) => {
       });
     }
 
-    const { billingId } = req.query;
+    const { billingId } = req.body;
     if (!billingId) {
-      return res.status(400).json({ message: "billingId query param is required." });
+      return res.status(400).json({ message: "billingId is required." });
     }
 
-    const bill = await Billing.findById(billingId).populate("tenant", "firstName lastName").lean();
+    const bill = await Billing.findById(billingId).populate("tenant", "firstName lastName email");
     if (!bill) {
       return res.status(404).json({ message: "Billing record not found." });
     }
 
-    const tenantName = bill.tenant ? `${bill.tenant.firstName} ${bill.tenant.lastName}` : "Tenant";
-    const totalAmount = (bill.rentAmount || 0) + (bill.utilityCharges || []).reduce((sum, c) => sum + (c.amount || 0), 0);
-    const formattedAmount = Number(totalAmount).toLocaleString("en-PH");
-    const title = encodeURIComponent(`Rent Due: ${tenantName} (₱${formattedAmount})`);
-    const details = encodeURIComponent(
-      `Rent due date for ${tenantName}. Billing Month: ${bill.billingMonth || "Current"}. Total Due: ₱${formattedAmount}. Status: ${(bill.status || "unpaid").toUpperCase()}. Emerita Boardinghouse.`
-    );
-    const location = encodeURIComponent("Emerita Boardinghouse, Malaybalay City");
+    if (!googleCalendar.isConfigured()) {
+      return res.status(200).json({
+        success: true,
+        mode: "pending_credentials",
+        message: "Google Service Account credentials are not yet configured in .env (GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY, GOOGLE_CALENDAR_ID).",
+      });
+    }
 
-    const d = new Date(bill.dueDate);
-    const yyyy = d.getUTCFullYear();
-    const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-    const dd = String(d.getUTCDate()).padStart(2, "0");
-    const startDateStr = `${yyyy}${mm}${dd}`;
+    const result = await googleCalendar.syncBillEvent(bill);
 
-    // Google Calendar all-day event end date is exclusive (must be start date + 1 day)
-    const nextDay = new Date(d);
-    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
-    const nextYyyy = nextDay.getUTCFullYear();
-    const nextMm = String(nextDay.getUTCMonth() + 1).padStart(2, "0");
-    const nextDd = String(nextDay.getUTCDate()).padStart(2, "0");
-    const endDateStr = `${nextYyyy}${nextMm}${nextDd}`;
+    if (bill.googleCalendarEventId !== result.eventId) {
+      bill.googleCalendarEventId = result.eventId;
+      await bill.save();
+    }
 
-    // Standard Google Calendar web add link
-    const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&details=${details}&location=${location}&dates=${startDateStr}/${endDateStr}`;
+    const tenantName = bill.tenant
+      ? `${bill.tenant.firstName} ${bill.tenant.lastName}`
+      : "Tenant";
 
-    return res.json({
+    return res.status(200).json({
       success: true,
-      googleCalendarUrl,
+      mode: "live",
+      action: result.action,
+      eventId: result.eventId,
+      message: `Successfully ${result.action === "created" ? "added" : "updated"} "${tenantName}" rent event in Google Calendar.`,
     });
   } catch (err) {
-    console.error("[GOOGLE CALENDAR SYNC ERROR]", err);
-    return res.status(500).json({ message: "Failed to generate Google Calendar sync URL." });
+    console.error("[GOOGLE CALENDAR SYNC ONE ERROR]", err);
+    return res.status(500).json({ message: err.message || "Failed to sync bill to Google Calendar." });
   }
 };
 

@@ -29,14 +29,19 @@ exports.getCutoff = async (req, res) => {
       0
     );
 
+    // Only show cutoff notice banner when deadline is near (5 days or fewer before cut-off, or already past cut-off)
+    const isNearCutoff = daysLeft <= 5;
+
     return res.status(200).json({
-      show: true,
+      show: isNearCutoff,
       cutOffDate: bill.cutOffDate,
       daysLeft,
       dueDate: bill.dueDate,
       amountDue: bill.rentAmount + utilityTotal,
       message: daysLeft < 0
-        ? "Your bill is unpaid and its cut-off date has passed."
+        ? `Your bill is unpaid and its cut-off date has passed (${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? "" : "s"} overdue).`
+        : daysLeft === 0
+        ? "Your cut-off date is TODAY. Please pay immediately to prevent cut-off."
         : `Your bill is unpaid. ${daysLeft} day${daysLeft === 1 ? "" : "s"} remain until cut-off.`,
     });
   } catch (err) {

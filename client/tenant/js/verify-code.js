@@ -357,30 +357,64 @@
     }, 1000);
   }
 
-  /* ── 7. T-012: Cut-off Notice Display ── */
+  /* ── 7. T-012: Cut-off Notice Display (Near deadline: <= 5 days before cut-off) ── */
   try {
     const savedCutoff = localStorage.getItem("tenant_cutoff_notice");
     const cutoffData = savedCutoff ? JSON.parse(savedCutoff) : null;
+    const cBanner = document.getElementById("verify-cutoff-banner");
 
-    if (cutoffData && cutoffData.show) {
-      const cBanner = document.getElementById("verify-cutoff-banner");
-      if (cBanner) {
-        cBanner.style.display = "flex";
-        cBanner.hidden = false;
+    // Only appear when the deadline of billing is near (5 days or less before cut-off, or already past cut-off)
+    const isNearCutoff = cutoffData &&
+      cutoffData.show === true &&
+      cutoffData.daysLeft !== null &&
+      cutoffData.daysLeft !== undefined &&
+      Number(cutoffData.daysLeft) <= 5;
+
+    if (isNearCutoff && cBanner) {
+      const titleEl = document.getElementById("verify-cutoff-title-text");
+      const msgEl = document.getElementById("verify-cutoff-msg");
+      const amtEl = document.getElementById("verify-cutoff-amount");
+      const days = Number(cutoffData.daysLeft);
+
+      if (titleEl) {
+        titleEl.textContent = days < 0
+          ? "Urgent: Service Cut-off Date Passed"
+          : days === 0
+          ? "Urgent: Cut-off Deadline is Today"
+          : "Upcoming Cut-off Notice";
+      }
+
+      if (msgEl) {
         if (cutoffData.cutOffDate) {
           const d = new Date(cutoffData.cutOffDate);
           const dateStr = d.toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" });
-          const daysText = cutoffData.daysLeft < 0 ? `${Math.abs(cutoffData.daysLeft)} day(s) past cut-off` : `${cutoffData.daysLeft} day(s) left`;
-          const msgEl = document.getElementById("verify-cutoff-msg");
-          if (msgEl) msgEl.textContent = `Cut-off date: ${dateStr} · ${daysText}`;
-        }
-        if (cutoffData.amountDue != null) {
-          const amtEl = document.getElementById("verify-cutoff-amount");
-          if (amtEl) amtEl.textContent = `Amount due: ₱${Number(cutoffData.amountDue).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+          const daysText = days < 0
+            ? `${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} past cut-off`
+            : days === 0
+            ? "Deadline is today"
+            : `${days} day${days === 1 ? "" : "s"} left`;
+          msgEl.textContent = `Cut-off date: ${dateStr} · ${daysText}`;
+        } else if (cutoffData.message) {
+          msgEl.textContent = cutoffData.message;
         }
       }
+
+      if (amtEl && cutoffData.amountDue != null) {
+        amtEl.textContent = `Amount due: ₱${Number(cutoffData.amountDue).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+      }
+
+      cBanner.hidden = false;
+      cBanner.style.display = "flex";
+    } else if (cBanner) {
+      cBanner.hidden = true;
+      cBanner.style.display = "none";
     }
   } catch (_) {
     localStorage.removeItem("tenant_cutoff_notice");
+    const cBanner = document.getElementById("verify-cutoff-banner");
+    if (cBanner) {
+      cBanner.hidden = true;
+      cBanner.style.display = "none";
+    }
   }
 })();

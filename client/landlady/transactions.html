@@ -385,7 +385,7 @@
         <p class="page-subtitle">Overview of all verified payments with live filtering, running total aggregation, official receipts, and holding fee lock records.</p>
       </div>
       <div>
-        <button type="button" class="btn-qr" id="btnOpenQrModal">
+        <button type="button" class="btn-qr" id="btnOpenQrModal" onclick="openQrSettingsModal()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="7" height="7"></rect>
             <rect x="14" y="3" width="7" height="7"></rect>
@@ -599,7 +599,7 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn-outline" id="btnCloseQrModal">Cancel</button>
+        <button type="button" class="btn-outline" id="btnCloseQrModal" onclick="closeQrSettingsModal()">Cancel</button>
         <button type="submit" class="btn-primary" id="btnSaveQr">💾 Save QR Settings</button>
       </div>
     </form>
@@ -613,90 +613,137 @@
 <script src="js/transactions.js"></script>
 
 <script>
-  // ── QR Modal Logic ────────────────────────────────────────────────────────────
-  const qrModal     = document.getElementById('qrSettingsModal');
-  const btnOpen     = document.getElementById('btnOpenQrModal');
-  const btnClose    = document.getElementById('btnCloseQrModal');
-  const qrForm      = document.getElementById('qrSettingsForm');
+  // ── QR Modal Logic (scoped to avoid collisions with transactions.js) ────────
+  (function initQrModal() {
+    const qrModal  = document.getElementById('qrSettingsModal');
+    const btnOpen  = document.getElementById('btnOpenQrModal');
+    const btnClose = document.getElementById('btnCloseQrModal');
+    const qrForm   = document.getElementById('qrSettingsForm');
+    const apiBase  = (window.APP_CONFIG && window.APP_CONFIG.API_BASE) || '';
 
-  btnOpen.addEventListener('click', () => qrModal.classList.add('open'));
-  btnClose.addEventListener('click', () => qrModal.classList.remove('open'));
-  qrModal.addEventListener('click', e => { if (e.target === qrModal) qrModal.classList.remove('open'); });
-
-  // Live QR image preview
-  function wirePreview(inputId, previewId) {
-    document.getElementById(inputId).addEventListener('change', function() {
-      const preview = document.getElementById(previewId);
-      if (this.files && this.files[0]) {
-        preview.src = URL.createObjectURL(this.files[0]);
-        preview.style.display = 'block';
+    window.openQrSettingsModal = function() {
+      if (qrModal) {
+        qrModal.classList.add('open');
+        loadQrSettings();
       }
-    });
-  }
-  wirePreview('gcashQrFile', 'gcashQrPreview');
-  wirePreview('mayaQrFile',  'mayaQrPreview');
+    };
 
-  // Load existing QR settings
-  async function loadQrSettings() {
-    try {
-      const token = localStorage.getItem('landladyToken') || sessionStorage.getItem('landladyToken');
-      const res = await fetch('/api/landlady/payment-qr', { headers: { Authorization: 'Bearer ' + token } });
-      if (!res.ok) return;
-      const data = await res.json();
-      const settings = data.settings || data;
-      if (settings.gcashAccountName)   document.getElementById('gcashAccountName').value   = settings.gcashAccountName;
-      if (settings.gcashAccountNumber) document.getElementById('gcashAccountNumber').value = settings.gcashAccountNumber;
-      if (settings.mayaAccountName)    document.getElementById('mayaAccountName').value    = settings.mayaAccountName;
-      if (settings.mayaAccountNumber)  document.getElementById('mayaAccountNumber').value  = settings.mayaAccountNumber;
-      if (settings.instructions)       document.getElementById('qrInstructions').value     = settings.instructions;
-      if (settings.gcashQrUrl) {
-        const p = document.getElementById('gcashQrPreview');
-        p.src = settings.gcashQrUrl; p.style.display = 'block';
-      }
-      if (settings.mayaQrUrl) {
-        const p = document.getElementById('mayaQrPreview');
-        p.src = settings.mayaQrUrl; p.style.display = 'block';
-      }
-    } catch (_) {}
-  }
-  loadQrSettings();
+    window.closeQrSettingsModal = function() {
+      if (qrModal) qrModal.classList.remove('open');
+    };
 
-  // Submit QR form
-  qrForm.addEventListener('submit', async function(e) {
-    e.preventDefault();
-    const btn = document.getElementById('btnSaveQr');
-    btn.disabled = true; btn.textContent = 'Saving…';
-    try {
-      const token = localStorage.getItem('landladyToken') || sessionStorage.getItem('landladyToken');
-      const fd = new FormData();
-      fd.append('gcashAccountName',   document.getElementById('gcashAccountName').value);
-      fd.append('gcashAccountNumber', document.getElementById('gcashAccountNumber').value);
-      fd.append('mayaAccountName',    document.getElementById('mayaAccountName').value);
-      fd.append('mayaAccountNumber',  document.getElementById('mayaAccountNumber').value);
-      fd.append('instructions',       document.getElementById('qrInstructions').value);
-      const gcashFile = document.getElementById('gcashQrFile').files[0];
-      const mayaFile  = document.getElementById('mayaQrFile').files[0];
-      if (gcashFile) fd.append('gcashQr', gcashFile);
-      if (mayaFile)  fd.append('mayaQr',  mayaFile);
-
-      const res = await fetch('/api/landlady/payment-qr', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + token },
-        body: fd
-      });
-      if (res.ok) {
-        alert('✅ QR settings saved! Tenants can now scan your QR codes.');
-        qrModal.classList.remove('open');
-      } else {
-        const err = await res.json().catch(() => ({}));
-        alert('❌ Error: ' + (err.message || 'Failed to save QR settings.'));
-      }
-    } catch (err) {
-      alert('❌ Network error: ' + err.message);
-    } finally {
-      btn.disabled = false; btn.textContent = '💾 Save QR Settings';
+    if (btnOpen) {
+      btnOpen.addEventListener('click', window.openQrSettingsModal);
     }
-  });
+    if (btnClose) {
+      btnClose.addEventListener('click', window.closeQrSettingsModal);
+    }
+    if (qrModal) {
+      qrModal.addEventListener('click', function(e) {
+        if (e.target === qrModal) window.closeQrSettingsModal();
+      });
+    }
+
+    // Live QR image preview
+    function wirePreview(inputId, previewId) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      input.addEventListener('change', function() {
+        const preview = document.getElementById(previewId);
+        if (this.files && this.files[0] && preview) {
+          preview.src = URL.createObjectURL(this.files[0]);
+          preview.style.display = 'block';
+        }
+      });
+    }
+    wirePreview('gcashQrFile', 'gcashQrPreview');
+    wirePreview('mayaQrFile',  'mayaQrPreview');
+
+    // Load existing QR settings
+    async function loadQrSettings() {
+      try {
+        const token = localStorage.getItem('landladyToken') || sessionStorage.getItem('landladyToken');
+        if (!token) return;
+        const res = await fetch(`${apiBase}/api/landlady/payment-qr`, { headers: { Authorization: 'Bearer ' + token } });
+        if (!res.ok) return;
+        const data = await res.json();
+        const settings = data.settings || data;
+        if (settings.gcashAccountName)   document.getElementById('gcashAccountName').value   = settings.gcashAccountName;
+        if (settings.gcashAccountNumber) document.getElementById('gcashAccountNumber').value = settings.gcashAccountNumber;
+        if (settings.mayaAccountName)    document.getElementById('mayaAccountName').value    = settings.mayaAccountName;
+        if (settings.mayaAccountNumber)  document.getElementById('mayaAccountNumber').value  = settings.mayaAccountNumber;
+        if (settings.instructions)       document.getElementById('qrInstructions').value     = settings.instructions;
+        if (settings.gcashQrUrl) {
+          const p = document.getElementById('gcashQrPreview');
+          if (p) {
+            p.src = settings.gcashQrUrl.startsWith('http') ? settings.gcashQrUrl : `${apiBase}${settings.gcashQrUrl}`;
+            p.style.display = 'block';
+          }
+        }
+        if (settings.mayaQrUrl) {
+          const p = document.getElementById('mayaQrPreview');
+          if (p) {
+            p.src = settings.mayaQrUrl.startsWith('http') ? settings.mayaQrUrl : `${apiBase}${settings.mayaQrUrl}`;
+            p.style.display = 'block';
+          }
+        }
+      } catch (_) {}
+    }
+    loadQrSettings();
+
+    // Submit QR form
+    if (qrForm) {
+      qrForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnSaveQr');
+        if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+        try {
+          const token = localStorage.getItem('landladyToken') || sessionStorage.getItem('landladyToken');
+          if (!token) {
+            alert('⚠️ You are not logged in as landlady. Please log in first.');
+            window.location.href = 'login.html';
+            return;
+          }
+
+          const fd = new FormData();
+          fd.append('gcashAccountName',   document.getElementById('gcashAccountName').value);
+          fd.append('gcashAccountNumber', document.getElementById('gcashAccountNumber').value);
+          fd.append('mayaAccountName',    document.getElementById('mayaAccountName').value);
+          fd.append('mayaAccountNumber',  document.getElementById('mayaAccountNumber').value);
+          fd.append('instructions',       document.getElementById('qrInstructions').value);
+          const gcashFile = document.getElementById('gcashQrFile').files[0];
+          const mayaFile  = document.getElementById('mayaQrFile').files[0];
+          if (gcashFile) fd.append('gcashQr', gcashFile);
+          if (mayaFile)  fd.append('mayaQr',  mayaFile);
+
+          const res = await fetch(`${apiBase}/api/landlady/payment-qr`, {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + token },
+            body: fd
+          });
+          if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            alert('✅ ' + (data.message || 'QR settings saved! Tenants can now scan your QR codes.'));
+            window.closeQrSettingsModal();
+            loadQrSettings();
+          } else {
+            if (res.status === 401 || res.status === 403) {
+              alert('⚠️ Session expired. Please log in again.');
+              window.location.href = 'login.html';
+              return;
+            }
+            const err = await res.json().catch(() => ({}));
+            alert('❌ Error: ' + (err.message || 'Failed to save QR settings.'));
+          }
+        } catch (err) {
+          alert('❌ Network error: ' + err.message);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = '💾 Save QR Settings'; }
+        }
+      });
+    }
+  })();
+</script>
 </script>
 </body>
 </html>

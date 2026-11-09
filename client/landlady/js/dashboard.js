@@ -400,13 +400,22 @@ const token = localStorage.getItem("landladyToken");
       }
     }
 
-    function updateGoogleCalendarUI(isEnabled) {
+    function updateGoogleCalendarUI(isEnabled, calendarId) {
       googleCalendarActive = isEnabled;
       const statusBadge = document.getElementById("gcal-status-badge");
       const frameContainer = document.getElementById("gcal-embed-frame-container");
       const warningBox = document.getElementById("gcal-disabled-warning");
       const calendarFrame = document.getElementById("gcal-iframe");
       const calendarLink = document.getElementById("gcal-open-link");
+      const calendarIdLabel = document.getElementById("gcal-calendar-id-label");
+
+      // Build embed/open URL from the registered Calendar ID
+      const gcalEmbedUrl = calendarId
+        ? `https://calendar.google.com/calendar/embed?src=${encodeURIComponent(calendarId)}&ctz=Asia%2FManila`
+        : "https://calendar.google.com/calendar/embed?src=en.philippines%23holiday%40group.v.calendar.google.com&ctz=Asia%2FManila";
+      const gcalOpenUrl = calendarId
+        ? `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(calendarId)}`
+        : "https://calendar.google.com";
 
       if (isEnabled) {
         if (statusBadge) {
@@ -414,10 +423,17 @@ const token = localStorage.getItem("landladyToken");
           statusBadge.style.background = "#eaf7f0";
           statusBadge.style.color = "var(--green)";
         }
-        if (calendarFrame && calendarFrame.getAttribute("src") !== "https://calendar.google.com/calendar/embed?src=en.philippines%23holiday%40group.v.calendar.google.com&ctz=Asia%2FManila") {
-          calendarFrame.src = "https://calendar.google.com/calendar/embed?src=en.philippines%23holiday%40group.v.calendar.google.com&ctz=Asia%2FManila";
+        if (calendarIdLabel) {
+          calendarIdLabel.textContent = calendarId || "(Calendar ID not configured)";
+          calendarIdLabel.style.display = "block";
         }
-        if (calendarLink) calendarLink.style.display = "inline-flex";
+        if (calendarFrame && calendarFrame.getAttribute("src") !== gcalEmbedUrl) {
+          calendarFrame.src = gcalEmbedUrl;
+        }
+        if (calendarLink) {
+          calendarLink.href = gcalOpenUrl;
+          calendarLink.style.display = "inline-flex";
+        }
         if (frameContainer) frameContainer.style.display = "block";
         if (warningBox) warningBox.style.display = "none";
       } else {
@@ -426,6 +442,7 @@ const token = localStorage.getItem("landladyToken");
           statusBadge.style.background = "#fff1f1";
           statusBadge.style.color = "var(--red)";
         }
+        if (calendarIdLabel) calendarIdLabel.style.display = "none";
         if (calendarFrame) calendarFrame.src = "about:blank";
         if (calendarLink) calendarLink.style.display = "none";
         if (frameContainer) frameContainer.style.display = "none";
@@ -438,18 +455,51 @@ const token = localStorage.getItem("landladyToken");
         showAlert("Google Calendar External API is currently disabled via technical settings.");
         return;
       }
+      const btn = document.querySelector(`[data-sync-bill="${billingId}"]`);
+      const origHTML = btn ? btn.innerHTML : "";
       try {
-        const res = await fetch(`${API_CALENDAR}/google-sync-url?billingId=${billingId}`, {
-          headers: { Authorization: `Bearer ${token}` }
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = "⏳ Syncing…";
+        }
+
+        const res = await fetch(`${API_CALENDAR}/sync-one`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ billingId }),
         });
+
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "Failed to generate Google Calendar link.");
-        window.open(data.googleCalendarUrl, "_blank", "noopener,noreferrer");
+        if (!res.ok) throw new Error(data.message || "Failed to sync to Google Calendar.");
+
+        if (data.mode === "pending_credentials") {
+          showAlert("ℹ️ " + data.message);
+          if (btn) { btn.disabled = false; btn.innerHTML = origHTML; }
+          return;
+        }
+
+        if (btn) {
+          btn.innerHTML = "✅ Synced";
+          btn.style.background = "#dcfce7";
+          btn.style.color = "#166534";
+          btn.style.border = "1px solid #bbf7d0";
+          setTimeout(() => {
+            btn.disabled = false;
+            btn.innerHTML = "🔄 Sync";
+            btn.style.background = "";
+            btn.style.color = "";
+            btn.style.border = "";
+          }, 3000);
+        }
+        showAlert(data.message || "Synced to Google Calendar.", true);
       } catch (err) {
         showAlert(err.message);
+        if (btn) { btn.disabled = false; btn.innerHTML = origHTML; }
       }
     }
-
     async function syncAllToGoogleCalendar() {
       if (!googleCalendarActive) {
         showAlert("Google Calendar External API is currently disabled via technical settings.");
@@ -512,8 +562,8 @@ const token = localStorage.getItem("landladyToken");
         if (!response.ok) throw new Error(data.message || "Could not load the rent calendar.");
         dueDates = data.dueDates || [];
 
-        // Check Google Calendar kill switch status
-        updateGoogleCalendarUI(data.googleCalendarEnabled !== false);
+        // Check Google Calendar kill switch status and pass registered Calendar ID
+        updateGoogleCalendarUI(data.googleCalendarEnabled !== false, data.googleCalendarId || null);
 
         selectedDate = selectedDate && selectedDate.startsWith(`${year}-${String(month).padStart(2, "0")}`)
           ? selectedDate
@@ -563,8 +613,8 @@ const token = localStorage.getItem("landladyToken");
                 <div class="tenant-name">${escapeHtml(tenantName)}</div>
                 <div class="tenant-meta"><span>${amount}</span><span class="status ${item.status}">${item.status}</span></div>
               </div>
-              <button class="btn-action btn-outline" style="font-size:11px;padding:4px 8px;" onclick="syncBillToGoogleCalendar('${item.billingId}')" title="Sync this due date to Google Calendar">
-                📅 Add to GCal
+              <button class="btn-action btn-outline" data-sync-bill="${item.billingId}" style="font-size:11px;padding:4px 8px;" onclick="syncBillToGoogleCalendar('${item.billingId}')" title="Sync this bill directly to Google Calendar">
+                🔄 Sync
               </button>
             </div>
           </div>

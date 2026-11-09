@@ -73,11 +73,7 @@ async function updateBillingSettings(req, res) {
     const bill = await Billing.findById(req.params.billingId);
     if (!bill) return res.status(404).json({ message: "Billing record not found." });
 
-    if (bill.reviewStatus === "sent") {
-      return res.status(409).json({
-        message: "This bill was already sent and its billing settings can no longer be edited.",
-      });
-    }
+    // Testing mode: sent bills stay editable (lock removed)
 
     bill.gracePeriodDays = gracePeriodDays;
     bill.penaltyPerDay = penaltyPerDay;

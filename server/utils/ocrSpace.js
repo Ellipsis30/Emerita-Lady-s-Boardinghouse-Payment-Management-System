@@ -79,9 +79,11 @@ function parseReceiptText(text) {
  * @param {Object} options
  * @param {string|null} options.imageUrl  - Public HTTPS URL of the image (preferred when Cloudinary is active)
  * @param {string|null} options.filePath  - Local disk path (fallback when Cloudinary not configured)
+ * @param {Buffer|null} options.buffer    - Memory buffer (for in-memory preview scanning)
+ * @param {string|null} options.fileName  - Original file name
  * @returns {Promise<{ rawText: string, referenceNumber: string|null, amount: number|null }>}
  */
-async function scanReceipt({ imageUrl = null, filePath = null }) {
+async function scanReceipt({ imageUrl = null, filePath = null, buffer = null, fileName = null }) {
   if (!isConfigured()) {
     throw new Error(
       "OCR.space is not configured. Add OCR_SPACE_API_KEY to server/.env. Get a free key at https://ocr.space/ocrapi"
@@ -111,10 +113,14 @@ async function scanReceipt({ imageUrl = null, filePath = null }) {
         timeout: 15000,
       }
     );
-  } else if (filePath) {
-    // Use file upload scanning when no public URL is available
+  } else if (buffer || filePath) {
+    // Use file upload scanning from buffer (in-memory) or disk stream
     const form = new FormData();
-    form.append("file", fs.createReadStream(filePath));
+    if (buffer) {
+      form.append("file", buffer, { filename: fileName || "receipt.jpg" });
+    } else {
+      form.append("file", fs.createReadStream(filePath));
+    }
     form.append("apikey", apiKey);
     form.append("language", "eng");
     form.append("isOverlayRequired", "false");
@@ -128,7 +134,7 @@ async function scanReceipt({ imageUrl = null, filePath = null }) {
       maxBodyLength: Infinity,
     });
   } else {
-    throw new Error("Either imageUrl or filePath must be provided to scanReceipt.");
+    throw new Error("Either imageUrl, buffer, or filePath must be provided to scanReceipt.");
   }
 
   const result = response.data;

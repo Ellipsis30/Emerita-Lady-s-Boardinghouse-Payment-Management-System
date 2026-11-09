@@ -123,7 +123,27 @@ function uploadReceipt(req, res, next) {
   return diskUpload(req, res, next);
 }
 
+// OCR previews are throwaway scans — keep them entirely in memory (memoryStorage)
+// so no file is written to local disk (which avoids triggering live-reload file watchers)
+// and without creating unnecessary permanent Cloudinary assets.
+const previewMulter = multer({
+  storage: multer.memoryStorage(),
+  fileFilter,
+  limits: { fileSize: MAX_SIZE },
+});
+
+function uploadPreview(req, res, next) {
+  previewMulter.single("receipt")(req, res, (err) => {
+    if (err) {
+      const message =
+        err.code === "LIMIT_FILE_SIZE"
+          ? "File is too large. Maximum size is 5 MB."
+          : err.message;
+      return res.status(400).json({ message });
+    }
+    next();
+  });
+}
+
 module.exports = uploadReceipt;
-// OCR previews are throwaway scans — keep them on local disk instead of
-// creating a permanent Cloudinary asset for every preview.
-module.exports.uploadPreview = diskUpload;
+module.exports.uploadPreview = uploadPreview;

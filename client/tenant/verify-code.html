@@ -41,15 +41,15 @@
           <p>Enter the 6-digit verification code sent to your email</p>
         </div>
 
-        <!-- Cut-off Notice Banner (T-012) -->
-        <div id="verify-cutoff-banner" class="cutoff-banner" role="status" hidden>
+        <!-- Cut-off Notice Banner (T-012) - Only visible when cutoff deadline is <= 5 days away -->
+        <div id="verify-cutoff-banner" class="cutoff-banner" role="status" hidden style="display: none;">
           <strong id="verify-cutoff-title">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="10"/>
               <line x1="12" y1="8" x2="12" y2="12"/>
               <line x1="12" y1="16" x2="12.01" y2="16"/>
             </svg>
-            Service Cut-off Notice
+            <span id="verify-cutoff-title-text">Service Cut-off Notice</span>
           </strong>
           <span id="verify-cutoff-msg"></span>
           <span id="verify-cutoff-amount"></span>

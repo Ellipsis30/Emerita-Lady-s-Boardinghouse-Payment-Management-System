@@ -16,7 +16,7 @@ const ALLOWED_MIME = {
   "image/webp": ".webp",
 };
 
-const storage = multer.diskStorage({
+const diskStorage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, QR_DIR),
   filename: (req, file, cb) => {
     const ext = ALLOWED_MIME[file.mimetype] || ".png";
@@ -25,22 +25,24 @@ const storage = multer.diskStorage({
   },
 });
 
-const upload = multer({
-  storage: isEnabled("cloudinary") && cloudinary.isConfigured() ? multer.memoryStorage() : storage,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
-  fileFilter: (req, file, cb) => {
-    if (ALLOWED_MIME[file.mimetype]) {
-      cb(null, true);
-    } else {
-      cb(new Error("Only JPG, PNG, and WebP images are allowed."));
-    }
-  },
-});
-
-const cpUpload = upload.fields([
-  { name: "gcashQr", maxCount: 1 },
-  { name: "mayaQr", maxCount: 1 },
-]);
+function getMulterFields() {
+  const isCloud = isEnabled("cloudinary") && cloudinary.isConfigured();
+  const storage = isCloud ? multer.memoryStorage() : diskStorage;
+  return multer({
+    storage,
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+    fileFilter: (req, file, cb) => {
+      if (ALLOWED_MIME[file.mimetype]) {
+        cb(null, true);
+      } else {
+        cb(new Error("Only JPG, PNG, and WebP images are allowed."));
+      }
+    },
+  }).fields([
+    { name: "gcashQr", maxCount: 1 },
+    { name: "mayaQr", maxCount: 1 },
+  ]);
+}
 
 // Helper to ensure a settings document exists
 async function getOrCreateSettings() {
@@ -78,7 +80,8 @@ async function getLandladyQr(req, res) {
 // Upload or update GCash / Maya QR codes and account details
 // ─────────────────────────────────────────────────────────────────────────────
 function uploadQr(req, res) {
-  cpUpload(req, res, async (err) => {
+  const uploadMiddleware = getMulterFields();
+  uploadMiddleware(req, res, async (err) => {
     if (err) {
       const msg = err.code === "LIMIT_FILE_SIZE" ? "Image file is too large (max 5 MB)." : err.message;
       return res.status(400).json({ message: msg });
@@ -102,13 +105,17 @@ function uploadQr(req, res) {
       // Handle GCash QR image upload
       if (req.files && req.files.gcashQr && req.files.gcashQr[0]) {
         const file = req.files.gcashQr[0];
-        if (isEnabled("cloudinary") && cloudinary.isConfigured() && file.buffer) {
+        if (isEnabled("cloudinary") && cloudinary.isConfigured()) {
           const { url } = await cloudinary.uploadReceipt({
             buffer: file.buffer,
+            filePath: file.path,
             fileName: file.originalname,
             folder: "emerita/payment-qrs",
           });
           settings.gcashQrUrl = url;
+          if (file.path && fs.existsSync(file.path)) {
+            fs.unlink(file.path, () => {});
+          }
         } else if (file.filename) {
           settings.gcashQrUrl = `/uploads/qrcodes/${file.filename}`;
         }
@@ -117,19 +124,24 @@ function uploadQr(req, res) {
       // Handle Maya QR image upload
       if (req.files && req.files.mayaQr && req.files.mayaQr[0]) {
         const file = req.files.mayaQr[0];
-        if (isEnabled("cloudinary") && cloudinary.isConfigured() && file.buffer) {
+        if (isEnabled("cloudinary") && cloudinary.isConfigured()) {
           const { url } = await cloudinary.uploadReceipt({
             buffer: file.buffer,
+            filePath: file.path,
             fileName: file.originalname,
             folder: "emerita/payment-qrs",
           });
           settings.mayaQrUrl = url;
+          if (file.path && fs.existsSync(file.path)) {
+            fs.unlink(file.path, () => {});
+          }
         } else if (file.filename) {
           settings.mayaQrUrl = `/uploads/qrcodes/${file.filename}`;
         }
       }
 
-      if (req.landlady && req.landlady.id) {
+      const mongoose = require("mongoose");
+      if (req.landlady && req.landlady.id && mongoose.Types.ObjectId.isValid(req.landlady.id)) {
         settings.updatedBy = req.landlady.id;
       }
 
@@ -148,7 +160,11 @@ function uploadQr(req, res) {
       });
     } catch (saveErr) {
       console.error("[LANDLADY PAYMENT QR POST ERROR]", saveErr);
-      return res.status(500).json({ message: "Failed to save payment QR settings." });
+      const detail =
+        saveErr?.response?.data?.error?.message ||
+        saveErr?.message ||
+        "Failed to save payment QR settings.";
+      return res.status(500).json({ message: detail });
     }
   });
 }
@@ -180,7 +196,7 @@ async function getTenantQr(req, res) {
 }
 
 module.exports = {
-  cpUpload,
+  getMulterFields,
   getLandladyQr,
   uploadQr,
   getTenantQr,
