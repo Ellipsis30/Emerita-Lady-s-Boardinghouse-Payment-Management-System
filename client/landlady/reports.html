@@ -18,6 +18,8 @@
     .btn:disabled { opacity: .6; cursor: wait; }
     /* layout main in css/landlady-layout.css */
     .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+    .page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .print-only { display: none; }
     h1 { font-size: 24px; margin-bottom: 5px; }
     h2 { font-size: 16px; margin-bottom: 14px; }
     .subheading, .period-label { color: var(--muted); font-size: 14px; }
@@ -39,6 +41,18 @@
     .note { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
     [hidden] { display: none !important; }
     @media (max-width: 680px) { /* layout header in css/landlady-layout.css */   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; } .content-grid { grid-template-columns: 1fr; gap: 24px; } .page-heading { align-items: start; flex-direction: column; } }
+    @media print {
+      body { background: #fff; }
+      .app-sidebar, .top-header, .app-footer, .filters, #alert-box, .page-actions { display: none !important; }
+      .main-wrapper { min-height: 0; background: #fff; }
+      main.app-main { padding: 0; }
+      .page-heading { margin-bottom: 18px; }
+      .section { break-inside: avoid; }
+      .metric { border-bottom-color: #999; }
+      .data-table th { background: #eee !important; }
+      .print-only { display: block !important; }
+      @page { margin: 14mm; }
+    }
   </style>
   <link rel="stylesheet" href="css/landlady-layout.css" />
   <link rel="stylesheet" href="../shared/css/tokens.css" />
@@ -240,8 +254,12 @@
     <div id="alert-box" class="alert" role="alert" hidden></div>
     <div class="page-heading">
       <div><h1>Financial and operational reports</h1><p class="subheading" id="period-label">Select a reporting period.</p></div>
-      <button id="export-csv" class="btn secondary" type="button">Export CSV</button>
+      <div class="page-actions">
+        <button id="export-csv" class="btn secondary" type="button">Export CSV</button>
+        <button id="export-pdf" class="btn secondary" type="button">Export PDF</button>
+      </div>
     </div>
+    <p class="note print-only" id="print-generated"></p>
     <form id="period-form" class="filters">
       <div><label for="from-date">From</label><input id="from-date" type="date" required /></div>
       <div><label for="to-date">To</label><input id="to-date" type="date" required /></div>

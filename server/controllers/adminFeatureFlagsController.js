@@ -13,6 +13,7 @@
 // ============================================================
 
 const { readFlags, writeFlags, LABELS } = require("../config/featureFlags");
+const logActivity = require("../utils/logActivity");
 
 // ── GET /api/admin/feature-flags ─────────────────────────────
 // Returns every flag with its current value + readable label.
@@ -34,7 +35,7 @@ exports.getFlags = (req, res) => {
 // Toggle a single flag on or off.
 // Body: { flag: "qr_payment", enabled: true | false }
 // ─────────────────────────────────────────────────────────────
-exports.updateFlag = (req, res) => {
+exports.updateFlag = async (req, res) => {
   const { flag, enabled } = req.body;
 
   // Validate input
@@ -61,6 +62,13 @@ exports.updateFlag = (req, res) => {
   }
 
   console.log(`[FEATURE FLAGS] Admin toggled "${flag}" → ${enabled ? "ON" : "OFF"}`);
+
+  await logActivity(req, {
+    actor: { type: "landlady", id: req.landlady.id },
+    action: "settings.feature_flag.updated",
+    description: `Turned ${LABELS[flag] || flag} ${enabled ? "ON" : "OFF"} via Technical Settings.`,
+    target: `Feature flag ${flag}`,
+  });
 
   return res.json({
     message: `Feature "${LABELS[flag] || flag}" has been turned ${enabled ? "ON" : "OFF"}.`,

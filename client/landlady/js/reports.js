@@ -103,6 +103,11 @@ const API_BASE = window.APP_CONFIG.API_BASE;
         showAlert(error.message || "Unable to export the report.");
       }
     });
+    document.getElementById("export-pdf").addEventListener("click", () => {
+      document.getElementById("print-generated").textContent =
+        `Generated ${new Date().toLocaleString("en-PH")}`;
+      window.print();
+    });
     (function bindLogout() {
   const _lb = document.getElementById('btn-logout');
   if (_lb && !_lb.dataset.bound) {

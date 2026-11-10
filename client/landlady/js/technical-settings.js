@@ -6,6 +6,8 @@ const token = localStorage.getItem("landladyToken");
     const API_BASE = window.APP_CONFIG.API_BASE;
     const API_FLAGS = `${API_BASE}/api/admin/feature-flags`;
 
+    const FLAG_LABELS = {};
+
     const FLAG_DESCRIPTIONS = {
       reservation: "Controls T-015 room reservation and reservation status APIs.",
       qr_payment: "Controls T-016 dynamic QR code generation, polling, and demo payment confirmations.",
@@ -20,7 +22,7 @@ const token = localStorage.getItem("landladyToken");
       ocr_space: "EXTERNAL API: OCR.space Data Extraction. When OFF, skips auto-reading receipt screenshots and prompts tenants to manually type their reference number.",
       google_auth: "EXTERNAL API: Google Sign-In (OAuth 2.0). When OFF, disables Google Sign-In on the tenant portal and returns a 503 Service Unavailable notice.",
       stripe: "EXTERNAL API: Stripe Card Payment Gateway. When OFF, disables credit/debit card checkout sessions and returns a 503 Service Unavailable notice.",
-      openstreetmap: "EXTERNAL API: OpenStreetMap tile layer for the boardinghouse location map. No API key is required; the map remains unavailable until its display and location are configured."
+      openstreetmap: "EXTERNAL API: OpenStreetMap tile layer for the boardinghouse location map. When OFF, the landing page loads no Leaflet files or map tiles and shows a map-unavailable notice."
     };
 
     function showAlert(msg, isSuccess = false) {
@@ -64,6 +66,7 @@ const token = localStorage.getItem("landladyToken");
       }
 
       container.innerHTML = flags.map(f => {
+        FLAG_LABELS[f.key] = f.label;
         const desc = FLAG_DESCRIPTIONS[f.key] || "Manages this API endpoint availability.";
         const statusClass = f.enabled ? "on" : "off";
         const statusText = f.enabled ? "Active (ON)" : "Disabled (OFF)";
@@ -90,6 +93,20 @@ const token = localStorage.getItem("landladyToken");
     async function handleToggle(flagKey, newStatus) {
       const checkbox = document.getElementById(`toggle-${flagKey}`);
       const badge = document.getElementById(`badge-${flagKey}`);
+      const label = FLAG_LABELS[flagKey] || flagKey;
+      const isExternal = (FLAG_DESCRIPTIONS[flagKey] || "").startsWith("EXTERNAL API");
+
+      // Turning something OFF is the risky direction: make the effect explicit.
+      if (!newStatus) {
+        const effect = isExternal
+          ? "All calls to this external API stop immediately. The system will use its local fallback or disable the dependent action until you turn it back ON."
+          : "Dependent API endpoints will return a disabled response until you turn it back ON.";
+        if (!window.confirm(`Turn OFF ${label}?\n\n${effect}`)) {
+          checkbox.checked = true;
+          return;
+        }
+      }
+
       checkbox.disabled = true;
 
       try {
@@ -111,7 +128,7 @@ const token = localStorage.getItem("landladyToken");
           badge.textContent = newStatus ? "Active (ON)" : "Disabled (OFF)";
         }
 
-        showAlert(`Successfully updated <strong>${flagKey}</strong> to ${newStatus ? "ON" : "OFF"}.`, true);
+        showAlert(`<strong>${escapeHtml(label)}</strong> is now ${newStatus ? "ON" : "OFF"}. ${isExternal && !newStatus ? "External calls have stopped." : "Changes apply immediately."}`, true);
       } catch (err) {
         console.error("Toggle error:", err);
         showAlert(`Failed to toggle: ${err.message}`, false);

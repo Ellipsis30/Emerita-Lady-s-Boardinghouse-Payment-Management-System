@@ -1,4 +1,5 @@
 const axios = require("axios");
+const { isEnabled } = require("../config/featureFlags");
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Stripe Utility (External API: Card Payment Gateway)
@@ -36,6 +37,10 @@ async function createCheckoutSession({
   cancelUrl,
   type = "rent",
 }) {
+  if (!isEnabled("stripe")) {
+    throw new Error("Stripe is disabled by the administrator via technical settings.");
+  }
+
   if (!isConfigured()) {
     return {
       sessionId: `demo_stripe_${Date.now()}`,
@@ -106,6 +111,10 @@ async function createCheckoutSession({
  * Retrieves a checkout session from Stripe to verify payment status.
  */
 async function retrieveSession(sessionId) {
+  if (!isEnabled("stripe")) {
+    throw new Error("Stripe is disabled by the administrator via technical settings.");
+  }
+
   if (!isConfigured() || !sessionId || sessionId.startsWith("demo_")) {
     return {
       id: sessionId,

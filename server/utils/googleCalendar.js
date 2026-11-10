@@ -1,5 +1,6 @@
 const axios = require("axios");
 const jwt = require("jsonwebtoken");
+const { isEnabled } = require("../config/featureFlags");
 
 // Google Calendar Event Color IDs:
 // '10' = Basil (Green)   -> Paid
@@ -100,6 +101,10 @@ function formatNextDay(date) {
  * Updates an existing event if bill.googleCalendarEventId exists, or inserts a new one.
  */
 async function syncBillEvent(bill) {
+  if (!isEnabled("google_calendar")) {
+    throw new Error("Google Calendar is disabled by the administrator via technical settings.");
+  }
+
   const token = await getAccessToken();
   const calendarId = encodeURIComponent(process.env.GOOGLE_CALENDAR_ID.trim());
 

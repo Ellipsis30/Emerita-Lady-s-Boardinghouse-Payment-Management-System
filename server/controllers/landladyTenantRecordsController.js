@@ -6,18 +6,25 @@
 // status), so this file does NOT re-implement the list. It reuses
 // getBillingStatus() exported from landladyTenantsController.js and adds:
 //
+//   POST   /                 Create a tenant record with a temporary password
 //   GET    /:id              Full record: profile, unit, lease dates, stay + payment history
 //   PATCH  /:id              Edit contact details
 //   PATCH  /:id/deactivate   Deactivate (optionally ending the stay and freeing the unit)
 //   PATCH  /:id/reactivate   Reactivate a deactivated record
 //   PUT    /:id/unit         Assign OR move a tenant to a unit (one active tenant per unit)
+//   DELETE /:id              Permanently delete a tenant; requires force when history exists
 
+const bcrypt = require("bcrypt");
 const mongoose = require("mongoose");
 const Tenant = require("../models/Tenant");
 const Unit = require("../models/Unit");
 const Lease = require("../models/Lease");
 const Billing = require("../models/Billing");
 const Payment = require("../models/Payment");
+const Notification = require("../models/Notification");
+const TenantLoginAttempt = require("../models/TenantLoginAttempt");
+const TenantSession = require("../models/TenantSession");
+const TenantVerificationCode = require("../models/TenantVerificationCode");
 const logActivity = require("../utils/logActivity");
 const { getBillingStatus } = require("../controllers/landladyTenantsController");
 
@@ -27,6 +34,8 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^[0-9+()\-\s]{7,20}$/;
 const MAX_NAME_LENGTH = 60;
 const MAX_REASON_LENGTH = 300;
+const MIN_PASSWORD_LENGTH = 8;
+const MAX_PASSWORD_LENGTH = 72;
 const OPEN_LEASE_STATUSES = ["active", "pending"];
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -73,6 +82,81 @@ function billTotal(bill) {
   const sum = (items) => (items || []).reduce((total, item) => total + (item.amount || 0), 0);
   return (bill.rentAmount || 0) + sum(bill.utilityCharges) + sum(bill.applianceFees);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/landlady/tenants
+// Body: { firstName, lastName, email, phone?, password }
+// The tenant logs in with email + this temporary password (then an email OTP).
+// ─────────────────────────────────────────────────────────────────────────────
+exports.createTenant = async (req, res) => {
+  try {
+    const body = req.body || {};
+
+    const firstName = typeof body.firstName === "string" ? body.firstName.trim() : "";
+    const lastName = typeof body.lastName === "string" ? body.lastName.trim() : "";
+    if (!firstName || firstName.length > MAX_NAME_LENGTH) {
+      return res
+        .status(400)
+        .json({ message: `First name is required and must be ${MAX_NAME_LENGTH} characters or fewer.` });
+    }
+    if (!lastName || lastName.length > MAX_NAME_LENGTH) {
+      return res
+        .status(400)
+        .json({ message: `Last name is required and must be ${MAX_NAME_LENGTH} characters or fewer.` });
+    }
+
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (!EMAIL_PATTERN.test(email)) {
+      return res.status(400).json({ message: "Enter a valid email address." });
+    }
+
+    const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+    if (phone && !PHONE_PATTERN.test(phone)) {
+      return res.status(400).json({ message: "Enter a valid phone number." });
+    }
+
+    const password = typeof body.password === "string" ? body.password : "";
+    if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+      return res.status(400).json({
+        message: `Temporary password must be ${MIN_PASSWORD_LENGTH}-${MAX_PASSWORD_LENGTH} characters.`,
+      });
+    }
+
+    const taken = await Tenant.exists({ email });
+    if (taken) {
+      return res.status(409).json({ message: "Another tenant already uses that email address." });
+    }
+
+    const created = await Tenant.create({
+      firstName,
+      lastName,
+      email,
+      phone: phone || null,
+      password: await bcrypt.hash(password, 10),
+      authProvider: "local",
+    });
+
+    logActivity(req, {
+      actor:       { type: "landlady", id: req.landlady.id },
+      action:      "tenant_created",
+      description: `Tenant ${firstName} ${lastName} created.`,
+      target:      String(created._id),
+    }).catch(() => {});
+
+    return res
+      .status(201)
+      .json({ message: "Tenant created. Share the temporary password with them.", tenant: serializeTenant(created) });
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ message: "Another tenant already uses that email address." });
+    }
+    if (err.name === "ValidationError") {
+      return res.status(400).json({ message: err.message });
+    }
+    console.error("[LANDLADY TENANT CREATE ERROR]", err);
+    return res.status(500).json({ message: "Could not create the tenant." });
+  }
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/landlady/tenants/:id
@@ -525,5 +609,71 @@ exports.assignUnit = async (req, res) => {
   } catch (err) {
     console.error("[LANDLADY TENANT UNIT ASSIGN ERROR]", err);
     return res.status(500).json({ message: "Could not assign the unit. Please try again." });
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DELETE /api/landlady/tenants/:id?force=true
+// Permanently deletes the tenant and their records. Billing/payment history is
+// never deleted silently: without force=true the request fails with the counts.
+// ─────────────────────────────────────────────────────────────────────────────
+exports.deleteTenant = async (req, res) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({ message: "Invalid tenant id." });
+    }
+
+    const tenant = await Tenant.findById(id).select("firstName lastName").lean();
+    if (!tenant) return res.status(404).json({ message: "Tenant not found." });
+
+    const [payments, bills, leases] = await Promise.all([
+      Payment.countDocuments({ tenant: id }),
+      Billing.countDocuments({ tenant: id }),
+      Lease.countDocuments({ tenant: id }),
+    ]);
+
+    const force = req.query.force === "true" || (req.body && req.body.force === true);
+    if ((payments > 0 || bills > 0) && !force) {
+      return res.status(409).json({
+        message:
+          "This tenant has billing or payment history. Deleting would erase it permanently. " +
+          "Send force: true to delete anyway, or deactivate the record instead.",
+        requiresForce: true,
+        counts: { payments, bills, leases },
+      });
+    }
+
+    await Unit.updateMany(
+      { currentTenant: id },
+      { $set: { currentTenant: null, status: "available" } }
+    );
+
+    await Promise.all([
+      Payment.deleteMany({ tenant: id }),
+      Billing.deleteMany({ tenant: id }),
+      Lease.deleteMany({ tenant: id }),
+      Notification.deleteMany({ tenant: id }),
+      TenantLoginAttempt.deleteMany({ tenantId: id }),
+      TenantSession.deleteMany({ tenantId: id }),
+      TenantVerificationCode.deleteMany({ tenantId: id }),
+    ]);
+    await Tenant.deleteOne({ _id: id });
+
+    const name = `${tenant.firstName} ${tenant.lastName}`.trim();
+    logActivity(req, {
+      actor:       { type: "landlady", id: req.landlady.id },
+      action:      "tenant_deleted",
+      description: `Tenant ${name} permanently deleted${force ? " with financial history" : ""}.`,
+      target:      String(id),
+    }).catch(() => {});
+
+    return res.status(200).json({
+      message: `Tenant ${name} deleted.`,
+      deleted: { payments, bills, leases },
+    });
+  } catch (err) {
+    console.error("[LANDLADY TENANT DELETE ERROR]", err);
+    return res.status(500).json({ message: "Could not delete the tenant." });
   }
 };

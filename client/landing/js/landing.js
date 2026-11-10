@@ -58,25 +58,83 @@ $$(".faq-item").forEach((d) =>
 );
 
 // ── Map (Leaflet / OpenStreetMap) ──
+// Tiles are an external API, so nothing (not even Leaflet) is requested
+// unless the server says the `openstreetmap` kill switch is ON.
 const mapContainer = $("#map");
 if (mapContainer) {
+  let mapInstance = null;
+  let leafletLoading = false;
+
+  const showMapUnavailable = () => {
+    if (mapInstance) {
+      mapInstance.remove();
+      mapInstance = null;
+    }
+    mapContainer.textContent = "Map temporarily unavailable.";
+    mapContainer.style.display = "flex";
+    mapContainer.style.alignItems = "center";
+    mapContainer.style.justifyContent = "center";
+    mapContainer.style.color = "#62727a";
+    mapContainer.style.fontSize = "14px";
+  };
+
   const location = [8.15639, 125.1263078]; // from the Google Maps link (@lat,lng)
   const startMap = () => {
-    if (!window.L) return;
-    const map = window.L.map(mapContainer, { scrollWheelZoom: false }).setView(location, 17);
+    if (!window.L) return showMapUnavailable();
+    mapContainer.textContent = "";
+    mapContainer.style.display = "block";
+    mapInstance = window.L.map(mapContainer, { scrollWheelZoom: false }).setView(location, 17);
     window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19,
-    }).addTo(map);
-    window.L.marker(location).addTo(map).bindPopup("Emerita Ladies’ Boarding House").openPopup();
-    map.on("click", () => map.scrollWheelZoom.enable()); // avoids hijacking page scroll
+    }).addTo(mapInstance);
+    window.L.marker(location).addTo(mapInstance).bindPopup("Emerita Ladies’ Boarding House").openPopup();
+    mapInstance.on("click", () => mapInstance.scrollWheelZoom.enable()); // avoids hijacking page scroll
   };
-  if (window.L) {
-    startMap();
-  } else {
+
+  const loadLeaflet = () => {
+    if (leafletLoading) return;
+    leafletLoading = true;
+    if (window.L) {
+      leafletLoading = false;
+      return startMap();
+    }
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    document.head.appendChild(css);
     const script = document.createElement("script");
     script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
-    script.onload = startMap;
+    script.onload = () => {
+      leafletLoading = false;
+      startMap();
+    };
+    script.onerror = () => {
+      leafletLoading = false;
+      showMapUnavailable();
+    };
     document.head.appendChild(script);
-  }
+  };
+
+  // Re-check when the user comes back to this tab, so turning the flag ON
+  // (or OFF) in Technical Settings applies without a manual page reload.
+  const flagsUrl = `${(window.APP_CONFIG && window.APP_CONFIG.API_BASE) || ""}/api/public/feature-flags`;
+  const syncMap = () => {
+    fetch(flagsUrl)
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("flags unavailable"))))
+      .then((flags) => {
+        if (flags.openstreetmap) {
+          if (!mapInstance && !leafletLoading) loadLeaflet();
+        } else {
+          showMapUnavailable();
+        }
+      })
+      .catch(showMapUnavailable);
+  };
+
+  syncMap();
+  window.addEventListener("focus", syncMap);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncMap();
+  });
 }

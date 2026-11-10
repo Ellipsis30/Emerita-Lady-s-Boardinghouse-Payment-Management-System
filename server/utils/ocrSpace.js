@@ -1,6 +1,7 @@
 const axios = require("axios");
 const fs = require("fs");
 const FormData = require("form-data");
+const { isEnabled } = require("../config/featureFlags");
 
 // ─────────────────────────────────────────────────────────────────────────────
 // OCR.space Data Extraction Utility
@@ -84,6 +85,10 @@ function parseReceiptText(text) {
  * @returns {Promise<{ rawText: string, referenceNumber: string|null, amount: number|null }>}
  */
 async function scanReceipt({ imageUrl = null, filePath = null, buffer = null, fileName = null }) {
+  if (!isEnabled("ocr_space")) {
+    throw new Error("OCR.space is disabled by the administrator via technical settings.");
+  }
+
   if (!isConfigured()) {
     throw new Error(
       "OCR.space is not configured. Add OCR_SPACE_API_KEY to server/.env. Get a free key at https://ocr.space/ocrapi"

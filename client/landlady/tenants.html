@@ -16,7 +16,7 @@
     
     
     /* layout main in css/landlady-layout.css */
-    .page-heading { margin-bottom: 22px; }
+    .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
     h1 { font-size: 24px; margin-bottom: 5px; }
     .subheading { color: var(--muted); font-size: 14px; }
     .ticket-badge { display: inline-block; margin-left: 8px; padding: 4px 8px; border-radius: 12px; background: #e6f6f4; color: var(--teal); font-size: 11px; font-weight: 700; vertical-align: middle; }
@@ -26,20 +26,40 @@
     input:focus, select:focus { outline: 2px solid rgba(8,126,117,.18); border-color: var(--teal); }
     .result-count { color: var(--muted); font-size: 12px; padding: 0 2px 10px; }
     .table-wrap { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); }
-    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    table { width: 100%; border-collapse: collapse; min-width: 980px; }
     th, td { padding: 13px 15px; text-align: left; border-bottom: 1px solid var(--line); font-size: 13px; }
     th { color: var(--muted); background: #f8faf9; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
     tbody tr:last-child td { border-bottom: 0; }
     .tenant-name { font-weight: 650; }
     .tenant-email, .secondary { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
     .status { display: inline-block; padding: 4px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: capitalize; white-space: nowrap; }
-    .status.paid { color: var(--green); background: #eaf7f0; }
+    .status.paid, .status.active { color: var(--green); background: #eaf7f0; }
     .status.unpaid { color: var(--amber); background: #fff5e8; }
     .status.overdue, .status.cut-off { color: var(--red); background: #fff1f1; }
-    .status.no-bill { color: #52636b; background: #edf1f2; }
+    .status.no-bill, .status.inactive { color: #52636b; background: #edf1f2; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+    .btn-action { padding: 7px 11px; border-radius: 5px; font-size: 12px; font-weight: 650; cursor: pointer; border: 1px solid transparent; background: #fff; color: var(--ink); }
+    .btn-action:hover { filter: brightness(.96); }
+    .btn-action:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-outline { background: #fff; color: var(--ink); border-color: var(--line); }
+    .btn-outline:hover { border-color: var(--teal); color: var(--teal); filter: none; }
+    .btn-red { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .btn-green { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
     .alert, .state { padding: 15px; background: var(--paper); border: 1px solid var(--line); font-size: 13px; line-height: 1.5; }
     .alert { color: #8d1e28; background: #fff1f1; border-color: #f0c7cb; }
+    .alert.success { color: var(--green); background: #eaf7f0; border-color: #bfe6d2; }
     .state { color: var(--muted); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+    .modal-overlay.show { display: flex; }
+    .modal-card { background: #fff; border-radius: 8px; max-width: 520px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,.15); }
+    .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+    .modal-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+    .form-group { margin-bottom: 14px; }
+    .form-control { width: 100%; padding: 8px 10px; font-size: 13px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+    .form-control:focus { outline: 2px solid var(--teal); border-color: var(--teal); }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
     [hidden] { display: none !important; }
     @media (max-width: 600px) {
       /* layout header in css/landlady-layout.css */
@@ -249,8 +269,11 @@
 
     <main class="app-main">
     <div class="page-heading">
-      <h1>Tenant overview <span class="ticket-badge">L-017</span></h1>
-      <p class="subheading">Search tenants and review their assigned unit and latest billing status.</p>
+      <div>
+        <h1>Tenant overview <span class="ticket-badge">L-017</span></h1>
+        <p class="subheading">Search tenants, manage their records, and review their assigned unit and latest billing status.</p>
+      </div>
+      <button id="btn-add-tenant" class="btn-action btn-teal" type="button">+ Add tenant</button>
     </div>
 
     <div id="alert-box" class="alert" role="alert" hidden></div>
@@ -283,15 +306,92 @@
           <tr>
             <th scope="col">Tenant</th>
             <th scope="col">Assigned unit</th>
+            <th scope="col">Record</th>
             <th scope="col">Bill status</th>
             <th scope="col">Due date</th>
             <th scope="col">Amount due</th>
+            <th scope="col">Actions</th>
           </tr>
         </thead>
         <tbody id="tenant-rows"></tbody>
       </table>
     </div>
     </main>
+
+    <!-- MODAL: Add / Edit tenant (L-017) -->
+    <div class="modal-overlay" id="modal-tenant-form">
+      <div class="modal-card">
+        <div class="modal-title" id="tenant-form-title">Add tenant</div>
+        <div class="modal-subtitle" id="tenant-form-sub">Create a tenant record and share the temporary password.</div>
+
+        <form id="tenant-form">
+          <input type="hidden" id="tenant-form-id" />
+          <div class="form-group">
+            <label for="tenant-first-name">First name</label>
+            <input id="tenant-first-name" class="form-control" maxlength="60" required />
+          </div>
+          <div class="form-group">
+            <label for="tenant-last-name">Last name</label>
+            <input id="tenant-last-name" class="form-control" maxlength="60" required />
+          </div>
+          <div class="form-group">
+            <label for="tenant-email">Email address</label>
+            <input id="tenant-email" type="email" class="form-control" maxlength="120" required />
+          </div>
+          <div class="form-group">
+            <label for="tenant-phone">Phone number (optional)</label>
+            <input id="tenant-phone" type="tel" class="form-control" maxlength="20" />
+          </div>
+          <div class="form-group" id="tenant-password-group">
+            <label for="tenant-password">Temporary password</label>
+            <input id="tenant-password" type="text" class="form-control" minlength="8" maxlength="72" autocomplete="new-password" />
+            <div class="hint">At least 8 characters. Share it with the tenant; they can change it after signing in.</div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-action btn-outline" data-close-modal="modal-tenant-form">Cancel</button>
+            <button type="submit" class="btn-action btn-teal" id="tenant-form-submit">Create tenant</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: Assign / Move unit (L-017) -->
+    <div class="modal-overlay" id="modal-assign-unit">
+      <div class="modal-card">
+        <div class="modal-title">Assign or move room unit</div>
+        <div class="modal-subtitle" id="assign-tenant-name">Tenant: —</div>
+
+        <form id="assign-unit-form">
+          <input type="hidden" id="assign-tenant-id" />
+          <div class="form-group">
+            <label for="assign-unit-select">Choose available unit</label>
+            <select id="assign-unit-select" class="form-control" required></select>
+          </div>
+          <div class="form-group">
+            <label for="assign-start-date">Lease start date</label>
+            <input type="date" id="assign-start-date" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="assign-end-date">Lease end date</label>
+            <input type="date" id="assign-end-date" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label for="assign-rent">Monthly rent (₱)</label>
+            <input type="number" id="assign-rent" class="form-control" min="0" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label for="assign-deposit">Security deposit (₱)</label>
+            <input type="number" id="assign-deposit" class="form-control" min="0" step="0.01" required />
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn-action btn-outline" data-close-modal="modal-assign-unit">Cancel</button>
+            <button type="submit" class="btn-action btn-teal" id="assign-unit-submit">Save assignment</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
     <!-- Footer Component Mount -->
     <!-- ============================================================

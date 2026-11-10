@@ -526,8 +526,9 @@
         <span>Feature Flags & Service Endpoints</span>
       </div>
       <div class="card-subtitle">
-        External API switches stop calls to that service immediately. Where available, the system uses a local fallback;
-        otherwise the dependent action is unavailable. Feature switches return a clear disabled response.
+        External API switches stop outbound calls to that service immediately. Where available, the system uses a local
+        fallback; otherwise the dependent action is unavailable. Browser-side services such as the OpenStreetMap map stop
+        loading on the next page load. Feature switches return a clear disabled response.
       </div>
 
       <div id="switches-container" class="switches-grid">

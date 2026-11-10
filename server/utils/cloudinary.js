@@ -3,6 +3,7 @@ const FormData = require("form-data");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { isEnabled } = require("../config/featureFlags");
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Cloudinary Cloud Storage Utility
@@ -43,6 +44,10 @@ function generateSignature(params, apiSecret) {
  * @returns {Promise<{ url: string, publicId: string }>}
  */
 async function uploadReceipt({ buffer, filePath, fileName, folder = "emerita/receipts" }) {
+  if (!isEnabled("cloudinary")) {
+    throw new Error("Cloudinary is disabled by the administrator via technical settings.");
+  }
+
   if (!isConfigured()) {
     throw new Error(
       "Cloudinary is not configured. Add CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET to server/.env."

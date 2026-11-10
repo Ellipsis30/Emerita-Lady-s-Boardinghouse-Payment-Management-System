@@ -7,7 +7,7 @@ const mongoose = require("mongoose");
 const tenantAuthRouter = require("./routes/tenantAuth");
 const passwordResetRouter = require("./routes/passwordReset");
 const authRateLimiter = require("./middleware/authRateLimiter");
-const { isEnabled } = require("./config/featureFlags");
+const { isEnabled, readFlags } = require("./config/featureFlags");
 const startBillingReminderScheduler = require("./services/billingReminderScheduler");
 
 
@@ -40,6 +40,16 @@ app.get("/api/public/recaptcha-status", (req, res) => {
   return res.json({
     enabled: isEnabled("recaptcha") && Boolean(secret && secret.trim()),
   });
+});
+
+// Public, client-safe subset of flags. Lets browser pages skip external API
+// calls (e.g. OpenStreetMap tiles) while the flag is switched OFF.
+const PUBLIC_FLAGS = ["openstreetmap", "stripe", "google_auth", "recaptcha"];
+app.get("/api/public/feature-flags", (req, res) => {
+  const flags = readFlags();
+  return res.json(
+    Object.fromEntries(PUBLIC_FLAGS.map((key) => [key, flags[key] !== false]))
+  );
 });
 
 // ── Routes ────────────────────────────────────────────────────────────────────

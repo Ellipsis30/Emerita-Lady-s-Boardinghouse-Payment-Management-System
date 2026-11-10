@@ -42,7 +42,7 @@ exports.listTenants = async (req, res) => {
     }
 
     const tenants = await Tenant.find({})
-      .select("firstName lastName email isActive")
+      .select("firstName lastName email phone isActive")
       .sort({ lastName: 1, firstName: 1 })
       .lean();
 
@@ -93,7 +93,10 @@ exports.listTenants = async (req, res) => {
       return {
         id: tenant._id,
         name: `${tenant.firstName} ${tenant.lastName}`.trim(),
+        firstName: tenant.firstName,
+        lastName: tenant.lastName,
         email: tenant.email,
+        phone: tenant.phone || null,
         isActive: tenant.isActive !== false,
         unit: unit ? { unitNumber: unit.unitNumber, roomType: unit.roomType } : null,
         billStatus: getBillingStatus(bill, todayUtc),
