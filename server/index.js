@@ -3,20 +3,91 @@ const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
 
+
 const tenantAuthRouter = require("./routes/tenantAuth");
 const passwordResetRouter = require("./routes/passwordReset");
+const authRateLimiter = require("./middleware/authRateLimiter");
+
+
+const tenantBillingRoutes = require("./routes/tenantBilling");
+const tenantNotificationRoutes = require("./routes/tenantNotifications");
+
+const tenantCashNoticeRoutes = require("./routes/tenantCashNotice");
+const tenantDigitalPaymentRoutes = require("./routes/tenantDigitalPayment");
+const tenantStatementRoutes = require("./routes/tenantStatement");
+const tenantReceiptsRoutes = require("./routes/tenantReceipts");
+
+const landladyTransactions = require("./routes/landladyTransactions");
+const landladyManualPayment = require("./routes/landladyManualPayment");
+const landladyReceipts = require("./routes/landladyReceipts");
+const landladyCalendar = require("./routes/landladyCalendar");
+const landladyTenants = require("./routes/landladyTenants");
+const landladyTenantRecords = require("./routes/landladyTenantRecords");
+const landladyReminders = require("./routes/landladyReminders");
+const landladyReservations = require("./routes/landladyReservations");
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+const path = require("path");
+app.use(express.static(path.join(__dirname, "..", "client")));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // ── Routes ────────────────────────────────────────────────────────────────────
+// Rate limiter: ONLY on sensitive auth endpoints (login, password reset) — NOT on dashboard management APIs
+app.use("/api/tenant/auth", authRateLimiter);
+app.use([
+  "/api/landlady/login",
+  "/api/landlady/forgot-password",
+  "/api/landlady/verify-reset-code",
+  "/api/landlady/reset-password",
+], authRateLimiter);
+
+app.use("/api/landlady", require("./routes/landladyAuth"));
+app.use("/api/landlady", require("./routes/landladyPasswordReset"));
+app.use("/api/landlady/transactions", landladyTransactions);
+app.use("/api/landlady/manual-payments", landladyManualPayment);
+app.use("/api/landlady/receipts", landladyReceipts);
+app.use("/api/landlady/tenants", require("./routes/landladyTenants"));
+app.use("/api/landlady/audit-log", require("./routes/landladyAuditLog"));
+app.use("/api/landlady/reports", require("./routes/landladyReports"));
+app.use("/api/landlady/payments", require("./routes/landladyPayments"));
+app.use("/api/landlady/calendar", require("./routes/landladyCalendar"));
+app.use("/api/landlady/tenants", landladyTenantRecords); // L-017 (after L-008 so its GET / stays the list)
+app.use("/api/landlady/reminders", landladyReminders); // L-016
+app.use("/api/landlady/reservations", landladyReservations); // L-018
+
+app.use("/api/tenant/cash-notice", tenantCashNoticeRoutes);
+app.use("/api/tenant/digital-payment", tenantDigitalPaymentRoutes);
+app.use("/api/tenant/statement", tenantStatementRoutes);
+app.use("/api/tenant/receipts", tenantReceiptsRoutes);
+
 app.get("/", (req, res) => {
   res.send("Emerita Boardinghouse server is running");
 });
 
 app.use("/api/tenant/auth", tenantAuthRouter);
 app.use("/api/tenant/auth", passwordResetRouter);
+app.use("/api/tenant/alerts", require("./routes/tenantAlerts"));
+app.use("/api/tenant/billing", tenantBillingRoutes);
+app.use("/api/tenant/notifications", tenantNotificationRoutes);
+app.use("/api/tenant/cutoff", require("./routes/tenantCutoff"));
+app.use("/api/tenant/profile", require("./routes/tenantProfile"));
+app.use("/api/tenant/lease", require("./routes/tenantLease"));
+app.use("/api/tenant/reservation", require("./routes/tenantReservation"));
+app.use("/api/tenant/payment/qr", require("./routes/tenantQrPayment"));
+app.use("/api/tenant/stripe", require("./routes/tenantStripePayment"));
+
+// ── FEATURE FLAGS: Admin API to toggle features ON/OFF ──
+// Endpoint: GET/POST /api/admin/feature-flags
+// Protected by landlady JWT (see routes/adminFeatureFlags.js)
+app.use("/api/admin/feature-flags", require("./routes/adminFeatureFlags"));
+
+// -- L-019: Financial & Operational Reports ----------------------------------
+app.use("/api/landlady/reports",    require("./routes/landladyReports"));
+
+// -- L-020: Audit Log Viewer -------------------------------------------------
+app.use("/api/landlady/audit-log",  require("./routes/landladyAuditLog"));
 
 // ── Database + Server ─────────────────────────────────────────────────────────
 mongoose

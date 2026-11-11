@@ -1,0 +1,181 @@
+// server/routes/landladyAuditLog.js
+// L-020 | Landlady views a searchable, time-stamped log of all tenant and
+//         landlady activities (logins, payments, contract/unit updates).
+//
+// Mounted at: /api/landlady/audit-log
+//
+//   GET /          Paginated log, newest first. Supports search + filters.
+//   GET /actions   Distinct action values (for filter dropdowns).
+//
+// Logs are READ-ONLY: no edit or delete endpoints exist.
+//
+// Query Params (GET /):
+//   search      string  – free text matched against description, action, target, and tenant name
+//   action      string  – exact action key (e.g. "payment.submitted", "tenant.login")
+//   tenant      string  – tenant ObjectId
+//   from        YYYY-MM-DD (inclusive)
+//   to          YYYY-MM-DD (inclusive)
+//   page        number  (default 1)
+//   limit       number  (default 25, max 100)
+
+const express    = require("express");
+const mongoose   = require("mongoose");
+const router     = express.Router();
+
+const AuditLog    = require("../models/AuditLog");
+const Tenant      = require("../models/Tenant");
+const Landlady    = require("../models/Landlady");
+const authLandlady = require("../middleware/authLandlady");
+
+// All endpoints require landlady authentication
+router.use(authLandlady);
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function parseDate(value, label) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new Error(`${label} must use YYYY-MM-DD format.`);
+  }
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw new Error(`${label} must be a valid calendar date.`);
+  }
+  return date;
+}
+
+// ── GET /api/landlady/audit-log ────────────────────────────────────────────
+// Returns paginated audit log entries (newest first).
+router.get("/", async (req, res) => {
+  try {
+    const search   = typeof req.query.search   === "string" ? req.query.search.trim()   : "";
+    const action   = typeof req.query.action   === "string" ? req.query.action.trim()   : "";
+    // Accept both ?tenant= and ?tenantId= for backwards compatibility
+    const tenantId = typeof req.query.tenant   === "string" ? req.query.tenant.trim()
+                   : typeof req.query.tenantId === "string" ? req.query.tenantId.trim() : "";
+    // Accept both ?from= and ?dateFrom=
+    const fromStr  = req.query.from     || req.query.dateFrom  || null;
+    const toStr    = req.query.to       || req.query.dateTo    || null;
+
+    const page  = Math.max(1, parseInt(req.query.page,  10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 25));
+
+    if (search.length > 120 || action.length > 80) {
+      return res.status(400).json({ message: "Search must be ≤120 characters and action ≤80 characters." });
+    }
+    if (tenantId && !mongoose.isValidObjectId(tenantId)) {
+      return res.status(400).json({ message: "Provide a valid tenant ID." });
+    }
+
+    const query = {};
+
+    if (action) query.action = action;
+
+    if (tenantId) {
+      query["actor.type"] = "tenant";
+      query["actor.id"]   = new mongoose.Types.ObjectId(tenantId);
+    }
+
+    // Date range
+    const from = fromStr ? parseDate(fromStr, "From date") : null;
+    const to   = toStr   ? parseDate(toStr,   "To date")   : null;
+    if (from && to && from > to) {
+      return res.status(400).json({ message: "From date must be on or before to date." });
+    }
+    if (from || to) {
+      const createdAt = {};
+      if (from) createdAt.$gte = from;
+      if (to) {
+        const toExclusive = new Date(to);
+        toExclusive.setUTCDate(toExclusive.getUTCDate() + 1);
+        createdAt.$lt = toExclusive;
+      }
+      query.createdAt = createdAt;
+    }
+
+    // Free-text search
+    if (search) {
+      const expression = new RegExp(escapeRegex(search), "i");
+      const matchingTenantIds = await Tenant.find({
+        $or: [{ firstName: expression }, { lastName: expression }, { email: expression }],
+      }).distinct("_id");
+
+      const searchConditions = [
+        { action:      expression },
+        { description: expression },
+        { target:      expression },
+      ];
+      if (matchingTenantIds.length) {
+        searchConditions.push({ "actor.type": "tenant", "actor.id": { $in: matchingTenantIds } });
+      }
+      query.$and = [...(query.$and || []), { $or: searchConditions }];
+    }
+
+    const skip = (page - 1) * limit;
+    const [total, logs] = await Promise.all([
+      AuditLog.countDocuments(query),
+      AuditLog.find(query).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean(),
+    ]);
+
+    // Enrich with actor names
+    const tenantIds   = logs.filter((l) => l.actor?.type === "tenant").map((l) => l.actor.id);
+    const landladyIds = logs.filter((l) => l.actor?.type === "landlady").map((l) => l.actor.id);
+
+    const [tenants, landladies] = await Promise.all([
+      Tenant.find({ _id: { $in: tenantIds } }).select("firstName lastName email").lean(),
+      Landlady.find({ _id: { $in: landladyIds } }).select("fullName email").lean(),
+    ]);
+
+    const names = new Map();
+    for (const t of tenants)   names.set(String(t._id), `${t.firstName} ${t.lastName}`.trim());
+    for (const l of landladies) names.set(String(l._id), l.fullName || "Landlady / Admin");
+
+    const serialized = logs.map((log) => ({
+      id:          log._id,
+      actor: {
+        type: log.actor?.type,
+        id:   log.actor?.id,
+        name: names.get(String(log.actor?.id)) || (log.actor?.type === "landlady" ? "Landlady / Admin" : "Deleted account"),
+      },
+      action:      log.action,
+      description: log.description,
+      target:      log.target    || null,
+      ipAddress:   log.ipAddress || null,
+      createdAt:   log.createdAt,
+    }));
+
+    return res.status(200).json({
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      logs: serialized,
+      // Also expose as "pagination" for UIs that expect that shape
+      pagination: { page, limit, total, pages: Math.max(1, Math.ceil(total / limit)) },
+    });
+  } catch (err) {
+    if (err instanceof Error && (err.message.startsWith("From date") || err.message.startsWith("To date"))) {
+      return res.status(400).json({ message: err.message });
+    }
+    console.error("[AUDIT LOG LIST ERROR]", err);
+    return res.status(500).json({ message: "Could not load the audit log." });
+  }
+});
+
+// ── GET /api/landlady/audit-log/actions ────────────────────────────────────
+// Returns the distinct list of action keys recorded so far.
+// Used to populate the "Filter by action" dropdown in the UI.
+router.get("/actions", async (req, res) => {
+  try {
+    const actions = await AuditLog.distinct("action");
+    return res.status(200).json({ actions: actions.sort() });
+  } catch (err) {
+    console.error("[AUDIT LOG ACTIONS ERROR]", err);
+    return res.status(500).json({ message: "Could not load action list." });
+  }
+});
+
+module.exports = router;

@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Verified Transactions &amp; Receipts [L-010] — Emerita Boardinghouse Admin</title>
+  <style>
+    /* ── Reset & Design Tokens ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --ink:    #17252d;
+      --muted:  #62727a;
+      --line:   #dce4e6;
+      --paper:  #fff;
+      --ground: #f2f6f5;
+      --teal:   #087e75;
+      --teal-lt:#e6f4f2;
+      --red:    #b4232f;
+      --amber:  #a65b08;
+      --green:  #16734b;
+      --blue:   #1d4ed8;
+    }
+
+    body {
+      background: var(--ground);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ────────────────────────────────────────────────────────────── */
+    .app-header {
+      height: 60px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 3px rgba(0,0,0,.04);
+    }
+    .brand-group { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 36px; height: 36px; background: var(--teal-lt); color: var(--teal);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; border: 1px solid rgba(8,126,117,.2);
+    }
+    .brand-text h1 { font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+    .brand-text span { font-size: 11px; color: var(--muted); font-weight: 500; }
+    .header-actions { display: flex; align-items: center; gap: 14px; }
+    .role-badge {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 12px; background: #f1f5f9; border: 1px solid var(--line);
+      border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--muted);
+    }
+    .role-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); }
+    .btn-logout {
+      padding: 7px 14px; background: transparent; color: var(--ink);
+      border: 1px solid var(--line); border-radius: 6px; font-size: 13px;
+      font-weight: 600; cursor: pointer; transition: all .15s;
+    }
+    .btn-logout:hover { border-color: var(--red); color: var(--red); background: #fef2f2; }
+
+    /* ── Layout ─────────────────────────────────────────────────────────────── */
+    .app-container { display: flex; flex: 1; }
+    .app-sidebar {
+      width: 250px; min-width: 250px; background: var(--paper);
+      border-right: 1px solid var(--line); padding: 20px 10px;
+      display: flex; flex-direction: column; gap: 22px;
+    }
+    .sidebar-group-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .6px; color: var(--muted); padding: 0 10px; margin-bottom: 4px;
+    }
+    .sidebar-menu { display: flex; flex-direction: column; gap: 3px; }
+    .sidebar-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 12px; font-size: 13px; font-weight: 600;
+      color: #475569; background: transparent; border: none;
+      border-left: 3px solid transparent; border-radius: 0 6px 6px 0;
+      cursor: pointer; text-decoration: none; transition: all .15s;
+    }
+    .sidebar-link:hover { background: #f8fafc; color: var(--ink); border-left-color: var(--line); }
+    .sidebar-link.active { background: var(--teal-lt); color: var(--teal); border-left-color: var(--teal); }
+    .app-main { flex: 1; padding: 28px 32px; overflow-y: auto; }
+
+    /* ── Page Header ─────────────────────────────────────────────────────────── */
+    .page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+    .page-title { font-size: 22px; font-weight: 700; }
+    .page-subtitle { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .badge-tag {
+      display: inline-block; padding: 2px 8px; border-radius: 20px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      background: var(--teal-lt); color: var(--teal); border: 1px solid rgba(8,126,117,.25);
+    }
+
+    /* ── Metric Cards ────────────────────────────────────────────────────────── */
+    .metric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .metric-card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .metric-card.teal { border-color: rgba(8,126,117,.3); background: var(--teal-lt); }
+    .metric-card.amber { border-color: rgba(166,91,8,.2); background: #fffbeb; }
+    .metric-card.slate { border-color: var(--line); background: #f8fafc; }
+    .metric-icon { font-size: 20px; }
+    .metric-val { font-size: 26px; font-weight: 800; color: var(--ink); line-height: 1; }
+    .metric-lbl { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .metric-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Filter Bar ──────────────────────────────────────────────────────────── */
+    .filter-card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+      padding: 16px 20px; margin-bottom: 20px;
+    }
+    .filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+    .filter-group label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; display: block; margin-bottom: 5px; }
+    .filter-group select,
+    .filter-group input {
+      width: 100%; padding: 8px 10px; font-size: 13px;
+      border: 1px solid var(--line); border-radius: 6px; color: var(--ink);
+      background: var(--paper); transition: border-color .15s;
+    }
+    .filter-group select:focus,
+    .filter-group input:focus { outline: none; border-color: var(--teal); }
+    .filter-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .btn-primary {
+      padding: 8px 18px; background: var(--teal); color: #fff;
+      border: none; border-radius: 6px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background .15s;
+    }
+    .btn-primary:hover { background: #065e57; }
+    .btn-outline {
+      padding: 8px 18px; background: transparent; color: var(--muted);
+      border: 1px solid var(--line); border-radius: 6px; font-size: 13px;
+      font-weight: 600; cursor: pointer; transition: all .15s;
+    }
+    .btn-outline:hover { border-color: var(--ink); color: var(--ink); }
+
+    /* ── Tables ──────────────────────────────────────────────────────────────── */
+    .table-card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+      overflow: hidden; margin-bottom: 24px;
+    }
+    .table-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--line);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .table-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .table-desc  { font-size: 12px; color: var(--muted); }
+    .table-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      background: #f8fafc; padding: 11px 14px; text-align: left;
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid #f1f5f9; transition: background .1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody td { padding: 11px 14px; font-size: 13px; color: var(--ink); vertical-align: middle; }
+    .cell-mono { font-family: 'Courier New', monospace; font-size: 12px; font-weight: 600; }
+
+    /* ── Status Pills ────────────────────────────────────────────────────────── */
+    .status-pill {
+      display: inline-block; padding: 3px 8px; border-radius: 12px;
+      font-size: 11px; font-weight: 700; text-transform: capitalize;
+    }
+    .status-pill.rent        { background: #e0f2fe; color: #0369a1; }
+    .status-pill.reservation { background: #fef3c7; color: #92400e; }
+    .status-pill.other       { background: #f1f5f9; color: #475569; }
+    .status-pill.cash        { background: #dcfce7; color: #166534; text-transform: uppercase; }
+    .status-pill.bank        { background: #ede9fe; color: #5b21b6; text-transform: uppercase; }
+    .status-pill.qr          { background: #e0e7ff; color: #3730a3; text-transform: uppercase; }
+    .status-pill.locked      { background: #fee2e2; color: #991b1b; }
+
+    .btn-receipt {
+      padding: 5px 10px; background: transparent; border: 1px solid var(--line);
+      border-radius: 5px; font-size: 11px; font-weight: 600; color: var(--teal);
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+      transition: all .15s;
+    }
+    .btn-receipt:hover { border-color: var(--teal); background: var(--teal-lt); }
+
+    /* ── Pagination ──────────────────────────────────────────────────────────── */
+    .pagination {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-top: 1px solid var(--line); flex-wrap: wrap; gap: 10px;
+    }
+    .page-info { font-size: 13px; color: var(--muted); }
+    .page-btns { display: flex; gap: 6px; }
+    .page-btn {
+      padding: 6px 12px; background: transparent; border: 1px solid var(--line);
+      border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--ink);
+      cursor: pointer; transition: all .15s;
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--teal); color: var(--teal); }
+    .page-btn:disabled { color: var(--muted); cursor: not-allowed; opacity: .5; }
+    .page-btn.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+
+    /* ── State Boxes ─────────────────────────────────────────────────────────── */
+    .state-box { text-align: center; padding: 50px 24px; color: var(--muted); }
+    .state-box .icon { font-size: 36px; margin-bottom: 10px; }
+    .state-box .ttl  { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .state-box .msg  { font-size: 13px; }
+
+    /* ── Footer ──────────────────────────────────────────────────────────────── */
+    .app-footer {
+      height: 44px; background: var(--paper); border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; color: var(--muted); padding: 0 24px;
+    }
+
+    @media (max-width: 768px) {
+      .app-sidebar { display: none; }
+      .app-main { padding: 18px 16px; }
+      .filter-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ───────────────────────────────────────────────────────────────── -->
+<header class="app-header">
+  <div class="brand-group">
+    <div class="brand-icon">🏠</div>
+    <div class="brand-text">
+      <h1>Emerita Boardinghouse</h1>
+      <span>Admin Panel</span>
+    </div>
+  </div>
+  <div class="header-actions">
+    <div class="role-badge"><div class="role-dot"></div>Landlady</div>
+    <button class="btn-logout" id="logoutBtn">Log out</button>
+  </div>
+</header>
+
+<div class="app-container">
+  <!-- ── Sidebar ─────────────────────────────────────────────────────────────── -->
+  <nav class="app-sidebar">
+    <div>
+      <div class="sidebar-group-title">Main</div>
+      <div class="sidebar-menu">
+        <a class="sidebar-link" href="dashboard.html">🏠 Dashboard</a>
+        <a class="sidebar-link" href="tenants.html">👥 Tenants <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-017]</span></a>
+      </div>
+    </div>
+    <div>
+      <div class="sidebar-group-title">Payments &amp; Receipts</div>
+      <div class="sidebar-menu">
+        <a class="sidebar-link active" href="transactions.html">💳 Transactions <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-010]</span></a>
+        <a class="sidebar-link" href="dashboard.html#manual-payment">💵 Record Payment <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-011]</span></a>
+        <a class="sidebar-link" href="bill-review.html">📄 Bill Review <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-014]</span></a>
+        <a class="sidebar-link" href="appliance-fees.html">🔌 Appliance Fees <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-015]</span></a>
+        <a class="sidebar-link" href="billing-settings.html">⚙️ Billing Settings <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-013]</span></a>
+      </div>
+    </div>
+    <div>
+      <div class="sidebar-group-title">Reports &amp; Logs</div>
+      <div class="sidebar-menu">
+        <a class="sidebar-link" href="reports.html">📊 Reports <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-019]</span></a>
+        <a class="sidebar-link" href="audit-log.html">📋 Audit Log <span style="font-size:10px;font-weight:700;color:var(--teal);margin-left:auto;">[L-020]</span></a>
+      </div>
+    </div>
+    <div>
+      <div class="sidebar-group-title">System</div>
+      <div class="sidebar-menu">
+        <a class="sidebar-link" href="technical-settings.html">🔧 Technical Settings</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ── Main Content ───────────────────────────────────────────────────────── -->
+  <main class="app-main">
+    <div class="page-header">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+          <h2 class="page-title">Verified Transactions &amp; Receipts</h2>
+          <span class="badge-tag">L-010 &amp; L-012</span>
+        </div>
+        <p class="page-subtitle">Overview of all verified payments with live filtering, running total aggregation, official receipts, and holding fee lock records.</p>
+      </div>
+    </div>
+
+    <!-- Metric summary cards -->
+    <div class="metric-grid">
+      <div class="metric-card teal">
+        <div class="metric-icon">💰</div>
+        <div class="metric-val" id="sumTotal">—</div>
+        <div class="metric-lbl">Total Filtered Amount</div>
+        <div class="metric-sub" id="sumCount">0 verified transactions</div>
+      </div>
+      <div class="metric-card slate">
+        <div class="metric-icon">📑</div>
+        <div class="metric-val" id="txCount">—</div>
+        <div class="metric-lbl">Total Records Found</div>
+        <div class="metric-sub" id="txPaginationStatus">Page 1</div>
+      </div>
+      <div class="metric-card amber">
+        <div class="metric-icon">🔒</div>
+        <div class="metric-val" id="lockedCount">—</div>
+        <div class="metric-lbl">Locked Reservation Units</div>
+        <div class="metric-sub">Holding deposits active</div>
+      </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="filter-card">
+      <div class="filter-grid">
+        <div class="filter-group">
+          <label>Payment Type</label>
+          <select id="fType">
+            <option value="all">All Types</option>
+            <option value="rent">Rent</option>
+            <option value="reservation">Reservation</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Payment Method</label>
+          <select id="fMethod">
+            <option value="all">All Methods</option>
+            <option value="cash">Cash</option>
+            <option value="bank">Bank Transfer</option>
+            <option value="qr">QR / Digital</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Month Filter</label>
+          <select id="fMonth">
+            <option value="all">All Months</option>
+            <option value="1">January</option>
+            <option value="2">February</option>
+            <option value="3">March</option>
+            <option value="4">April</option>
+            <option value="5">May</option>
+            <option value="6">June</option>
+            <option value="7">July</option>
+            <option value="8">August</option>
+            <option value="9">September</option>
+            <option value="10">October</option>
+            <option value="11">November</option>
+            <option value="12">December</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Filter by Tenant</label>
+          <select id="fTenant">
+            <option value="">All Tenants</option>
+          </select>
+        </div>
+      </div>
+      <div class="filter-actions">
+        <button class="btn-primary" id="btnFilter">🔍 Apply Filters</button>
+        <button class="btn-outline" id="btnReset">Reset</button>
+      </div>
+    </div>
+
+    <!-- ── 1. Verified Transactions Table (L-010) ───────────────────────────── -->
+    <div class="table-card">
+      <div class="table-header">
+        <div>
+          <div class="table-title">Verified Transactions</div>
+          <div class="table-desc">All approved tenant payments across all channels</div>
+        </div>
+        <button class="btn-outline" style="padding:5px 12px;font-size:12px;" onclick="loadTransactions(currentPage)">🔄 Refresh</button>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Reference No.</th>
+              <th>Tenant</th>
+              <th>Unit</th>
+              <th>Type</th>
+              <th>Method</th>
+              <th>Amount</th>
+              <th>Date Verified</th>
+              <th>Official Receipt</th>
+            </tr>
+          </thead>
+          <tbody id="txBody">
+            <tr><td colspan="8"><div class="state-box"><div class="icon">🔄</div><div class="ttl">Loading transactions…</div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination" id="paginationBar" style="display:none;">
+        <span class="page-info" id="pageInfo"></span>
+        <div class="page-btns" id="pageBtns"></div>
+      </div>
+    </div>
+
+    <!-- ── 2. Deposit Lock Records (L-010) ─────────────────────────────────── -->
+    <div class="table-card">
+      <div class="table-header">
+        <div>
+          <div class="table-title">🔒 Reservation Deposit Lock Records</div>
+          <div class="table-desc">Units currently locked and reserved by incoming tenants</div>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Unit No.</th>
+              <th>Room Type</th>
+              <th>Reserved By</th>
+              <th>Deposit Amount</th>
+              <th>Status</th>
+              <th>Reference No.</th>
+              <th>Reservation Date</th>
+            </tr>
+          </thead>
+          <tbody id="lockedBody">
+            <tr><td colspan="7"><div class="state-box"><div class="icon">🔄</div><div class="ttl">Loading locked units…</div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer class="app-footer">
+  © 2026 Emerita Lady's Boardinghouse · Payment Management System
+</footer>
+
+<script>
+  const API_BASE = "http://localhost:5000";
+  const token = localStorage.getItem("landladyToken");
+  if (!token) {
+    location.replace("login.html");
+  }
+
+  let currentPage = 1;
+  const LIMIT = 10;
+
+  // ── Logout ──────────────────────────────────────────────────────────────────
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    localStorage.removeItem("landladyToken");
+    location.replace("login.html");
+  });
+
+  function formatPeso(num) {
+    return "₱" + Number(num || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function formatDate(val) {
+    if (!val) return "—";
+    return new Date(val).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" });
+  }
+
+  function escHtml(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  // ── Load Tenant dropdown for filter ─────────────────────────────────────────
+  async function loadTenantsList() {
+    try {
+      const res = await fetch(`${API_BASE}/api/landlady/tenants`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      const select = document.getElementById("fTenant");
+      (data.tenants || []).forEach(t => {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        opt.textContent = `${t.name} (${t.email})`;
+        select.appendChild(opt);
+      });
+    } catch (_) {}
+  }
+
+  // ── Load Transactions (L-010) ───────────────────────────────────────────────
+  async function loadTransactions(page = 1) {
+    const txBody = document.getElementById("txBody");
+    const lockedBody = document.getElementById("lockedBody");
+    const pageBar = document.getElementById("paginationBar");
+
+    txBody.innerHTML = `<tr><td colspan="8"><div class="state-box"><div class="icon">🔄</div><div class="ttl">Loading verified transactions…</div></div></td></tr>`;
+
+    const type   = document.getElementById("fType").value;
+    const method = document.getElementById("fMethod").value;
+    const month  = document.getElementById("fMonth").value;
+    const tenantId = document.getElementById("fTenant").value;
+
+    const params = new URLSearchParams({ page, limit: LIMIT });
+    if (type && type !== "all") params.set("type", type);
+    if (method && method !== "all") params.set("method", method);
+    if (month && month !== "all") params.set("month", month);
+    if (tenantId) params.set("tenantId", tenantId);
+
+    try {
+      const res = await fetch(`${API_BASE}/api/landlady/transactions?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      if (res.status === 401) {
+        localStorage.removeItem("landladyToken");
+        location.replace("login.html");
+        return;
+      }
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || "Failed to load transactions.");
+      }
+
+      const data = await res.json();
+
+      // Metric Summary Boxes
+      document.getElementById("sumTotal").textContent = formatPeso(data.summary?.filteredTotalAmount || 0);
+      document.getElementById("sumCount").textContent = `${data.summary?.filteredCount || 0} verified transaction(s)`;
+      document.getElementById("txCount").textContent  = (data.summary?.filteredCount || 0).toLocaleString();
+      document.getElementById("txPaginationStatus").textContent = `Page ${page} of ${data.pagination?.totalPages || 1}`;
+
+      const lockedRecords = data.depositLockRecords?.records || [];
+      document.getElementById("lockedCount").textContent = data.depositLockRecords?.lockedUnitsCount ?? lockedRecords.length;
+
+      // Render Transactions Table
+      const txList = data.transactions || [];
+      if (txList.length === 0) {
+        txBody.innerHTML = `<tr><td colspan="8"><div class="state-box"><div class="icon">📭</div><div class="ttl">No transactions found</div><div class="msg">Try adjusting your filters or record a new payment.</div></div></td></tr>`;
+      } else {
+        txBody.innerHTML = txList.map(t => {
+          const typeClass = (t.type || "other").toLowerCase();
+          const methodClass = (t.method || "cash").toLowerCase();
+          const printUrl = `${API_BASE}/api/landlady/receipts/${t.id}/print?token=${encodeURIComponent(token)}`;
+          const downloadUrl = `${API_BASE}/api/landlady/receipts/${t.id}/download?token=${encodeURIComponent(token)}`;
+
+          return `<tr>
+            <td class="cell-mono">${escHtml(t.referenceNumber)}</td>
+            <td><strong>${escHtml(t.tenant?.name || "Tenant")}</strong><br><span style="font-size:11px;color:var(--muted);">${escHtml(t.tenant?.email || "")}</span></td>
+            <td>Unit ${escHtml(t.unit?.unitNumber || "N/A")}</td>
+            <td><span class="status-pill ${typeClass}">${escHtml(t.type)}</span></td>
+            <td><span class="status-pill ${methodClass}">${escHtml(t.method)}</span></td>
+            <td><strong style="color:var(--teal);">${formatPeso(t.amount)}</strong></td>
+            <td>${formatDate(t.date)}</td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                <a class="btn-receipt" href="${printUrl}" target="_blank">📄 Print</a>
+                <a class="btn-receipt" href="${downloadUrl}">⬇ PDF</a>
+              </div>
+            </td>
+          </tr>`;
+        }).join("");
+      }
+
+      // Render Locked Units Table (L-010)
+      if (lockedRecords.length === 0) {
+        lockedBody.innerHTML = `<tr><td colspan="7"><div class="state-box"><div class="icon">🔓</div><div class="ttl">No locked units</div><div class="msg">No room units are currently held by pending or approved reservations.</div></div></td></tr>`;
+      } else {
+        lockedBody.innerHTML = lockedRecords.map(u => `
+          <tr>
+            <td><strong>Unit ${escHtml(u.unitNumber)}</strong></td>
+            <td>${escHtml(u.roomType || "Standard")}</td>
+            <td><strong>${escHtml(u.reservedBy)}</strong></td>
+            <td><strong style="color:var(--teal);">${formatPeso(u.depositAmount)}</strong></td>
+            <td><span class="status-pill locked">🔒 Locked</span></td>
+            <td class="cell-mono">${escHtml(u.referenceNumber || "—")}</td>
+            <td>${formatDate(u.reservationDate)}</td>
+          </tr>
+        `).join("");
+      }
+
+      // Render Pagination
+      renderPagination(page, data.pagination?.totalPages || 1, data.pagination?.totalRecords || 0);
+
+    } catch (err) {
+      txBody.innerHTML = `<tr><td colspan="8"><div class="state-box"><div class="icon">⚠️</div><div class="ttl">Error loading transactions</div><div class="msg">${escHtml(err.message)}</div></div></td></tr>`;
+      lockedBody.innerHTML = `<tr><td colspan="7"><div class="state-box"><div class="icon">⚠️</div><div class="ttl">Error</div><div class="msg">${escHtml(err.message)}</div></div></td></tr>`;
+    }
+  }
+
+  // ── Pagination Builder ──────────────────────────────────────────────────────
+  function renderPagination(page, totalPages, total) {
+    const bar  = document.getElementById("paginationBar");
+    const info = document.getElementById("pageInfo");
+    const btns = document.getElementById("pageBtns");
+
+    if (totalPages <= 1) {
+      bar.style.display = "none";
+      return;
+    }
+
+    const from = (page - 1) * LIMIT + 1;
+    const to   = Math.min(page * LIMIT, total);
+    info.textContent = `Showing ${from}–${to} of ${total} records`;
+
+    const pages = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (page > 3) pages.push("…");
+      for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) pages.push(i);
+      if (page < totalPages - 2) pages.push("…");
+      pages.push(totalPages);
+    }
+
+    btns.innerHTML = `
+      <button class="page-btn" ${page === 1 ? "disabled" : ""} data-p="${page - 1}">‹ Prev</button>
+      ${pages.map(p => p === "…"
+        ? `<span class="page-btn" style="cursor:default;border:none;">…</span>`
+        : `<button class="page-btn ${p === page ? "active" : ""}" data-p="${p}">${p}</button>`
+      ).join("")}
+      <button class="page-btn" ${page === totalPages ? "disabled" : ""} data-p="${page + 1}">Next ›</button>
+    `;
+
+    btns.querySelectorAll("[data-p]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentPage = parseInt(btn.dataset.p, 10);
+        loadTransactions(currentPage);
+      });
+    });
+
+    bar.style.display = "flex";
+  }
+
+  // ── Event Handlers ──────────────────────────────────────────────────────────
+  document.getElementById("btnFilter").addEventListener("click", () => {
+    currentPage = 1;
+    loadTransactions(1);
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    document.getElementById("fType").value = "all";
+    document.getElementById("fMethod").value = "all";
+    document.getElementById("fMonth").value = "all";
+    document.getElementById("fTenant").value = "";
+    currentPage = 1;
+    loadTransactions(1);
+  });
+
+  document.getElementById("fType").addEventListener("change", () => { currentPage = 1; loadTransactions(1); });
+  document.getElementById("fMethod").addEventListener("change", () => { currentPage = 1; loadTransactions(1); });
+  document.getElementById("fMonth").addEventListener("change", () => { currentPage = 1; loadTransactions(1); });
+  document.getElementById("fTenant").addEventListener("change", () => { currentPage = 1; loadTransactions(1); });
+
+  // ── Init ─────────────────────────────────────────────────────────────────────
+  loadTenantsList();
+  loadTransactions(1);
+</script>
+</body>
+</html>
+

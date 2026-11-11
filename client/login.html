@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - Emerita Boardinghouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <!-- Google Identity Services (Sign in with Google) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    body {
+      background-color: #ffffff;
+      color: #1e293b;
+      min-height: 100vh;
+      display: flex;
+    }
+
+    .page-container {
+      display: flex;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    /* ── Left Hero Panel ── */
+    .hero-panel {
+      flex: 0 0 46%;
+      background: #754aba;
+      color: #ffffff;
+      padding: 56px 64px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brand-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+
+    .hero-content {
+      margin: auto 0;
+      padding: 48px 0;
+      max-width: 480px;
+    }
+
+    .hero-heading {
+      font-size: clamp(34px, 3.6vw, 48px);
+      font-weight: 200;
+      line-height: 1.16;
+      letter-spacing: -0.8px;
+      color: #ffffff;
+      margin-bottom: 24px;
+    }
+
+    .hero-heading .highlight {
+      color: #ffe85a;
+      font-weight: 800;
+      display: block;
+    }
+
+    .hero-description {
+      font-size: 15px;
+      line-height: 1.65;
+      color: rgba(255, 255, 255, 0.92);
+      max-width: 410px;
+    }
+
+    .hero-footer {
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    /* ── Right Form Panel ── */
+    .form-panel {
+      flex: 1;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 32px;
+      min-height: 100vh;
+    }
+
+    .form-container {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .header {
+      margin-bottom: 28px;
+      text-align: left;
+    }
+
+    .header h2 {
+      font-size: 32px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.6px;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 14.5px;
+      color: #64748b;
+      font-weight: 400;
+    }
+
+    /* Form groups & Labels */
+    .form-group {
+      margin-bottom: 18px;
+      position: relative;
+    }
+
+    .label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 8px;
+    }
+
+    .label-row label {
+      margin-bottom: 0;
+    }
+
+    .forgot-link {
+      font-size: 13px;
+      color: #754aba;
+      text-decoration: none;
+      font-weight: 600;
+      transition: color 0.15s ease;
+    }
+
+    .forgot-link:hover {
+      color: #5c359b;
+      text-decoration: underline;
+    }
+
+    /* Input wrapper & inputs */
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon-left {
+      position: absolute;
+      left: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #94a3b8;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="email"] {
+      width: 100%;
+      padding: 13px 14px;
+      font-size: 14px;
+      border: 1.5px solid #d8b4fe;
+      border-radius: 12px;
+      outline: none;
+      background: #ffffff;
+      color: #1e293b;
+      transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+    }
+
+    input::placeholder {
+      color: #94a3b8;
+      font-size: 13.5px;
+    }
+
+    input.has-left-icon {
+      padding-left: 44px;
+    }
+
+    input.has-toggle {
+      padding-right: 44px;
+    }
+
+    input:focus {
+      border-color: #754aba;
+      box-shadow: 0 0 0 4px rgba(117, 74, 186, 0.14);
+    }
+
+    /* Error state */
+    input.is-invalid {
+      border-color: #ef4444 !important;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.12) !important;
+      background: #fff8f8;
+    }
+
+    /* Valid state */
+    input.is-valid {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12) !important;
+    }
+
+    /* Inline field error */
+    .field-error {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: #dc2626;
+      margin-top: 6px;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .field-error.visible {
+      display: flex;
+    }
+
+    .field-error svg {
+      flex-shrink: 0;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-3px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Password toggle button */
+    .toggle-pw {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      transition: color 0.15s ease;
+    }
+
+    .toggle-pw:hover {
+      color: #754aba;
+    }
+
+    /* Submit button */
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      background: #754aba;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+      box-shadow: 0 10px 20px -3px rgba(117, 74, 186, 0.4);
+      transition: background 0.2s, box-shadow 0.2s, transform 0.15s, opacity 0.2s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #653da8;
+      box-shadow: 0 12px 24px -3px rgba(117, 74, 186, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* reCAPTCHA container */
+    #recaptcha-wrap {
+      margin-top: 4px;
+      margin-bottom: 18px;
+    }
+
+    /* Divider */
+    .divider-text {
+      text-align: center;
+      margin: 22px 0 16px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    /* Google SSO button */
+    .btn-google {
+      width: 100%;
+      padding: 12px 16px;
+      background: #ffffff;
+      border: 1.5px solid #d8b4fe;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: #1e293b;
+      font-size: 14.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-google:hover {
+      background: #fdfcff;
+      border-color: #c4b5fd;
+      box-shadow: 0 4px 12px rgba(117, 74, 186, 0.08);
+    }
+
+    /* Alert banner */
+    .alert {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      margin-bottom: 20px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .alert.success {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .alert.error {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    /* Footer */
+    .footer-links {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 13.5px;
+      color: #64748b;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .footer-links a {
+      color: #754aba;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+
+    .footer-links a:hover {
+      text-decoration: underline;
+    }
+
+    .footer-links .verify-link {
+      font-size: 13px;
+      color: #754aba;
+      font-weight: 400;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .page-container {
+        flex-direction: column;
+      }
+
+      .hero-panel {
+        flex: none;
+        padding: 40px 24px 32px;
+      }
+
+      .hero-content {
+        padding: 24px 0 16px;
+      }
+
+      .hero-heading {
+        font-size: 32px;
+      }
+
+      .form-panel {
+        padding: 36px 20px 48px;
+        min-height: auto;
+      }
+    }
+  </style>
+  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+</head>
+
+<body>
+
+  <div class="page-container">
+    <!-- Left Hero Panel -->
+    <aside class="hero-panel">
+      <div class="brand-title">EMERITA LADIES BOARDING HOUSE</div>
+
+      <div class="hero-content">
+        <h1 class="hero-heading">
+          Your Home.
+          <span class="highlight">Your Payments.</span>
+          Made Simple.
+        </h1>
+        <p class="hero-description">
+          Access your tenant account to check your payment details and manage your boardinghouse records in one place.
+        </p>
+      </div>
+
+      <div class="hero-footer"></div>
+    </aside>
+
+    <!-- Right Form Panel -->
+    <main class="form-panel">
+      <div class="form-container">
+        <div class="header">
+          <h2>Welcome back!</h2>
+          <p>Log in to access your tenant account</p>
+        </div>
+
+        <div id="alert-box" class="alert"></div>
+
+        <form id="login-form" onsubmit="handleLogin(event)" novalidate>
+
+          <!-- Identifier / Email -->
+          <div class="form-group">
+            <label for="identifier">Email Address</label>
+            <div class="input-wrapper">
+              <span class="input-icon input-icon-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+              </span>
+              <input type="email" id="identifier" placeholder="example@gmail.com" autocomplete="email"
+                aria-describedby="identifier-error" class="has-left-icon" />
+            </div>
+            <div class="field-error" id="identifier-error" role="alert">
+              <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 002 0V6a1 1 0 00-1-1z"
+                  clip-rule="evenodd" />
+              </svg>
+              <span id="identifier-error-text"></span>
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div class="form-group">
+            <div class="label-row">
+              <label for="password">Password</label>
+              <a href="forgot-password.html" class="forgot-link">Forgot Password?</a>
+            </div>
+            <div class="input-wrapper">
+              <span class="input-icon input-icon-left">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <input type="password" id="password" placeholder="Enter your password" class="has-left-icon has-toggle"
+                autocomplete="current-password" aria-describedby="password-error" />
+              <button type="button" class="toggle-pw" id="toggle-pw-btn" aria-label="Toggle password visibility"
+                tabindex="-1">
+                <svg id="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
+            <div class="field-error" id="password-error" role="alert">
+              <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 002 0V6a1 1 0 00-1-1z"
+                  clip-rule="evenodd" />
+              </svg>
+              <span id="password-error-text"></span>
+            </div>
+          </div>
+
+          <!-- reCAPTCHA (hidden on localhost — auto-bypassed for local dev) -->
+          <div class="form-group" id="recaptcha-wrap">
+            <div class="g-recaptcha" data-sitekey="6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI"></div>
+            <div class="field-error" id="captcha-error" role="alert">
+              <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd"
+                  d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 002 0V6a1 1 0 00-1-1z"
+                  clip-rule="evenodd" />
+              </svg>
+              <span>Please complete the reCAPTCHA verification.</span>
+            </div>
+          </div>
+
+          <button type="submit" id="btn-submit" class="btn">Log In</button>
+        </form>
+
+        <div class="divider-text">OR CONTINUE WITH</div>
+
+        <!-- Google Sign-In Container (rendered automatically when Client ID is set) -->
+        <div id="g_id_signin_rendered" style="display:none;margin-bottom:10px;justify-content:center;"></div>
+        <button type="button" class="btn-google" id="btn-google-login" onclick="triggerGoogleSignIn()">
+          <svg class="google-icon" viewBox="0 0 24 24" width="18" height="18">
+            <path fill="#4285F4"
+              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+            <path fill="#34A853"
+              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+            <path fill="#FBBC05"
+              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+            <path fill="#EA4335"
+              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+          </svg>
+          <span id="google-btn-text">Sign in with Google</span>
+        </button>
+
+        <div class="footer-links">
+          <span>New here? <a href="register.html">Register here</a></span>
+          <a href="verify-code.html" class="verify-link">Have a verification code already? Verify here</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const API_HOST = (window.location.hostname && window.location.hostname !== "") ? window.location.hostname : "localhost";
+    const API_BASE = `${window.location.protocol === "https:" ? "https:" : "http:"}//${API_HOST}:5000`;
+    const API_URL = `${API_BASE}/api/tenant/auth/login`;
+    const GOOGLE_AUTH_URL = `${API_BASE}/api/tenant/auth/google`;
+
+    /* ── Helpers ── */
+    const $ = id => document.getElementById(id);
+
+    function showFieldError(fieldId, errorTextId, message) {
+      const field = $(fieldId);
+      const errDiv = $(`${fieldId}-error`);
+      const errSpan = $(`${fieldId}-error-text`);
+      field.classList.add('is-invalid');
+      field.classList.remove('is-valid');
+      if (errSpan) errSpan.textContent = message;
+      errDiv.classList.add('visible');
+    }
+
+    function clearFieldError(fieldId) {
+      const field = $(fieldId);
+      const errDiv = $(`${fieldId}-error`);
+      field.classList.remove('is-invalid');
+      errDiv.classList.remove('visible');
+    }
+
+    function markFieldValid(fieldId) {
+      const field = $(fieldId);
+      const errDiv = $(`${fieldId}-error`);
+      field.classList.remove('is-invalid');
+      field.classList.add('is-valid');
+      errDiv.classList.remove('visible');
+    }
+
+    function showAlert(msg, isSuccess = true) {
+      const box = $('alert-box');
+      const icon = isSuccess
+        ? `<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>`
+        : `<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>`;
+      box.className = `alert ${isSuccess ? 'success' : 'error'}`;
+      box.innerHTML = icon + `<span>${msg}</span>`;
+    }
+
+    /* ── Identifier validation ── */
+    // Requires: local@domain.tld — TLD must be 2+ alpha chars; rejects bare domains like user@gmail
+    const emailRgx = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
+    function validateIdentifier(value) {
+      if (!value) return 'Email address is required.';
+      if (!emailRgx.test(value)) {
+        return 'Enter a valid email address (e.g. juan@gmail.com).';
+      }
+      return null;
+    }
+
+    /* ── Password validation ── */
+    const rules = {
+      length: v => v.length >= 6,
+      letter: v => /[a-zA-Z]/.test(v),
+      numOrSp: v => /[0-9]/.test(v) || /[^a-zA-Z0-9]/.test(v),
+    };
+
+    function getStrength(v) {
+      const passed = [rules.length(v), rules.letter(v), rules.numOrSp(v)].filter(Boolean).length;
+      if (!v) return { score: 0, label: '', color: '' };
+      if (passed === 1) return { score: 33, label: 'Weak', color: '#ef4444' };
+      if (passed === 2) return { score: 66, label: 'Fair', color: '#f59e0b' };
+      return { score: 100, label: 'Strong', color: '#10b981' };
+    }
+
+    function validatePassword(value) {
+      if (!value) return 'Password is required.';
+      return null;
+    }
+
+    function updateReqs(value) {
+      const setReq = (id, met) => {
+        const li = $(id);
+        if (!li) return;
+        li.classList.toggle('met', met);
+        li.querySelector('.req-icon').textContent = met ? 'Γ£ô' : 'Γùï';
+      };
+      setReq('req-length', rules.length(value));
+      setReq('req-letter', rules.letter(value));
+      setReq('req-number', rules.numOrSp(value));
+    }
+
+    function updateStrengthBar(value) {
+      const bar = $('strength-fill');
+      const lbl = $('strength-label');
+      if (!bar || !lbl) return;
+      const { score, label, color } = getStrength(value);
+      bar.style.width = score + '%';
+      bar.style.background = color;
+      lbl.textContent = label;
+      lbl.style.color = color;
+    }
+
+    /* ── Event listeners ── */
+    const identifierInput = $('identifier');
+    const passwordInput = $('password');
+
+    // Identifier — validate on blur, clear error on focus
+    identifierInput.addEventListener('focus', () => clearFieldError('identifier'));
+    identifierInput.addEventListener('blur', () => {
+      const err = validateIdentifier(identifierInput.value.trim());
+      if (err) showFieldError('identifier', 'identifier-error-text', err);
+      else markFieldValid('identifier');
+    });
+    // Live clear once user starts typing valid
+    identifierInput.addEventListener('input', () => {
+      if (!validateIdentifier(identifierInput.value.trim())) {
+        markFieldValid('identifier');
+      }
+    });
+
+    // Password — clear error on focus, validate on blur (no strength bar on login)
+    passwordInput.addEventListener('focus', () => {
+      clearFieldError('password');
+    });
+    passwordInput.addEventListener('blur', () => {
+      const err = validatePassword(passwordInput.value);
+      if (err) showFieldError('password', 'password-error-text', err);
+      else markFieldValid('password');
+    });
+
+    // Toggle password visibility
+    $('toggle-pw-btn').addEventListener('click', () => {
+      const isHidden = passwordInput.type === 'password';
+      passwordInput.type = isHidden ? 'text' : 'password';
+      $('eye-icon').innerHTML = isHidden
+        ? `<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`
+        : `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+    });
+
+
+    /* ── Auto-fill from register redirect ── */
+    const urlParams = new URLSearchParams(window.location.search);
+    const registeredEmail = urlParams.get("registered");
+    if (registeredEmail) {
+      identifierInput.value = registeredEmail;
+      showAlert("Registration completed! Please enter your password to log in.", true);
+    }
+
+    /* ── Form submit ── */
+    async function handleLogin(e) {
+      e.preventDefault();
+      const identifier = identifierInput.value.trim();
+      const password = passwordInput.value;
+
+      // Run all validations
+      let hasError = false;
+
+      const idErr = validateIdentifier(identifier);
+      if (idErr) { showFieldError('identifier', 'identifier-error-text', idErr); hasError = true; }
+      else markFieldValid('identifier');
+
+      const pwErr = validatePassword(password);
+      if (pwErr) { showFieldError('password', 'password-error-text', pwErr); hasError = true; }
+      else markFieldValid('password');
+
+      // Always enforce reCAPTCHA — the test site key works on localhost too
+      const recaptchaToken = typeof grecaptcha !== 'undefined' ? grecaptcha.getResponse() : '';
+
+      if (!recaptchaToken) {
+        $('captcha-error').classList.add('visible');
+        hasError = true;
+      } else {
+        $('captcha-error').classList.remove('visible');
+      }
+
+      if (hasError) return;
+
+      const btn = $('btn-submit');
+      btn.disabled = true;
+      btn.textContent = "Verifying credentials…";
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identifier, password, recaptchaToken }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Login failed");
+
+        if (data.cutoffNotice && data.cutoffNotice.show) {
+          localStorage.setItem('tenant_cutoff_notice', JSON.stringify(data.cutoffNotice));
+        } else if (data.cutoffNotice === null) {
+          localStorage.setItem('tenant_cutoff_notice', JSON.stringify({ show: false }));
+        }
+
+        showAlert(data.message + " Redirecting to verification…", true);
+        setTimeout(() => {
+          window.location.href = `verify-code.html?identifier=${encodeURIComponent(identifier)}`;
+        }, 1200);
+      } catch (err) {
+        showAlert(err.message, false);
+      } finally {
+        if (typeof grecaptcha !== 'undefined') grecaptcha.reset();
+        btn.disabled = false;
+        btn.textContent = "Log In";
+      }
+    }
+
+    /* ── External API: Google Sign-In Integration ── */
+    let googleClientId = "";
+    let googleAuthEnabled = true;
+
+    async function initGoogleSignIn() {
+      try {
+        const res = await fetch(`${API_BASE}/api/tenant/auth/google-config`);
+        if (res.ok) {
+          const cfg = await res.json();
+          googleAuthEnabled = cfg.enabled !== false;
+
+          const customBtn = document.getElementById("btn-google-login");
+          if (!googleAuthEnabled) {
+            if (customBtn) {
+              customBtn.style.opacity = "0.5";
+              customBtn.title = "Google Sign-In is disabled by administrator";
+            }
+            return;
+          }
+
+          if (cfg.clientId) {
+            googleClientId = cfg.clientId;
+            if (window.google && window.google.accounts) {
+              google.accounts.id.initialize({
+                client_id: googleClientId,
+                callback: handleGoogleCredentialResponse,
+              });
+
+              const renderContainer = document.getElementById("g_id_signin_rendered");
+              if (renderContainer) {
+                google.accounts.id.renderButton(renderContainer, {
+                  theme: "outline",
+                  size: "large",
+                  width: 380,
+                  text: "continue_with",
+                  shape: "rectangular",
+                });
+                renderContainer.style.display = "flex";
+                if (customBtn) customBtn.style.display = "none";
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("[GOOGLE GSI INIT]", err.message);
+      }
+    }
+
+    async function triggerGoogleSignIn() {
+      if (googleAuthEnabled === false) {
+        showAlert("Google Sign-In is temporarily disabled by the administrator via technical settings.", false);
+        return;
+      }
+
+      // If client ID is set and Google library loaded, prompt Google One-Tap/selector
+      if (googleClientId && window.google && window.google.accounts) {
+        google.accounts.id.prompt();
+        return;
+      }
+
+      // If client ID is not yet provided in .env, offer quick developer test demo
+      const confirmTest = confirm(
+        "Google Client ID is not yet configured in server/.env.\n\n" +
+        "You can add GOOGLE_CLIENT_ID to server/.env anytime.\n\n" +
+        "Would you like to test signing in with a sample Google account now?"
+      );
+
+      if (confirmTest) {
+        handleGoogleCredentialResponse({
+          mockUser: {
+            email: "student.google.demo@gmail.com",
+            firstName: "Google",
+            lastName: "Student",
+            avatar: "https://lh3.googleusercontent.com/a/default-user=s96-c",
+          }
+        });
+      }
+    }
+
+    async function handleGoogleCredentialResponse(response) {
+      const btn = document.getElementById("btn-google-login");
+      if (btn) btn.disabled = true;
+      showAlert("Signing in with Google…", true);
+
+      try {
+        const payload = response.credential
+          ? { credential: response.credential }
+          : { mockUser: response.mockUser };
+
+        const res = await fetch(GOOGLE_AUTH_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Google Sign-In failed.");
+
+        localStorage.setItem("tenant_token", data.token);
+        localStorage.setItem("tenantToken", data.token);
+        localStorage.setItem("tenantUser", JSON.stringify(data.tenant));
+
+        showAlert("Google Sign-In successful! Redirecting to dashboard…", true);
+        setTimeout(() => {
+          window.location.href = "tenant-dashboard.html";
+        }, 1000);
+      } catch (err) {
+        showAlert(err.message, false);
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", initGoogleSignIn);
+  </script>
+</body>
+
+</html>

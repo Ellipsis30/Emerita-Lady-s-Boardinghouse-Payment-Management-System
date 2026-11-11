@@ -9,63 +9,85 @@ const router = express.Router();
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPER: Build the Reset Password email HTML template
 // ─────────────────────────────────────────────────────────────────────────────
-const resetEmailTemplate = (firstName, resetLink, token) => `
+const resetEmailTemplate = (firstName, code) => `
   <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px; border: 1px solid #e5e7eb; border-radius: 8px;">
     <h2 style="color: #1f2937; margin-bottom: 8px;">Hello, ${firstName}!</h2>
     <p style="color: #4b5563; margin-bottom: 24px;">
       You requested to reset your password for your <strong>Emerita Boardinghouse</strong> account.
     </p>
-    <div style="background: #f3f4f6; border-radius: 8px; padding: 24px; text-align: center; margin-bottom: 24px;">
-      <p style="color: #111827; margin-bottom: 16px; font-weight: bold;">Click the button below to reset your password:</p>
-      <a href="${resetLink}" style="display: inline-block; background: #2563eb; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-weight: bold; font-size: 16px;">Reset Password</a>
-    </div>
     <p style="color: #6b7280; font-size: 14px; text-align: center; margin-bottom: 16px;">
-      Or use this security token manually:
+      Here is your verification code:
     </p>
-    <div style="background: #f9fafb; border: 1px dashed #d1d5db; border-radius: 6px; padding: 12px; font-family: monospace; font-size: 14px; color: #374151; word-break: break-all; text-align: center; margin-bottom: 24px;">
-      ${token}
+    <div style="background: #f9fafb; border: 1px dashed #d1d5db; border-radius: 6px; padding: 12px; font-family: monospace; font-size: 24px; font-weight: bold; color: #374151; text-align: center; letter-spacing: 4px; margin-bottom: 24px;">
+      ${code}
     </div>
     <p style="color: #ef4444; font-size: 14px; font-weight: bold;">
-      This link and token are valid for 15 minutes and can only be used once.
+      This code is valid for 15 minutes.
     </p>
     <p style="color: #6b7280; font-size: 14px; margin-top: 16px;">
       If you did not request this, please ignore this email or contact support.
-    </p>
-    <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 24px 0;" />
-    <p style="color: #9ca3af; font-size: 12px; text-align: center;">
-      Emerita Lady's Boardinghouse &mdash; Payment Management System
     </p>
   </div>
 `;
 
 // ─────────────────────────────────────────────────────────────────────────────
-// T-005 | POST /api/tenant/auth/forgot-password
-// Tenant enters: email or phone
+// T-006a | POST /api/tenant/auth/verify-reset-code
+// Validates a reset code without consuming it.
+// Frontend calls this first; only on 200 does it proceed to reset-password page.
 // ─────────────────────────────────────────────────────────────────────────────
-router.post("/forgot-password", async (req, res) => {
+router.post("/verify-reset-code", async (req, res) => {
   try {
-    const { emailOrPhone } = req.body;
+    const { token } = req.body;
 
-    if (!emailOrPhone) {
-      return res.status(400).json({ message: "Email or phone number is required." });
+    if (!token) {
+      return res.status(400).json({ message: "Verification code is required." });
     }
 
-    const cleanedInput = emailOrPhone.trim().toLowerCase();
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(token)
+      .digest("hex");
 
-    // Find the tenant by email or phone
     const tenant = await Tenant.findOne({
-      $or: [
-        { email: cleanedInput },
-        { phone: emailOrPhone.trim() }
-      ]
+      resetTokenHash,
+      resetTokenExpires: { $gt: new Date() },
     });
 
     if (!tenant) {
-      return res.status(404).json({ message: "No registered account found with that email or phone number." });
+      return res.status(400).json({ message: "Invalid or expired code. Please request a new one." });
     }
 
-    // Generate a secure, random token (32 bytes = 64 hex characters)
-    const resetToken = crypto.randomBytes(32).toString("hex");
+    // Valid — do NOT clear it yet; reset-password will consume it
+    return res.status(200).json({ message: "Code verified. You may now set a new password." });
+  } catch (err) {
+    console.error("[VERIFY RESET CODE ERROR]", err);
+    return res.status(500).json({ message: "Server error. Please try again later." });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T-005 | POST /api/tenant/auth/forgot-password
+// Tenant enters: email
+// ─────────────────────────────────────────────────────────────────────────────
+
+router.post("/forgot-password", async (req, res) => {
+  try {
+    const { email, emailOrPhone } = req.body;
+    const input = (email || emailOrPhone || "").trim().toLowerCase();
+
+    if (!input) {
+      return res.status(400).json({ message: "Email address is required." });
+    }
+
+    // Find the tenant by email only
+    const tenant = await Tenant.findOne({ email: input });
+
+    if (!tenant) {
+      return res.status(404).json({ message: "No registered account found with that email address." });
+    }
+
+    // Generate a secure 6-digit verification code
+    const resetToken = crypto.randomInt(100000, 1000000).toString();
 
     // Hash the token using sha256 to save in the database
     const resetTokenHash = crypto
@@ -81,15 +103,11 @@ router.post("/forgot-password", async (req, res) => {
     tenant.resetTokenExpires = resetTokenExpires;
     await tenant.save();
 
-    // Create reset link - pointing to frontend client URL
-    const clientUrl = process.env.CLIENT_URL || "http://localhost:3000";
-    const resetLink = `${clientUrl}/reset-password?token=${resetToken}`;
-
-    // Send reset email
+    // Send reset email with just the code
     await sendEmail({
       to: tenant.email,
-      subject: "Reset your Emerita Boardinghouse password",
-      html: resetEmailTemplate(tenant.firstName, resetLink, resetToken),
+      subject: "Your Password Reset Code - Emerita Boardinghouse",
+      html: resetEmailTemplate(tenant.firstName, resetToken),
     });
 
     return res.status(200).json({

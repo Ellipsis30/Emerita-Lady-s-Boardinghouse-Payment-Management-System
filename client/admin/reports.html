@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reports - Emerita Boardinghouse</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    :root { color-scheme: light; --ink: #17252d; --muted: #62727a; --line: #dce4e6; --paper: #fff; --ground: #f2f6f5; --teal: #087e75; --red: #b4232f; }
+    body { background: var(--ground); color: var(--ink); min-height: 100vh; }
+    header { min-height: 64px; background: var(--paper); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px max(22px, calc((100vw - 1120px) / 2)); }
+    .header-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; }
+    .brand { font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .nav-link { color: var(--teal); font-size: 13px; font-weight: 650; text-decoration: none; }
+    .nav-link:hover { text-decoration: underline; }
+    .btn { min-height: 38px; padding: 8px 13px; border: 1px solid var(--teal); border-radius: 4px; background: var(--teal); color: #fff; font-size: 13px; font-weight: 650; cursor: pointer; }
+    .btn.secondary { color: var(--ink); border-color: var(--line); background: #fff; }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    main { max-width: 1120px; padding: 32px 20px 52px; margin: 0 auto; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+    h1 { font-size: 24px; margin-bottom: 5px; }
+    h2 { font-size: 16px; margin-bottom: 14px; }
+    .subheading, .period-label { color: var(--muted); font-size: 14px; }
+    .filters { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; padding: 15px; background: var(--paper); border: 1px solid var(--line); margin-bottom: 22px; }
+    label { display: block; font-size: 12px; font-weight: 650; margin-bottom: 6px; }
+    input { min-height: 38px; padding: 7px 9px; border: 1px solid #bdcacc; border-radius: 4px; color: var(--ink); font-size: 14px; }
+    .section { padding: 20px 0; border-top: 1px solid var(--line); }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+    .metric { padding: 12px 0; border-bottom: 2px solid var(--line); }
+    .metric.primary { border-color: var(--teal); }
+    .metric-label { display: block; color: var(--muted); font-size: 12px; }
+    .metric-value { display: block; margin-top: 7px; font-size: 21px; font-variant-numeric: tabular-nums; font-weight: 700; overflow-wrap: anywhere; }
+    .content-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+    .data-table { width: 100%; border-collapse: collapse; background: var(--paper); }
+    .data-table th, .data-table td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; font-size: 13px; }
+    .data-table th { color: var(--muted); background: #f8faf9; font-size: 11px; text-transform: uppercase; }
+    .data-table td:last-child, .data-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+    .alert { padding: 12px 14px; margin-bottom: 16px; color: #8d1e28; background: #fff1f1; border: 1px solid #f0c7cb; font-size: 13px; }
+    .note { margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    [hidden] { display: none !important; }
+    @media (max-width: 680px) { header { padding: 12px 14px; } .header-navigation { gap: 10px; } main { padding: 24px 12px 36px; } .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; } .content-grid { grid-template-columns: 1fr; gap: 24px; } .page-heading { align-items: start; flex-direction: column; } }
+  </style>
+  <link rel="stylesheet" href="admin_css/admin-layout.css" />
+</head>
+<body class="admin-body">
+  <header class="app-header">
+    <a href="dashboard.html" class="brand-group">
+      <span class="brand-icon">🏠</span>
+      <div class="brand-text">
+        <h1>Emerita Boardinghouse</h1>
+        <span>Payment Management System</span>
+      </div>
+    </a>
+    <div class="header-actions">
+      <div class="role-badge">
+        <span class="role-dot"></span>
+        <span>Landlady Admin</span>
+      </div>
+      <button id="btn-logout" class="btn-logout" type="button">Log out</button>
+    </div>
+  </header>
+
+  <div class="app-container">
+    <aside class="app-sidebar" aria-label="Admin Navigation">
+      <div class="sidebar-section">
+        <div class="sidebar-group-title">Dashboard Modules</div>
+        <nav class="sidebar-menu">
+          <a class="sidebar-link" href="dashboard.html#calendar">
+            <span class="nav-icon">📅</span>
+            <span class="nav-label">Rent Calendar</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#reminders">
+            <span class="nav-icon">✉️</span>
+            <span class="nav-label">Payment Reminders</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#records">
+            <span class="nav-icon">👥</span>
+            <span class="nav-label">Tenant Records</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#reservations">
+            <span class="nav-icon">🏷️</span>
+            <span class="nav-label">Room Reservations</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#transactions">
+            <span class="nav-icon">💳</span>
+            <span class="nav-label">Transactions</span>
+          </a>
+          <a class="sidebar-link" href="dashboard.html#manual-payment">
+            <span class="nav-icon">💵</span>
+            <span class="nav-label">Record Payment</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-group-title">Management</div>
+        <nav class="sidebar-menu">
+          <a class="sidebar-link" href="tenants.html">
+            <span class="nav-icon">🏢</span>
+            <span class="nav-label">Tenants</span>
+          </a>
+          <a class="sidebar-link active" href="reports.html">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label">Reports</span>
+          </a>
+          <a class="sidebar-link" href="audit-log.html">
+            <span class="nav-icon">📋</span>
+            <span class="nav-label">Activity Log</span>
+          </a>
+          <a class="sidebar-link" href="appliance-fees.html">
+            <span class="nav-icon">🔌</span>
+            <span class="nav-label">Appliance Fees</span>
+          </a>
+          <a class="sidebar-link" href="bill-review.html">
+            <span class="nav-icon">📝</span>
+            <span class="nav-label">Bill Review</span>
+          </a>
+          <a class="sidebar-link" href="billing-settings.html">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-label">Billing Settings</span>
+          </a>
+          <a class="sidebar-link" href="technical-settings.html">
+            <span class="nav-icon">🛠️</span>
+            <span class="nav-label">Technical Settings</span>
+          </a>
+        </nav>
+      </div>
+    </aside>
+
+    <main class="app-main">
+    <div id="alert-box" class="alert" role="alert" hidden></div>
+    <div class="page-heading">
+      <div><h1>Financial and operational reports</h1><p class="subheading" id="period-label">Select a reporting period.</p></div>
+      <button id="export-csv" class="btn secondary" type="button">Export CSV</button>
+    </div>
+    <form id="period-form" class="filters">
+      <div><label for="from-date">From</label><input id="from-date" type="date" required /></div>
+      <div><label for="to-date">To</label><input id="to-date" type="date" required /></div>
+      <button id="run-report" class="btn" type="submit">Run report</button>
+    </form>
+    <section class="section" aria-labelledby="financial-heading">
+      <h2 id="financial-heading">Financial summary</h2>
+      <div class="metrics">
+        <div class="metric primary"><span class="metric-label">Total collected</span><strong id="total-collected" class="metric-value">—</strong></div>
+        <div class="metric"><span class="metric-label">Unpaid balance</span><strong id="unpaid" class="metric-value">—</strong></div>
+        <div class="metric"><span class="metric-label">Overdue balance</span><strong id="overdue" class="metric-value">—</strong></div>
+        <div class="metric"><span class="metric-label">Penalties collected</span><strong id="penalties" class="metric-value">—</strong></div>
+      </div>
+      <p class="note" id="penalty-note" hidden>Penalty collections are not separately recorded in the current payment data.</p>
+    </section>
+    <div class="content-grid section">
+      <section aria-labelledby="methods-heading">
+        <h2 id="methods-heading">Collected by payment method</h2>
+        <table class="data-table"><thead><tr><th scope="col">Method</th><th scope="col">Collected</th></tr></thead><tbody id="method-rows"></tbody></table>
+      </section>
+      <section aria-labelledby="operations-heading">
+        <h2 id="operations-heading">Operational counts</h2>
+        <table class="data-table"><tbody id="operation-rows"></tbody></table>
+      </section>
+    </div>
+  </main>
+  </div>
+  <script>
+    const API_HOST = (window.location.hostname && window.location.hostname !== "") ? window.location.hostname : "localhost";
+    const API_BASE = `${window.location.protocol === "https:" ? "https:" : "http:"}//${API_HOST}:5000`;
+    const API = `${API_BASE}/api/landlady/reports`;
+    const token = localStorage.getItem("landladyToken");
+    const fromInput = document.getElementById("from-date");
+    const toInput = document.getElementById("to-date");
+    const today = new Date();
+    const dateString = (date) => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+    fromInput.value = dateString(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)));
+    toInput.value = dateString(today);
+
+    function showAlert(message) {
+      const box = document.getElementById("alert-box");
+      box.textContent = message;
+      box.hidden = false;
+    }
+
+    function params() {
+      return new URLSearchParams({ from: fromInput.value, to: toInput.value });
+    }
+
+    function money(value) {
+      return Number(value || 0).toLocaleString("en-PH", { style: "currency", currency: "PHP" });
+    }
+
+    function addRow(tbody, label, value, formatMoney = false) {
+      const row = document.createElement("tr");
+      const nameCell = document.createElement("th");
+      const valueCell = document.createElement("td");
+      nameCell.scope = "row";
+      nameCell.textContent = label;
+      valueCell.textContent = formatMoney ? money(value) : String(value);
+      row.append(nameCell, valueCell);
+      tbody.append(row);
+    }
+
+    async function loadReport() {
+      if (!token) {
+        window.location.href = "login.html";
+        return;
+      }
+      const button = document.getElementById("run-report");
+      button.disabled = true;
+      document.getElementById("alert-box").hidden = true;
+      try {
+        const response = await fetch(`${API}?${params()}`, { headers: { Authorization: `Bearer ${token}` } });
+        const data = await response.json();
+        if (response.status === 401 || response.status === 403) {
+          localStorage.removeItem("landladyToken");
+          window.location.href = "login.html";
+          return;
+        }
+        if (!response.ok) throw new Error(data.message || "Could not generate the report.");
+        document.getElementById("period-label").textContent = `${data.period.from} to ${data.period.to}`;
+        document.getElementById("total-collected").textContent = money(data.financial.totalCollected);
+        document.getElementById("unpaid").textContent = money(data.financial.unpaid);
+        document.getElementById("overdue").textContent = money(data.financial.overdue);
+        document.getElementById("penalties").textContent = data.financial.penaltyTrackingAvailable
+          ? money(data.financial.penaltiesCollected)
+          : "Not tracked";
+        document.getElementById("penalty-note").hidden = data.financial.penaltyTrackingAvailable;
+
+        const methodRows = document.getElementById("method-rows");
+        methodRows.replaceChildren();
+        for (const [method, total] of Object.entries(data.financial.breakdownByMethod)) {
+          addRow(methodRows, method.toUpperCase(), total, true);
+        }
+        const operationRows = document.getElementById("operation-rows");
+        operationRows.replaceChildren();
+        addRow(operationRows, "Occupied units", data.operations.occupiedUnits);
+        addRow(operationRows, "Vacant units", data.operations.vacantUnits);
+        addRow(operationRows, "Active tenants", data.operations.activeTenants);
+        addRow(operationRows, "Locked reservations", data.operations.lockedReservations);
+      } catch (error) {
+        showAlert(error.message || "Unable to connect to the server.");
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    document.getElementById("period-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      loadReport();
+    });
+    document.getElementById("export-csv").addEventListener("click", async () => {
+      try {
+        const response = await fetch(`${API}/export.csv?${params()}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (response.status === 401 || response.status === 403) {
+          localStorage.removeItem("landladyToken");
+          window.location.href = "login.html";
+          return;
+        }
+        if (!response.ok) {
+          const data = await response.json();
+          throw new Error(data.message || "Could not export the report.");
+        }
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "landlady-report.csv";
+        link.click();
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        showAlert(error.message || "Unable to export the report.");
+      }
+    });
+    document.getElementById("btn-logout").addEventListener("click", () => {
+      localStorage.removeItem("landladyToken");
+      window.location.href = "login.html";
+    });
+    loadReport();
+  </script>
+</body>
+</html>

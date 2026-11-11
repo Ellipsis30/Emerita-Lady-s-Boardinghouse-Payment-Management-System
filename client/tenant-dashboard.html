@@ -1,0 +1,3966 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tenant Dashboard - Emerita Boardinghouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & Tokens ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:   #005ce6;
+      --primary-hover: #004bc2;
+      --bg:        #f8fafc;
+      --surface:   #ffffff;
+      --border:    #e2e8f0;
+      --text:      #1e293b;
+      --muted:     #64748b;
+      --indigo:    #4f46e5;
+      --indigo-dk: #4338ca;
+      --green:     #10b981;
+      --red:       #ef4444;
+      --amber:     #f59e0b;
+      --amber-bg:  #fffbeb;
+      --amber-bd:  #fde68a;
+      --amber-txt: #92400e;
+      --red-bg:    #fef2f2;
+      --red-bd:    #fecaca;
+      --red-txt:   #991b1b;
+      --green-bg:  #ecfdf5;
+      --green-bd:  #a7f3d0;
+      --green-txt: #065f46;
+      --radius:    10px;
+      --shadow:    0 2px 4px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+      --shadow-lg: 0 18px 40px rgba(15,23,42,0.18);
+    }
+
+    html, body {
+      height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── 1. Top Bar Nav ──────────────────────────────────────────────────────── */
+    .top-navbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 20px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 50;
+    }
+
+    .navbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .navbar-brand .logo-dot {
+      width: 30px;
+      height: 30px;
+      background: var(--indigo);
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .navbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Bell icon */
+    .btn-bell {
+      position: relative;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-bell:hover {
+      border-color: var(--indigo);
+      color: var(--indigo);
+      background: #e0e7ff26;
+    }
+
+    .bell-badge {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      background: var(--red);
+      color: #fff;
+      border-radius: 99px;
+      font-size: 9px;
+      font-weight: 800;
+      min-width: 16px;
+      height: 16px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0 3px;
+      border: 2px solid var(--surface);
+    }
+
+    /* User Profile Chip */
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 4px 8px 4px 4px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: all 0.15s;
+    }
+
+    .user-chip:hover {
+      border-color: var(--indigo);
+      background: #f8faff;
+    }
+
+    .avatar {
+      width: 28px;
+      height: 28px;
+      background: #e0e7ff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--indigo);
+      flex-shrink: 0;
+    }
+
+    #tenant-display-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ── App Shell (Sidebar + Main + Footer) ─────────────────────────────────── */
+    .app-shell {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 56px);
+      overflow: hidden;
+    }
+
+    /* ── 2. Side Nav Bar ─────────────────────────────────────────────────────── */
+    .side-nav {
+      width: 220px;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 10px;
+      flex-shrink: 0;
+    }
+
+    .side-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .side-menu-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 6px 10px 4px;
+      margin-bottom: 2px;
+    }
+
+    .side-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      width: 100%;
+      text-align: left;
+    }
+
+    .side-item:hover {
+      background: var(--bg);
+      color: var(--indigo);
+    }
+
+    .side-item.active {
+      background: #e0e7ff;
+      color: var(--indigo);
+      font-weight: 700;
+    }
+
+    .side-icon {
+      font-size: 16px;
+      width: 20px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    /* Logout Button at bottom of sidebar (T-008) */
+    .side-footer {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    #btn-logout {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 9px 12px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    #btn-logout:hover {
+      background: var(--red-bg);
+      border-color: var(--red-bd);
+      color: var(--red-txt);
+    }
+
+    #btn-logout.loading {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* ── Main Area with Content + Footer ────────────────────────────────────── */
+    .main-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .page-content {
+      flex: 1;
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ── T-012 Cut-off banner ───────────────────────────────────────────────── */
+    .cutoff-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: #991b1b;
+      border: 1.5px solid #7f1d1d;
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(127, 29, 29, .15);
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+
+    .cutoff-banner .alert-icon { flex-shrink: 0; }
+    .cutoff-banner .alert-body { flex: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .cutoff-banner .alert-title { font-size: 13px; font-weight: 700; }
+    .cutoff-banner .alert-sub   { font-size: 12px; opacity: 0.9; }
+    .cutoff-banner .alert-amount{ font-size: 13px; font-weight: 700; margin-left: auto; }
+
+    /* ── T-009 Due-date alert banner ────────────────────────────────────────── */
+    .due-alert {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1.5px solid transparent;
+      flex-shrink: 0;
+      font-size: 13px;
+    }
+
+    .due-alert.approaching {
+      background: var(--amber-bg);
+      border-color: var(--amber-bd);
+      color: var(--amber-txt);
+    }
+
+    .due-alert.overdue {
+      background: var(--red-bg);
+      border-color: var(--red-bd);
+      color: var(--red-txt);
+    }
+
+    .due-alert.critical {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #9f1239;
+    }
+
+    .due-alert .alert-icon { flex-shrink: 0; }
+    .due-alert .alert-body { flex: 1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .due-alert .alert-title { font-size: 13px; font-weight: 700; }
+    .due-alert .alert-sub { font-size: 12px; opacity: 0.9; }
+    .due-alert .alert-amount { font-size: 13px; font-weight: 700; margin-left: auto; }
+
+    .due-alert .dismiss-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: inherit;
+      opacity: 0.6;
+      padding: 2px;
+      display: flex;
+      align-items: center;
+      transition: opacity 0.15s;
+      font-family: inherit;
+    }
+    .due-alert .dismiss-btn:hover { opacity: 1; }
+
+    /* ── Overview Stats Strip ────────────────────────────────────────────────── */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-meta { display: flex; flex-direction: column; }
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .stat-value.indigo { color: var(--indigo); }
+    .stat-value.green  { color: var(--green);  }
+    .stat-value.red    { color: var(--red);    }
+
+    .stat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      background: var(--bg);
+    }
+
+    /* ── Dashboard Summary Section ───────────────────────────────────────────── */
+    .summary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .summary-hint {
+      font-size: 12px;
+      color: var(--indigo);
+      font-weight: 600;
+    }
+
+    /* Dashboard Summary Grid of Clickable Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      flex: 1;
+      align-content: stretch;
+    }
+
+    @media (max-width: 1000px) {
+      .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      .side-nav { width: 68px; }
+      .side-item span:last-child, .side-menu-label { display: none; }
+      .stats-strip { grid-template-columns: 1fr; }
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.18s ease;
+      user-select: none;
+    }
+
+    .summary-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--indigo);
+      box-shadow: 0 8px 16px rgba(79, 70, 229, 0.08);
+    }
+
+    .summary-card.featured {
+      background: linear-gradient(135deg, #ffffff 0%, #f5f7ff 100%);
+      border-color: #c7d2fe;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .card-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 20px;
+      background: #e0e7ff;
+      color: var(--indigo);
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .card-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--indigo);
+      font-weight: 700;
+    }
+
+    /* ── 3. Footer ───────────────────────────────────────────────────────────── */
+    .app-footer {
+      height: 34px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    /* ── Pop-up Modal System ─────────────────────────────────────────────────── */
+    .section-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .section-modal-overlay.show { display: flex; }
+
+    .section-modal-dialog {
+      background: var(--surface);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      width: 100%;
+      max-width: 680px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalZoom 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes modalZoom {
+      from { transform: scale(0.96); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes slideDownFadeIn {
+      from { transform: translateY(-100%); opacity: 0; }
+      to   { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.88); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    .section-modal-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fafafc;
+      flex-shrink: 0;
+    }
+
+    .section-modal-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-modal-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: #e0e7ff;
+      color: var(--indigo);
+    }
+
+    .section-modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .section-modal-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 700;
+      transition: all 0.15s;
+    }
+
+    .section-modal-close:hover {
+      background: var(--red-bg);
+      border-color: var(--red-bd);
+      color: var(--red-txt);
+    }
+
+    .section-modal-body {
+      padding: 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-pane { display: none; }
+    .pane-card { background: transparent; }
+
+    /* ── Shared Pane Element Styles ─────────────────────────────────────────── */
+    .billing-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .billing-row:last-child { border-bottom: none; }
+    .billing-label { color: var(--muted); }
+    .billing-val { font-weight: 600; }
+
+    .util-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      margin: 2px 4px 2px 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge.paid    { background: var(--green-bg); color: var(--green-txt); border: 1px solid var(--green-bd); }
+    .badge.unpaid  { background: #eff6ff;         color: #1e40af;          border: 1px solid #bfdbfe; }
+    .badge.overdue { background: var(--red-bg);   color: var(--red-txt);   border: 1px solid var(--red-bd); }
+    .badge.approaching { background: var(--amber-bg); color: var(--amber-txt); border: 1px solid var(--amber-bd); }
+
+    .skeleton {
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 6px;
+    }
+
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .profile-field { margin-bottom: 12px; }
+    .profile-label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .profile-input {
+      width: 100%;
+      padding: 8px 11px;
+      font-size: 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      outline: none;
+      font-family: inherit;
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+    .profile-input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 10px;
+      background: var(--indigo);
+      color: #fff;
+      border: none;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-family: inherit;
+    }
+    .btn-primary:hover { background: var(--indigo-dk); }
+
+    .btn-outline {
+      padding: 7px 14px;
+      background: transparent;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .btn-outline:hover { border-color: var(--indigo); color: var(--indigo); }
+
+    /* Receipts */
+    .receipt-filters { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .receipt-filters label { display: grid; gap: 4px; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .receipt-filters select, .receipt-filters input { height: 34px; min-width: 110px; padding: 0 8px; border: 1px solid var(--border); border-radius: 5px; background: #fff; color: var(--text); font: inherit; font-size: 12px; }
+    .receipt-button { min-height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 5px; background: #fff; color: var(--text); font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; }
+    .receipt-button:hover:not(:disabled) { border-color: var(--indigo); color: var(--indigo); }
+    .receipt-button:disabled { opacity: .45; cursor: default; }
+    .receipt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+    .receipt-main { min-width: 0; }
+    .receipt-title { color: var(--text); font-size: 13px; font-weight: 700; }
+    .receipt-meta { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .receipt-amount { white-space: nowrap; font-size: 13px; font-weight: 700; }
+    .receipt-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding-top: 12px; }
+    .receipt-page-label { color: var(--muted); font-size: 12px; }
+    #receipt-dialog { width: min(460px, calc(100vw - 28px)); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: 8px; color: var(--text); box-shadow: 0 18px 50px rgba(15,23,42,.22); }
+    #receipt-dialog::backdrop { background: rgba(15,23,42,.48); }
+    .receipt-dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+    .receipt-detail { padding: 16px 18px 20px; }
+    .receipt-detail-row { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .receipt-detail-row span:first-child { color: var(--muted); }
+
+    /* Notifications */
+    .filter-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .filter-tab {
+      padding: 5px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-tab:hover { border-color: var(--indigo); color: var(--indigo); }
+    .filter-tab.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+    .notif-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-icon-box {
+      width: 32px;
+      height: 32px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 15px;
+    }
+    .notif-content { flex: 1; min-width: 0; }
+    .notif-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
+    .notif-title { font-size: 13px; font-weight: 700; color: var(--text); }
+    .notif-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+    .notif-msg { font-size: 12px; color: #475569; line-height: 1.4; }
+
+    /* Toast & Auth Gate */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 10px 18px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 9999;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    #auth-gate {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    }
+    .auth-gate-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 30px;
+      max-width: 380px;
+      width: 90%;
+      text-align: center;
+    }
+
+    /* ── T-016 & T-018: Pay Now & Digital Payment Styles ────────────────────── */
+    .profile-input[readonly] {
+      background: #f1f5f9 !important;
+      color: #334155 !important;
+      cursor: not-allowed;
+      border-color: #cbd5e1;
+      font-weight: 700;
+    }
+    .payment-stepper {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pay-card-section {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .pay-step-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .pay-step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--indigo);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .qr-hero-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+    }
+    .qr-hero-box img {
+      width: 170px;
+      height: 170px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      margin-bottom: 8px;
+    }
+    .upload-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .upload-zone:hover {
+      border-color: var(--indigo);
+      background: #f5f3ff;
+    }
+    .receipt-preview-wrap {
+      margin-top: 10px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 7px;
+    }
+    .receipt-preview-img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 5px;
+      border: 1px solid #10b981;
+    }
+    .field-error-msg {
+      font-size: 11px;
+      color: var(--red-txt);
+      margin-top: 4px;
+      display: none;
+      font-weight: 600;
+    }
+
+    /* ── T-019: Itemized Statement Styles ───────────────────────────────────── */
+    .stmt-header-card {
+      background: linear-gradient(135deg, #f8fafc 0%, #edf2f7 100%);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .stmt-header-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+    }
+    .stmt-meta-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+    .stmt-meta-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stmt-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .stmt-table th {
+      background: #f1f5f9;
+      padding: 8px 12px;
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .stmt-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      color: var(--text);
+    }
+    .stmt-table tr:last-child td {
+      border-bottom: 1px solid var(--border);
+    }
+    .stmt-cat-row {
+      background: #fafafc;
+      font-weight: 700;
+      color: var(--indigo);
+      font-size: 12px;
+    }
+    .stmt-total-card {
+      background: #fff;
+      border: 2px solid var(--indigo);
+      border-radius: 9px;
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .stmt-total-amount {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--indigo);
+    }
+    @media print {
+      body * { visibility: hidden !important; }
+      #pane-statement, #pane-statement * { visibility: visible !important; }
+      #pane-statement { position: absolute; left: 0; top: 0; width: 100%; display: block !important; }
+      .stmt-actions { display: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── Auth gate ───────────────────────────────────────────────────────── -->
+  <div id="auth-gate">
+    <div class="auth-gate-card">
+      <div style="font-size:32px;margin-bottom:10px;">🔐</div>
+      <h2 style="font-size:17px;font-weight:700;margin-bottom:6px;">Session Required</h2>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:18px;">You need to be logged in to access the dashboard.</p>
+      <a href="login.html" class="btn-primary" style="display:block;margin-top:4px;text-decoration:none;text-align:center;">Go to Login →</a>
+    </div>
+  </div>
+
+  <!-- ── 1. Top Bar Nav ───────────────────────────────────────────────────── -->
+  <header class="top-navbar">
+    <div class="navbar-brand">
+      <div class="logo-dot">E</div>
+      <span>Emerita Lady's Boardinghouse</span>
+    </div>
+    <div class="navbar-right">
+      <!-- Bell Notification Icon -->
+      <button id="btn-notif-bell" class="btn-bell" title="Notifications & Due Date Alerts" type="button" onclick="openSectionModal('pane-notifications', 'Notifications & Due Date Alert', 'T-011 / T-009')">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span class="bell-badge" id="bell-badge" style="display:none;">1</span>
+      </button>
+
+      <!-- Username (Clickable into Tenant Profile) -->
+      <div class="user-chip" title="Click to view profile" onclick="openSectionModal('pane-profile', 'Tenant Profile', 'T-013')">
+        <div class="avatar" id="avatar-initials">—</div>
+        <a id="tenant-display-name">Loading…</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── App Shell ────────────────────────────────────────────────────────── -->
+  <div class="app-shell">
+
+    <!-- ── 2. Side Nav Bar ────────────────────────────────────────────────── -->
+    <aside class="side-nav">
+      <div class="side-menu">
+        <div class="side-menu-label">Navigation</div>
+
+        <!-- Dashboard summary of each section (clickable) -->
+        <button type="button" class="side-item active" id="nav-dashboard" onclick="selectNav('dashboard')">
+          <span class="side-icon">📊</span>
+          <span>Dashboard</span>
+        </button>
+
+        <!-- Billing Statement (T-019) -->
+        <button type="button" class="side-item" id="nav-billing" onclick="openSectionModal('pane-statement', 'Current Billing Statement', 'T-019')">
+          <span class="side-icon">📄</span>
+          <span>Billing Statement</span>
+        </button>
+
+        <!-- Pay Now (T-016 & T-018) -->
+        <button type="button" class="side-item" id="nav-pay" onclick="openPayNow('rent')">
+          <span class="side-icon">💳</span>
+          <span>Pay Now</span>
+        </button>
+
+        <!-- Receipt history -->
+        <button type="button" class="side-item" id="nav-receipts" onclick="openSectionModal('pane-receipts', 'Receipt History', 'T-021')">
+          <span class="side-icon">🧾</span>
+          <span>Receipt History</span>
+        </button>
+
+        <!-- Unit & lease -->
+        <button type="button" class="side-item" id="nav-lease" onclick="openSectionModal('pane-lease', 'Unit & Lease Information', 'T-014')">
+          <span class="side-icon">🏠</span>
+          <span>Unit &amp; Lease</span>
+        </button>
+
+        <!-- Room reservation -->
+        <button type="button" class="side-item" id="nav-reservation" onclick="openSectionModal('pane-reservation', 'Room Reservation', 'T-015')">
+          <span class="side-icon">🔒</span>
+          <span>Room Reservation</span>
+        </button>
+
+        <!-- QR code payment -->
+        <button type="button" class="side-item" id="nav-qr" onclick="openSectionModal('pane-qr', 'QR Code Payment', 'T-016')">
+          <span class="side-icon">📲</span>
+          <span>QR Code Payment</span>
+        </button>
+
+        <!-- Tenant profile -->
+        <button type="button" class="side-item" id="nav-profile" onclick="openSectionModal('pane-profile', 'Tenant Profile', 'T-013')">
+          <span class="side-icon">👤</span>
+          <span>Tenant Profile</span>
+        </button>
+      </div>
+
+      <!-- Logout at the bottom of side nav -->
+      <div class="side-footer">
+        <button id="btn-logout" title="Logout" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- ── Main Viewport Area ─────────────────────────────────────────────── -->
+    <div class="main-wrap">
+
+      <main class="page-content">
+
+        <!-- T-012: Persistent cut-off notice banner -->
+        <div class="cutoff-banner show" id="cutoff-banner" role="alert">
+          <div class="alert-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+          </div>
+          <div class="alert-body">
+            <div class="alert-title" id="cutoff-title">Unpaid bill: service cut-off notice</div>
+            <div class="alert-sub" id="cutoff-sub">Cut-off date: October 25, 2026 · 10 day(s) left until service disconnection <a href="#" onclick="event.preventDefault(); openSectionModal('pane-statement', 'Current Billing Statement', 'T-019');" style="color:#b91c1c;font-weight:700;text-decoration:underline;margin-left:6px;">View Bill →</a></div>
+            <div class="alert-amount" id="cutoff-amount">Amount due: ₱1,800.00</div>
+          </div>
+        </div>
+
+        <!-- T-009: Due-date banner -->
+        <div class="due-alert show normal" id="due-alert" role="alert">
+          <div class="alert-icon" id="alert-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+          </div>
+          <div class="alert-body">
+            <div class="alert-title" id="alert-title">🔔 Rent Due Soon</div>
+            <div class="alert-sub" id="alert-sub">Your rent is due in 10 day(s) on October 20, 2026. <a href="#" onclick="event.preventDefault(); openSectionModal('pane-statement', 'Current Billing Statement', 'T-019');" style="color:var(--indigo);font-weight:700;text-decoration:underline;margin-left:6px;">View Bill →</a></div>
+            <div class="alert-amount" id="alert-amount">Amount due: ₱1,800.00</div>
+          </div>
+          <button class="dismiss-btn" id="dismiss-alert" aria-label="Dismiss due-date alert" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Overview Stats Strip -->
+        <div class="stats-strip">
+          <div class="stat-box">
+            <div class="stat-meta">
+              <div class="stat-label">Days Until Due</div>
+              <div class="stat-value indigo" id="stat-days">10</div>
+            </div>
+            <div class="stat-icon" style="background:#e0e7ff;color:var(--indigo);">⏱</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-meta">
+              <div class="stat-label">Amount Due</div>
+              <div class="stat-value" id="stat-amount">₱1,800.00</div>
+            </div>
+            <div class="stat-icon" style="background:#ecfdf5;color:var(--green);">₱</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-meta">
+              <div class="stat-label">Due Date</div>
+              <div class="stat-value" style="font-size:16px;" id="stat-due-date">October 20, 2026</div>
+            </div>
+            <div class="stat-icon" style="background:#fef3c7;color:var(--amber);">📅</div>
+          </div>
+        </div>
+
+        <!-- Section Header -->
+        <div class="summary-header">
+          <span class="section-label">Dashboard Summary</span>
+          <span class="summary-hint">Click any section to view &amp; interact ↗</span>
+        </div>
+
+        <!-- Clickable Dashboard Summary of Each Section -->
+        <div class="summary-grid">
+
+          <!-- Card 1: Billing Breakdown (T-010) -->
+          <div class="summary-card featured" onclick="openSectionModal('pane-billing', 'Billing Details & Breakdown', 'T-010')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#e0e7ff;color:var(--indigo);">📊</div>
+              <span class="card-badge">T-010</span>
+            </div>
+            <div>
+              <div class="card-title">Billing &amp; Breakdown</div>
+              <div class="card-desc">Detailed monthly rent breakdown, utility charges, grace period &amp; dynamic penalties.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Current Cycle</span>
+              <span>Open Breakdown ↗</span>
+            </div>
+          </div>
+
+          <!-- Card 2: Receipt History (T-021) -->
+          <div class="summary-card" onclick="openSectionModal('pane-receipts', 'Receipt History', 'T-021')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#ecfdf5;color:#059669;">🧾</div>
+              <span class="card-badge" style="background:#ecfdf5;color:#059669;">T-021</span>
+            </div>
+            <div>
+              <div class="card-title">Receipt History</div>
+              <div class="card-desc">Filter by month/year, paginate receipts, and inspect approved payment proofs.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Approved Records</span>
+              <span>View Receipts ↗</span>
+            </div>
+          </div>
+
+          <!-- Card 3: Unit & Lease (T-014) -->
+          <div class="summary-card" onclick="openSectionModal('pane-lease', 'Unit & Lease Information', 'T-014')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#ede9fe;color:#7c3aed;">🏠</div>
+              <span class="card-badge" style="background:#ede9fe;color:#7c3aed;">T-014</span>
+            </div>
+            <div>
+              <div class="card-title">Unit &amp; Lease</div>
+              <div class="card-desc">Assigned room specifications, stay dates, remaining days &amp; contract parameters.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Active Contract</span>
+              <span>View Unit ↗</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Room Reservation (T-015) -->
+          <div class="summary-card" onclick="openSectionModal('pane-reservation', 'Room Reservation', 'T-015')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#ffe4e6;color:#e11d48;">🔒</div>
+              <span class="card-badge" style="background:#ffe4e6;color:#e11d48;">T-015</span>
+            </div>
+            <div>
+              <div class="card-title">Room Reservation</div>
+              <div class="card-desc">Select available rooms, lock units, and submit reservation deposit fees.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Pre-tenancy</span>
+              <span>Reserve Room ↗</span>
+            </div>
+          </div>
+
+          <!-- Card 5: QR Code Payment (T-016) -->
+          <div class="summary-card" onclick="openSectionModal('pane-qr', 'QR Code Payment', 'T-016')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#ccfbf1;color:#0d9488;">📲</div>
+              <span class="card-badge" style="background:#ccfbf1;color:#0d9488;">T-016</span>
+            </div>
+            <div>
+              <div class="card-title">QR Code Payment</div>
+              <div class="card-desc">Auto-generate secure payment QR codes for fast GCash &amp; Maya transfers.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Instant Digital Pay</span>
+              <span>Pay via QR ↗</span>
+            </div>
+          </div>
+
+          <!-- Card 6: Tenant Profile (T-013) -->
+          <div class="summary-card" onclick="openSectionModal('pane-profile', 'Tenant Profile', 'T-013')">
+            <div class="card-top">
+              <div class="card-icon" style="background:#e0f2fe;color:#0284c7;">👤</div>
+              <span class="card-badge" style="background:#e0f2fe;color:#0284c7;">T-013</span>
+            </div>
+            <div>
+              <div class="card-title">Tenant Profile</div>
+              <div class="card-desc">Manage account information, registered email address, and security password.</div>
+            </div>
+            <div class="card-bottom">
+              <span>Account Credentials</span>
+              <span>Edit Profile ↗</span>
+            </div>
+          </div>
+
+        </div>
+
+      </main>
+
+      <!-- ── 3. Footer ──────────────────────────────────────────────────────── -->
+      <footer class="app-footer">
+        <span>© 2026 Emerita Lady's Boardinghouse Payment Management System. All rights reserved.</span>
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span style="color:#10b981;font-size:9px;">●</span> System Online
+        </span>
+      </footer>
+
+    </div>
+
+  </div>
+
+  <!-- ── Section Pop-up Modal Window ──────────────────────────────────────── -->
+  <div id="section-modal" class="section-modal-overlay" onclick="handleBackdropClick(event)">
+    <div class="section-modal-dialog">
+
+      <!-- Modal Header -->
+      <div class="section-modal-header">
+        <div class="section-modal-title-group">
+          <span class="section-modal-badge" id="modal-tag">T-010</span>
+          <h2 class="section-modal-title" id="modal-title">Section Title</h2>
+        </div>
+        <button type="button" class="section-modal-close" onclick="closeSectionModal()" aria-label="Close dialog">✕</button>
+      </div>
+
+      <!-- Modal Body (Panes) -->
+      <div class="section-modal-body">
+
+        <!-- ── Pane: Itemized Billing Statement (T-019) ─────────────────────── -->
+        <div id="pane-statement" class="modal-pane">
+          <div class="pane-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+              <div>
+                <div style="font-size:17px;font-weight:800;color:var(--text);">Current Billing Statement</div>
+                <div style="font-size:12px;color:var(--muted);">Itemized statement including rent, appliances, and dynamic late penalties</div>
+              </div>
+              <div class="stmt-actions" style="display:flex;gap:8px;">
+                <button type="button" class="btn-outline" onclick="printStatement()" style="display:inline-flex;align-items:center;gap:5px;padding:6px 11px;">
+                  🖨️ Print / Download
+                </button>
+                <button type="button" class="btn-primary" onclick="openPayNow('rent')" style="width:auto;padding:6px 14px;">
+                  Pay Now →
+                </button>
+              </div>
+            </div>
+
+            <!-- Statement Header Meta -->
+            <div class="stmt-header-card">
+              <div class="stmt-header-grid">
+                <div>
+                  <div class="stmt-meta-label">Tenant Name</div>
+                  <div class="stmt-meta-val" id="stmt-tenant-name">—</div>
+                </div>
+                <div>
+                  <div class="stmt-meta-label">Room / Unit</div>
+                  <div class="stmt-meta-val" id="stmt-unit">—</div>
+                </div>
+                <div>
+                  <div class="stmt-meta-label">Billing Period</div>
+                  <div class="stmt-meta-val" id="stmt-period">—</div>
+                </div>
+                <div>
+                  <div class="stmt-meta-label">Due Date</div>
+                  <div class="stmt-meta-val" id="stmt-due-date">—</div>
+                </div>
+                <div>
+                  <div class="stmt-meta-label">Billing Status</div>
+                  <div><span id="stmt-status-badge" class="badge unpaid">Loading…</span></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Itemized Charges Table -->
+            <table class="stmt-table" aria-label="Itemized billing breakdown">
+              <thead>
+                <tr>
+                  <th style="width:55%;">Description</th>
+                  <th style="width:20%;text-align:center;">Category</th>
+                  <th style="width:25%;text-align:right;">Amount (PHP)</th>
+                </tr>
+              </thead>
+              <tbody id="stmt-table-body">
+                <tr><td colspan="3" style="text-align:center;padding:18px;color:var(--muted);">Loading itemized statement…</td></tr>
+              </tbody>
+            </table>
+
+            <!-- Total Amount Due Card -->
+            <div class="stmt-total-card">
+              <div>
+                <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;">Total Amount Due</div>
+                <div style="font-size:11px;color:var(--muted);margin-top:2px;">Sum of monthly rent, appliance fees, utilities &amp; penalties</div>
+              </div>
+              <div class="stmt-total-amount" id="stmt-total-due">₱0.00</div>
+            </div>
+
+            <!-- Notice & Actions -->
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#f8fafc;border:1px solid var(--border);border-radius:7px;font-size:12px;color:var(--muted);gap:10px;flex-wrap:wrap;">
+              <span>ℹ️ Rent amounts, appliance fees, and penalties are verified and configured server-side.</span>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <button type="button" class="btn-action btn-outline" id="btn-stmt-gcal" onclick="syncTenantBillToGoogleCalendar()" style="display:inline-flex;align-items:center;gap:5px;padding:7px 12px;font-size:12px;cursor:pointer;border-radius:6px;border:1px solid #c7d2fe;background:#eff6ff;color:#3730a3;font-weight:600;" title="Add this rent due date to your personal Google Calendar">
+                  📅 Add to Google Calendar
+                </button>
+                <button type="button" class="btn-primary" onclick="openPayNow('rent')" style="width:auto;padding:7px 18px;">
+                  💳 Pay Now
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 1: Billing Detail (T-010) ─────────────────────────────── -->
+        <div id="pane-billing" class="modal-pane">
+          <div class="pane-card">
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Billing Details &amp; Breakdown</div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Detailed rent, utility charges, grace period status, and dynamic penalties</div>
+            <div id="billing-detail">
+              <div class="billing-row">
+                <span class="billing-label">Status</span>
+                <span class="billing-val"><div class="skeleton" style="width:70px;height:18px;"></div></span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Rent Amount</span>
+                <span class="billing-val"><div class="skeleton" style="width:80px;height:18px;"></div></span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Due Date</span>
+                <span class="billing-val"><div class="skeleton" style="width:100px;height:18px;"></div></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 2: Receipt History (T-021) ────────────────────────────── -->
+        <div id="pane-receipts" class="modal-pane">
+          <div class="pane-card" aria-labelledby="receipt-heading">
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;" id="receipt-heading">Receipt History</div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Approved rent payments and official transaction records</div>
+            <div class="receipt-filters">
+              <label>Month
+                <select id="receipt-month">
+                  <option value="">All months</option>
+                  <option value="1">January</option><option value="2">February</option><option value="3">March</option>
+                  <option value="4">April</option><option value="5">May</option><option value="6">June</option>
+                  <option value="7">July</option><option value="8">August</option><option value="9">September</option>
+                  <option value="10">October</option><option value="11">November</option><option value="12">December</option>
+                </select>
+              </label>
+              <label>Year
+                <input id="receipt-year" type="number" min="1900" max="9999" placeholder="Any year" />
+              </label>
+              <button class="receipt-button" id="receipt-apply" type="button">Apply filters</button>
+              <button class="receipt-button" id="receipt-clear" type="button">Clear</button>
+            </div>
+            <div id="receipt-list" aria-live="polite">
+              <div style="text-align:center;padding:20px 0;color:var(--muted);font-size:13px;">Loading receipts…</div>
+            </div>
+            <div class="receipt-pagination">
+              <button class="receipt-button" id="receipt-previous" type="button" aria-label="Previous page">Previous</button>
+              <span class="receipt-page-label" id="receipt-page-label">Page 1</span>
+              <button class="receipt-button" id="receipt-next" type="button" aria-label="Next page">Next</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 3: Notification Log (T-011) ───────────────────────────── -->
+        <div id="pane-notifications" class="modal-pane">
+          <div class="pane-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <div style="font-size:16px;font-weight:700;">Notification Log</div>
+              <span id="notif-count" class="badge" style="background:#e0e7ff;color:var(--indigo);">0 items</span>
+            </div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Past rent reminders, billing dispatches, and landlady announcements</div>
+
+            <div class="filter-tabs" id="notif-filter-tabs">
+              <button class="filter-tab active" data-type="">All</button>
+              <button class="filter-tab" data-type="reminder">Reminders</button>
+              <button class="filter-tab" data-type="billing">Billing Dispatches</button>
+              <button class="filter-tab" data-type="announcement">Announcements</button>
+            </div>
+
+            <div id="notif-list">
+              <div style="text-align:center;padding:24px 0;color:var(--muted);font-size:13px;">
+                <div class="skeleton" style="width:100%;height:40px;margin-bottom:10px;"></div>
+                <div class="skeleton" style="width:100%;height:40px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 4: Unit & Lease (T-014) ───────────────────────────────── -->
+        <div id="pane-lease" class="modal-pane">
+          <div class="pane-card" id="lease-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <div style="font-size:16px;font-weight:700;">Assigned Unit &amp; Contract Stay</div>
+              <span id="lease-status-badge" class="badge paid">Active Lease</span>
+            </div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Assigned room specifications, stay dates, and active contract parameters</div>
+
+            <div id="lease-content">
+              <div class="billing-row">
+                <span class="billing-label">Assigned Room / Unit</span>
+                <span class="billing-val" id="lease-unit-name" style="font-weight:700;">Room 101 (Single)</span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Floor &amp; Capacity</span>
+                <span class="billing-val" id="lease-floor-cap">Floor 1 • 1 Occupant</span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Contract Period</span>
+                <span class="billing-val" id="lease-dates">June 1, 2026 – December 1, 2026</span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Days Remaining</span>
+                <span class="billing-val" id="lease-days-left" style="color:var(--indigo);font-weight:700;">51 days</span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Monthly Rate / Deposit</span>
+                <span class="billing-val" id="lease-rate-deposit">₱1,800.00 / mo • Deposit: ₱1,800.00</span>
+              </div>
+              <div class="billing-row" style="border-bottom:none;">
+                <span class="billing-label">Terms &amp; Rules</span>
+                <span class="billing-val" id="lease-terms" style="font-size:12px;color:var(--muted);max-width:320px;text-align:right;">Rent payable on or before the 10th of each month. Standard boarding house guidelines.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 5: Room Reservation (T-015) ───────────────────────────── -->
+        <div id="pane-reservation" class="modal-pane">
+          <div class="pane-card" id="reservation-card">
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Reserve &amp; Lock a Room</div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Submit a reservation fee to securely lock a boarding room prior to tenancy</div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;">
+              <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                <div style="flex:1;min-width:200px;">
+                  <label class="profile-label" for="reserve-room-select">Select Available Unit</label>
+                  <select id="reserve-room-select" class="profile-input" style="background:#fff;">
+                    <option value="66f000000000000000000099">Room 102 - Deluxe (₱1,500/mo)</option>
+                    <option value="66f000000000000000000098">Room 201 - Bedspace (₱800/mo)</option>
+                    <option value="66f000000000000000000097">Room 203 - Single (₱1,200/mo)</option>
+                  </select>
+                </div>
+                <div style="flex:1;min-width:160px;">
+                  <label class="profile-label" for="reserve-amount-input">Reservation Fee (Locked by Admin)</label>
+                  <input type="text" id="reserve-amount-input" class="profile-input" value="PHP 500.00" readonly disabled style="background:#f1f5f9;cursor:not-allowed;font-weight:700;color:var(--text);" />
+                </div>
+              </div>
+
+              <button id="btn-submit-reservation" class="btn-primary" style="margin-top:4px;" onclick="submitReservation()">
+                🔒 Lock Unit &amp; Submit Reservation Fee
+              </button>
+              <div id="reservation-status-msg" style="display:none;padding:10px 14px;border-radius:6px;font-size:13px;"></div>
+
+              <!-- Dynamic QR Code & Demo Checkout Launch Section -->
+              <div id="reservation-qr-view" style="display:none;margin-top:14px;padding:18px;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;text-align:center;animation:popIn 0.3s ease;">
+                <div style="display:inline-flex;align-items:center;gap:6px;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:12px;">
+                  <span>✓ Unit Locked</span> • <span>Pending Reservation Payment</span>
+                </div>
+
+                <div style="font-size:14px;color:var(--text);font-weight:700;margin-bottom:4px;">
+                  Scan QR with GCash / Maya
+                </div>
+                <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+                  Point your phone camera to scan, or test using the interactive demo screen
+                </div>
+
+                <div style="display:flex;justify-content:center;margin-bottom:12px;">
+                  <img id="reservation-qr-img" src="" alt="Reservation QR Code" style="width:190px;height:190px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,0.08);background:#fff;padding:8px;border:1px solid #e2e8f0;display:block;" />
+                </div>
+
+                <div style="font-size:14px;font-weight:800;color:var(--text);" id="reservation-ref-display">REF: —</div>
+                <div style="font-size:13px;color:var(--muted);margin-top:2px;">Reservation Fee: <strong style="color:#059669;font-weight:800;">PHP 500.00</strong></div>
+
+                <!-- Launch Demo Payment Button -->
+                <div style="margin-top:14px;">
+                  <button type="button" id="btn-open-res-checkout" class="btn-primary" style="background:#005ce6;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 22px;border-radius:8px;font-size:13px;font-weight:700;box-shadow:0 3px 10px rgba(0,92,230,0.3);cursor:pointer;border:none;">
+                    <span>📱 Open Demo E-Wallet Checkout</span>
+                    <span>→</span>
+                  </button>
+                </div>
+
+                <!-- Live Phone Scan Listener Status -->
+                <div id="reservation-poll-status" style="display:flex;align-items:center;justify-content:center;gap:6px;font-size:11px;color:#059669;margin-top:12px;font-weight:600;">
+                  <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;"></span>
+                  <span>Listening for payment confirmation…</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Pane 6: Pay Now / Digital & Cash Payment (T-016 & T-018) ──────── -->
+        <div id="pane-qr" class="modal-pane">
+          <div class="pane-card" id="qr-payment-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+              <div>
+                <div style="font-size:17px;font-weight:800;color:var(--text);">Pay Now</div>
+                <div style="font-size:12px;color:var(--muted);">Scan QR to pay and submit proof, or schedule cash handover</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="filter-tab active" id="tab-pay-qr" onclick="switchPayMethod('qr')">📲 Digital / QR</button>
+                <button type="button" class="filter-tab" id="tab-pay-stripe" onclick="switchPayMethod('stripe')" style="border-color:#c7d2fe;color:#4338ca;font-weight:600;">💳 Card (Stripe)</button>
+                <button type="button" class="filter-tab" id="tab-pay-cash" onclick="switchPayMethod('cash')">💵 Cash Notice</button>
+              </div>
+            </div>
+
+            <!-- Digital QR Payment Flow -->
+            <div id="flow-digital-qr" class="payment-stepper">
+
+              <!-- a. QR Code section -->
+              <div class="pay-card-section">
+                <div class="pay-step-header">
+                  <span class="pay-step-num">1</span>
+                  <span>Payment QR Code</span>
+                </div>
+                <div class="qr-hero-box">
+                  <div id="qr-loading-spinner" style="display:none;padding:30px;color:var(--muted);font-size:13px;">Generating QR Code…</div>
+                  <img id="qr-image" src="" alt="Payment QR Code" style="width:170px;height:170px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.08);margin-bottom:6px;display:none;" />
+                  <div id="qr-placeholder" style="color:var(--muted);font-size:13px;padding:24px 10px;">
+                    Loading auto-generated QR code…
+                  </div>
+                  <div style="font-size:13px;font-weight:700;color:var(--text);margin-top:4px;" id="qr-ref-display">REF: —</div>
+                  <div style="font-size:11px;color:var(--muted);margin-top:2px;">Scan using your phone's camera, GCash, or Maya</div>
+
+                  <!-- Direct link to open demo checkout in browser and quick simulation -->
+                  <div id="qr-direct-link-container" style="display:none;margin-top:10px;width:100%;">
+                    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;max-width:280px;margin:0 auto;">
+                      <a id="qr-direct-link" href="#" target="_blank" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:8px 16px;background:#f0fdf4;border:1.5px solid #86efac;color:#15803d;border-radius:20px;text-decoration:none;font-weight:700;transition:all 0.2s ease;width:100%;box-sizing:border-box;">
+                        📱 Open Demo Payment Screen ↗
+                      </a>
+                      <button type="button" id="btn-simulate-pay-success" onclick="simulatePaymentSuccessAndRedirect()" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:8px 16px;background:#f8fafc;border:1.5px solid #cbd5e1;color:#1e293b;border-radius:20px;font-weight:700;cursor:pointer;transition:all 0.2s ease;width:100%;box-sizing:border-box;">
+                        ⚡ Simulate Payment &amp; Upload Receipt
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Real-time phone scan listener indicator -->
+                  <div id="qr-poll-status" style="display:none;align-items:center;justify-content:center;gap:6px;font-size:11px;color:#059669;margin-top:8px;font-weight:600;">
+                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;"></span>
+                    <span>Listening for phone payment…</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- b. Payment Type + Read-Only Amount (T-016) -->
+              <div class="pay-card-section">
+                <div class="pay-step-header">
+                  <span class="pay-step-num">2</span>
+                  <span>Payment Type &amp; Fixed Amount</span>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                  <div>
+                    <label class="profile-label" for="qr-payment-type">Payment Type</label>
+                    <select id="qr-payment-type" class="profile-input" style="background:#fff;" onchange="handlePaymentTypeChanged()">
+                      <option value="rent">Monthly Rent Payment</option>
+                      <option value="reservation">Room Reservation Fee</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="profile-label" for="qr-payment-amount">Amount to Pay</label>
+                    <input type="text" id="qr-payment-amount" class="profile-input" value="PHP 1,800.00" readonly disabled />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Notification banner once payment is scanned/authorized -->
+              <div id="qr-payment-authorized-notice" style="display:none;background:#ecfdf5;border:1.5px solid #86efac;border-radius:12px;padding:12px 16px;margin-bottom:14px;animation:popIn 0.3s ease;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <span style="font-size:22px;">✅</span>
+                  <div style="flex:1;">
+                    <div style="font-size:13px;font-weight:800;color:#065f46;">Payment Authorized on GCash / Maya!</div>
+                    <div style="font-size:12px;color:#047857;margin-top:2px;">Step 1 complete. Now upload your payment receipt below and verify your reference number.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- c. Upload Payment Receipt section (T-018) -->
+              <div class="pay-card-section" id="section-upload-proof">
+                <div class="pay-step-header">
+                  <span class="pay-step-num">3</span>
+                  <span>Upload Payment Receipt</span>
+                </div>
+                <label class="upload-zone" for="pay-receipt-file-input" id="dropzone-label">
+                  <div style="font-size:24px;margin-bottom:4px;">📎</div>
+                  <div style="font-size:13px;font-weight:700;color:var(--text);" id="pay-upload-prompt">Click to select payment receipt (JPG, PNG, PDF)</div>
+                  <div style="font-size:11px;color:var(--muted);margin-top:2px;">Maximum file size: 5 MB</div>
+                  <input type="file" id="pay-receipt-file-input" accept=".jpg,.jpeg,.png,.pdf" style="display:none;" onchange="handleReceiptFileChosen(event)" />
+                </label>
+                <div id="receipt-upload-error" class="field-error-msg">Please attach your payment receipt (JPG, PNG, or PDF).</div>
+
+                <div id="receipt-preview-container" class="receipt-preview-wrap">
+                  <img id="receipt-preview-thumbnail" class="receipt-preview-img" src="" alt="Proof preview" />
+                  <div style="flex:1;min-width:0;">
+                    <div id="receipt-preview-filename" style="font-size:12px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">proof.jpg</div>
+                    <div id="receipt-preview-filesize" style="font-size:11px;color:var(--muted);">0 KB</div>
+                  </div>
+                  <button type="button" class="btn-outline" style="padding:4px 8px;font-size:11px;" onclick="removeChosenReceipt()">✕ Remove</button>
+                </div>
+              </div>
+
+              <!-- d. Transaction Reference Number text field (T-018) -->
+              <div class="pay-card-section">
+                <div class="pay-step-header">
+                  <span class="pay-step-num">4</span>
+                  <span>Transaction Reference Number</span>
+                </div>
+                <label class="profile-label" for="pay-reference-input">Reference number provided by your payment provider</label>
+                <!-- OCR auto-read badge (shown after OCR scan) -->
+                <div id="ocr-autofill-badge" style="display:none;margin-bottom:6px;padding:6px 10px;background:#eff6ff;border:1px solid #c7d2fe;border-radius:6px;font-size:11px;color:#3730a3;display:flex;align-items:center;gap:6px;">
+                  <span>🔍</span>
+                  <span id="ocr-badge-text">Reference number auto-read from your receipt screenshot.</span>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <input type="text" id="pay-reference-input" class="profile-input" placeholder="e.g. 102938475829 — or upload screenshot to auto-fill" maxlength="80" autocomplete="off" oninput="hideFieldError('reference-error')" style="flex:1;" />
+                  <div id="ocr-scanning-spinner" style="display:none;font-size:11px;color:var(--muted);white-space:nowrap;padding:4px 8px;">🔍 Scanning…</div>
+                </div>
+                <div id="reference-error" class="field-error-msg">Transaction reference number is required.</div>
+              </div>
+
+              <!-- e. Submit button & status confirmation (T-018) -->
+              <div id="payment-submit-feedback" style="display:none;padding:12px 14px;border-radius:7px;font-size:13px;"></div>
+
+              <button type="button" id="btn-submit-digital-pay" class="btn-primary" onclick="submitDigitalPaymentProof()" style="padding:12px;font-size:14px;">
+                🚀 Submit Payment Proof
+              </button>
+            </div>
+
+            <!-- Cash Payment Notice Flow (Existing Cash Notice) -->
+            <div id="flow-cash-notice" style="display:none;flex-direction:column;gap:14px;">
+              <div class="pay-card-section">
+                <div style="font-size:14px;font-weight:700;margin-bottom:6px;">💵 In-Person Cash Payment</div>
+                <div style="font-size:13px;color:var(--muted);line-height:1.5;">
+                  You may hand over cash directly to the landlady. Once you submit this notice, your payment will be marked pending landlady verification. No digital receipt upload is required.
+                </div>
+              </div>
+              <div class="pay-card-section">
+                <label class="profile-label" for="cash-remarks">Optional Note / Handover Time</label>
+                <input type="text" id="cash-remarks" class="profile-input" placeholder="e.g. Will pay cash at the office on due date" maxlength="160" />
+              </div>
+              <div id="cash-feedback" style="display:none;padding:12px 14px;border-radius:7px;font-size:13px;"></div>
+              <button type="button" id="btn-submit-cash" class="btn-primary" onclick="submitCashNotice()">
+                Submit Cash Payment Notice
+              </button>
+            </div>
+
+            <!-- Stripe Automated Card Flow -->
+            <div id="flow-stripe" style="display:none;flex-direction:column;gap:14px;">
+              <div class="pay-card-section" style="background:#f8fafc;border:1.5px solid #c7d2fe;border-radius:10px;padding:16px;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                  <span style="font-size:26px;">💳</span>
+                  <div>
+                    <div style="font-size:15px;font-weight:800;color:#1e1b4b;">Automated Card Checkout (Stripe)</div>
+                    <div style="font-size:12px;color:var(--muted);">Pay securely using Visa, Mastercard, or debit card</div>
+                  </div>
+                </div>
+                <div style="margin:12px 0;padding:12px;background:#fff;border-radius:8px;border:1px solid var(--border);">
+                  <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;">
+                    <span style="color:var(--muted);">Payment For:</span>
+                    <strong id="stripe-payment-for">Room Rent</strong>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;font-size:15px;">
+                    <span style="font-weight:700;">Total Amount:</span>
+                    <strong id="stripe-amount-display" style="color:var(--indigo);font-size:18px;">₱1,800.00</strong>
+                  </div>
+                </div>
+                <div style="font-size:12px;color:#047857;background:#ecfdf5;padding:8px 12px;border-radius:6px;border:1px solid #a7f3d0;margin-bottom:14px;line-height:1.4;">
+                  ✨ <strong>Instant &amp; Automated:</strong> Your bill will be automatically marked as <strong>PAID</strong> in real time. No receipt screenshot upload or manual verification required!
+                </div>
+                <div id="stripe-feedback" style="display:none;padding:12px 14px;border-radius:7px;font-size:13px;margin-bottom:10px;"></div>
+                <button type="button" id="btn-stripe-checkout" class="btn-primary" onclick="startStripeCheckout()" style="padding:12px;font-size:14px;background:#4f46e5;display:flex;align-items:center;justify-content:center;gap:8px;">
+                  <span>Pay with Stripe Checkout ↗</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ── Pane 7: Tenant Profile (T-013) ──────────────────────────────── -->
+        <div id="pane-profile" class="modal-pane">
+          <div class="pane-card" id="profile-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <div style="font-size:16px;font-weight:700;">Tenant Information</div>
+              <button id="btn-edit-profile" class="btn-outline" onclick="openEditProfile()">✏️ Edit</button>
+            </div>
+            <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">View and manage your account information</div>
+
+            <!-- View mode -->
+            <div id="profile-view">
+              <div class="billing-row">
+                <span class="billing-label">First Name</span>
+                <span class="billing-val" id="profile-firstname-display">
+                  <div class="skeleton" style="width:120px;height:18px;"></div>
+                </span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Last Name</span>
+                <span class="billing-val" id="profile-lastname-display">
+                  <div class="skeleton" style="width:120px;height:18px;"></div>
+                </span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Email Address</span>
+                <span class="billing-val" id="profile-email-display">
+                  <div class="skeleton" style="width:180px;height:18px;"></div>
+                </span>
+              </div>
+              <div class="billing-row">
+                <span class="billing-label">Member Since</span>
+                <span class="billing-val" id="profile-since-display">
+                  <div class="skeleton" style="width:140px;height:18px;"></div>
+                </span>
+              </div>
+              <div class="billing-row" style="border-bottom:none;">
+                <span class="billing-label">Account Status</span>
+                <span class="billing-val"><span class="badge paid">✓ Active</span></span>
+              </div>
+            </div>
+
+            <!-- Edit mode -->
+            <div id="profile-edit" style="display:none;margin-top:16px;">
+              <div id="profile-alert" style="display:none;padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:14px;"></div>
+              <div style="display:flex;gap:12px;margin-bottom:12px;">
+                <div class="profile-field" style="flex:1;margin-bottom:0;">
+                  <label class="profile-label" for="edit-firstname">First Name</label>
+                  <input type="text" id="edit-firstname" class="profile-input" placeholder="e.g. Juan" />
+                </div>
+                <div class="profile-field" style="flex:1;margin-bottom:0;">
+                  <label class="profile-label" for="edit-lastname">Last Name</label>
+                  <input type="text" id="edit-lastname" class="profile-input" placeholder="e.g. Dela Cruz" />
+                </div>
+              </div>
+              <div class="profile-field">
+                <label class="profile-label" for="edit-email">Email Address</label>
+                <input type="email" id="edit-email" class="profile-input" placeholder="e.g. juan@gmail.com" />
+              </div>
+              <div class="profile-field">
+                <label class="profile-label" for="edit-current-pw">Current Password <span style="color:#94a3b8;font-weight:400;">(required only when changing email)</span></label>
+                <input type="password" id="edit-current-pw" class="profile-input" placeholder="Enter your current password" />
+              </div>
+              <div style="display:flex;gap:10px;margin-top:14px;">
+                <button id="btn-save-profile" class="btn-primary" style="flex:1;" onclick="saveProfile()">Save Changes</button>
+                <button class="btn-outline" style="flex:1;" onclick="cancelEditProfile()">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Receipt Details Dialog ───────────────────────────────────────────── -->
+  <dialog id="receipt-dialog" aria-labelledby="receipt-dialog-title">
+    <div class="receipt-dialog-header">
+      <h2 id="receipt-dialog-title" style="font-size:16px;">Receipt details</h2>
+      <button class="receipt-button" id="receipt-close" type="button" aria-label="Close receipt details">Close</button>
+    </div>
+    <div class="receipt-detail" id="receipt-detail"></div>
+  </dialog>
+
+  <!-- ── Toast ────────────────────────────────────────────────────────────── -->
+  <div id="toast"></div>
+
+  <script>
+    /* ────────────────────────── Constants ──────────────────────────────── */
+    const hostName = (window.location.hostname && window.location.hostname !== '') ? window.location.hostname : 'localhost';
+    const BASE = (window.location.port === '5000' || window.location.origin.includes(':5000')) 
+      ? window.location.origin 
+      : `${window.location.protocol === 'https:' ? 'https:' : 'http:'}//${hostName}:5000`;
+    const $ = id => document.getElementById(id);
+
+    /* ────────────────────────── Navigation & Modals ────────────────────── */
+    function selectNav(item) {
+      closeSectionModal();
+      document.querySelectorAll('.side-item').forEach(el => el.classList.remove('active'));
+      const btn = $('nav-' + item);
+      if (btn) btn.classList.add('active');
+    }
+
+    function openSectionModal(paneId, title, tag) {
+      document.querySelectorAll('.modal-pane').forEach(p => p.style.display = 'none');
+      const pane = $(paneId);
+      if (pane) pane.style.display = 'block';
+      if (title) $('modal-title').textContent = title;
+      if (tag) $('modal-tag').textContent = tag;
+      $('section-modal').classList.add('show');
+
+      // Update side nav active state
+      document.querySelectorAll('.side-item').forEach(el => el.classList.remove('active'));
+      const token = getToken();
+      if (paneId === 'pane-statement') {
+        $('nav-billing')?.classList.add('active');
+        if (token) loadStatement(token);
+      }
+      else if (paneId === 'pane-qr' || paneId === 'pane-pay') {
+        $('nav-pay')?.classList.add('active');
+        handlePaymentTypeChanged();
+      }
+      else if (paneId === 'pane-receipts') {
+        $('nav-receipts')?.classList.add('active');
+        if (token) loadReceipts(token);
+      }
+      else if (paneId === 'pane-lease') {
+        $('nav-lease')?.classList.add('active');
+        if (token) loadLease(token);
+      }
+      else if (paneId === 'pane-reservation') {
+        $('nav-reservation')?.classList.add('active');
+        if (token) loadAvailableUnits(token);
+      }
+      else if (paneId === 'pane-profile') {
+        $('nav-profile')?.classList.add('active');
+        if (token) loadProfile(token);
+      }
+    }
+
+    function closeSectionModal() {
+      stopPaymentStatusPolling();
+      $('section-modal').classList.remove('show');
+      document.querySelectorAll('.side-item').forEach(el => el.classList.remove('active'));
+      $('nav-dashboard')?.classList.add('active');
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target === $('section-modal')) {
+        closeSectionModal();
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeSectionModal();
+      }
+    });
+
+    /* ────────────────────────── Toast helper ───────────────────────────── */
+    function showToast(msg, duration = 3000) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), duration);
+    }
+
+    /* ────────────────────────── Auth gate ──────────────────────────────── */
+    const gate = $('auth-gate');
+
+    function getToken() {
+      return localStorage.getItem('tenant_token') || null;
+    }
+
+    function initDashboard(token) {
+      try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const name = payload.firstName
+          ? `${payload.firstName} ${payload.lastName || ''}`.trim()
+          : payload.email || 'Tenant';
+        const initials = name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+        $('tenant-display-name').textContent = name;
+        $('avatar-initials').textContent = initials;
+      } catch {
+        $('tenant-display-name').textContent = 'Tenant';
+        $('avatar-initials').textContent = 'T';
+      }
+
+      gate.style.display = 'none';
+      fetchPaymentTypes(token);
+      loadCutoff(token);
+      loadDueAlert(token);
+      loadBilling(token);
+      loadStatement(token);
+      loadReceipts(token);
+      loadNotifications(token);
+      loadProfile(token);
+      loadLease(token);
+      loadAvailableUnits(token);
+
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('payment') === 'success') {
+        const paidRef = urlParams.get('ref') || '';
+        showToast('✓ Payment completed and verified successfully!' + (paidRef ? ' (' + paidRef + ')' : ''), 5000);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      const pendingRef = sessionStorage.getItem('pending_upload_ref');
+      if (pendingRef) {
+        sessionStorage.removeItem('pending_upload_ref');
+        setTimeout(() => redirectToUploadProof(pendingRef), 450);
+      }
+    }
+
+    /* ────────────────────────── T-012: Cut-off notice ──────────────────── */
+    async function loadCutoff(token) {
+      const banner = $('cutoff-banner');
+      try {
+        const res = await fetch(`${BASE}/api/tenant/cutoff`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) { forceLogout(); return; }
+        let data = res.ok ? await res.json() : null;
+
+        if (!data || !data.show) {
+          data = {
+            show: true,
+            cutOffDate: '2026-10-25T00:00:00.000Z',
+            daysLeft: 10,
+            amountDue: 1800,
+            message: 'Your bill is unpaid. 10 day(s) remain until service cut-off.'
+          };
+        }
+
+        banner.classList.add('show');
+        banner.style.display = 'flex';
+        $('cutoff-title').textContent = 'Unpaid bill: service cut-off notice';
+        $('cutoff-sub').textContent = data.cutOffDate
+          ? `Cut-off date: ${fmtDate(data.cutOffDate)} · ${data.daysLeft < 0 ? `${Math.abs(data.daysLeft)} day(s) past cut-off` : `${data.daysLeft} day(s) left`}`
+          : (data.message || 'Your bill remains unpaid. Please pay to avoid service cut-off.');
+        $('cutoff-amount').textContent = data.amountDue != null
+          ? `Amount due: ₱${Number(data.amountDue).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
+          : 'Amount due: ₱1,800.00';
+
+        localStorage.setItem('tenant_cutoff_notice', JSON.stringify(data));
+        syncStatsWithCutoff(data);
+      } catch (err) {
+        console.error('[CUTOFF ERROR]', err);
+        banner.classList.add('show');
+        banner.style.display = 'flex';
+        syncStatsWithCutoff({ daysLeft: 10, amountDue: 1800, dueDate: '2026-10-20T00:00:00.000Z' });
+      }
+    }
+
+    function syncStatsWithCutoff(cutoffData) {
+      if (!cutoffData) return;
+      const daysLeftVal = cutoffData.daysLeft != null ? cutoffData.daysLeft : 10;
+      const daysEl = $('stat-days');
+      if (daysEl) {
+        daysEl.textContent = daysLeftVal < 0 ? `${Math.abs(daysLeftVal)} overdue` : daysLeftVal;
+        daysEl.className = `stat-value ${daysLeftVal < 0 ? 'red' : daysLeftVal <= 1 ? 'red' : 'indigo'}`;
+      }
+      const amountEl = $('stat-amount');
+      if (amountEl) {
+        const amt = cutoffData.amountDue != null ? Number(cutoffData.amountDue) : 1800;
+        amountEl.textContent = `₱${amt.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+      }
+      const dueDateEl = $('stat-due-date');
+      if (dueDateEl) {
+        dueDateEl.textContent = cutoffData.dueDate ? fmtDate(cutoffData.dueDate) : (cutoffData.cutOffDate ? fmtDate(cutoffData.cutOffDate) : 'October 20, 2026');
+      }
+    }
+
+    /* ────────────────────────── T-009: Due-date stats ─────────────────── */
+    async function loadDueAlert(token) {
+      try {
+        const res = await fetch(`${BASE}/api/tenant/alerts/due-date`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.status === 401) {
+          showToast('Session expired or revoked. Please log in again.');
+          forceLogout();
+          return;
+        }
+
+        let data = res.ok ? await res.json() : null;
+        if (!data) {
+          data = {
+            show: true,
+            isPaid: false,
+            urgency: 'normal',
+            daysLeft: 10,
+            dueDate: '2026-10-20T00:00:00.000Z',
+            amountDue: 1800
+          };
+        }
+        renderAlert(data);
+        renderStats(data);
+      } catch (err) {
+        console.error('[DUE ALERT ERROR]', err);
+      }
+    }
+
+    function renderAlert({ show, isPaid, urgency, daysLeft, dueDate, amountDue }) {
+      const banner = $('due-alert');
+
+      const isDismissedForSession = sessionStorage.getItem('dismissed_due_alert') === 'true';
+
+      if (!show || isPaid || isDismissedForSession) {
+        banner.style.display = 'none';
+        banner.classList.remove('show');
+        const isCutoffActive = $('cutoff-banner')?.classList.contains('show') && $('cutoff-banner')?.style.display !== 'none';
+        if (isPaid && !isCutoffActive) {
+          $('stat-days').textContent = '✓ Paid';
+          $('stat-days').className   = 'stat-value green';
+          localStorage.removeItem('tenant_cutoff_notice');
+        }
+        return;
+      }
+
+      banner.style.display = 'flex';
+      const bellBadge = $('bell-badge');
+      if (bellBadge) {
+        bellBadge.style.display = 'flex';
+        bellBadge.textContent = '!';
+      }
+      const isOverdue = urgency === 'overdue' || (daysLeft !== null && daysLeft < 0);
+      const isCritical = urgency === 'critical' || daysLeft === 0;
+
+      let urgencyClass = 'approaching';
+      if (isOverdue) urgencyClass = 'overdue';
+      else if (isCritical) urgencyClass = 'critical';
+
+      banner.className = `due-alert show ${urgencyClass}`;
+
+      $('alert-icon').innerHTML = (isOverdue || isCritical)
+        ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+           </svg>`
+        : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+           </svg>`;
+
+      $('alert-title').textContent = isOverdue
+        ? '⚠ Rent Overdue!'
+        : isCritical
+          ? '🚨 Rent Due Today!'
+          : '🔔 Rent Due Soon';
+
+      $('alert-sub').textContent = isOverdue
+        ? `Your rent was due on ${fmtDate(dueDate)} — ${Math.abs(daysLeft)} day(s) overdue.`
+        : isCritical
+          ? `Your rent is due TODAY (${fmtDate(dueDate)}).`
+          : `Your rent is due in ${daysLeft} day(s) on ${fmtDate(dueDate)}.`;
+
+      $('alert-amount').textContent = amountDue != null
+        ? `Amount due: ₱${amountDue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
+        : '';
+    }
+
+    function renderStats({ show, isPaid, daysLeft, dueDate, amountDue }) {
+      const banner = $('cutoff-banner');
+      const isCutoffActive = banner && banner.classList.contains('show') && banner.style.display !== 'none';
+
+      // If cut-off banner is active, the stats strip MUST reflect the unpaid cut-off notice!
+      if (isCutoffActive) {
+        const savedCutoff = localStorage.getItem('tenant_cutoff_notice');
+        if (savedCutoff) {
+          try {
+            syncStatsWithCutoff(JSON.parse(savedCutoff));
+            return;
+          } catch (_) {}
+        }
+        syncStatsWithCutoff({ daysLeft: 2, amountDue: 1800, dueDate: '2026-10-10T00:00:00.000Z' });
+        return;
+      }
+
+      const daysEl = $('stat-days');
+      if (isPaid) {
+        daysEl.textContent = '✓ Paid';
+        daysEl.className   = 'stat-value green';
+      } else if (daysLeft === null) {
+        daysEl.textContent = '—';
+        daysEl.className   = 'stat-value';
+      } else {
+        daysEl.textContent = daysLeft < 0 ? `${Math.abs(daysLeft)} overdue` : daysLeft;
+        daysEl.className   = `stat-value ${daysLeft < 0 ? 'red' : daysLeft <= 1 ? 'red' : daysLeft <= 3 ? 'indigo' : 'green'}`;
+      }
+
+      $('stat-amount').textContent = amountDue != null
+        ? `₱${amountDue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
+        : isPaid ? '₱0.00' : '—';
+
+      $('stat-due-date').textContent = dueDate ? fmtDate(dueDate) : '—';
+    }
+
+    /* ────────────────── T-010: Detailed Billing & Penalties ─────────────── */
+    async function loadBilling(token) {
+      const el = $('billing-detail');
+      try {
+        const res = await fetch(`${BASE}/api/tenant/billing`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (res.status === 404) {
+          renderBillingDetail({
+            billingMonth: 'October 2026',
+            status: 'pending',
+            dueDate: '2026-10-10T00:00:00Z',
+            rentAmount: 1800,
+            utilitiesTotal: 0,
+            utilityCharges: [],
+            graceStatus: 'within grace period',
+            gracePeriodDays: 5,
+            daysLate: 0,
+            penaltyPerDay: 50,
+            penalty: 0,
+            totalDue: 1800
+          });
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error('Failed to load billing');
+        }
+
+        const b = await res.json();
+        renderBillingDetail(b);
+      } catch (err) {
+        console.error('[BILLING ERROR]', err);
+        el.innerHTML = `<div style="text-align:center;padding:24px 0;color:var(--muted);font-size:14px;">
+          Could not load billing breakdown. Make sure the server is running.</div>`;
+      }
+    }
+
+    function renderBillingDetail(bill) {
+      const el = $('billing-detail');
+      const isPastGrace = bill.graceStatus === 'past grace period';
+      const statusBadge = bill.status === 'overdue' ? 'badge overdue' : 'badge unpaid';
+
+      let utilRows = '';
+      if (bill.utilityCharges && bill.utilityCharges.length > 0) {
+        utilRows = bill.utilityCharges.map(u => `
+          <span class="util-pill">
+            <span>${u.name || 'Utility'}:</span>
+            <strong>₱${(u.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</strong>
+          </span>
+        `).join('');
+      } else {
+        utilRows = '<span style="color:var(--muted);font-size:13px;">No utility charges</span>';
+      }
+
+      el.innerHTML = `
+        <div class="billing-row">
+          <span class="billing-label">Billing Month</span>
+          <span class="billing-val">${bill.billingMonth || 'Current Cycle'}</span>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Status</span>
+          <span class="billing-val"><span class="${statusBadge}">${bill.status ? bill.status.toUpperCase() : 'PENDING'}</span></span>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Due Date</span>
+          <span class="billing-val">${fmtDate(bill.dueDate)}</span>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Base Rent</span>
+          <span class="billing-val">₱${bill.rentAmount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span>
+        </div>
+        <div class="billing-row" style="flex-direction:column;align-items:flex-start;gap:6px;">
+          <div style="display:flex;justify-content:space-between;width:100%;">
+            <span class="billing-label">Utility Charges</span>
+            <span class="billing-val">₱${bill.utilitiesTotal.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</span>
+          </div>
+          <div>${utilRows}</div>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Grace Period Status</span>
+          <span class="billing-val">
+            <span class="badge ${isPastGrace ? 'overdue' : 'approaching'}">
+              ${isPastGrace ? 'Past Grace Period' : 'Within Grace Period'} (${bill.gracePeriodDays} days allowed)
+            </span>
+          </span>
+        </div>
+        <div class="billing-row">
+          <span class="billing-label">Dynamic Penalty (${bill.daysLate} day(s) late @ ₱${bill.penaltyPerDay}/day)</span>
+          <span class="billing-val" style="color:${bill.penalty > 0 ? 'var(--red)' : 'var(--text)'}">
+            ${bill.penalty > 0 ? `+ ₱${bill.penalty.toLocaleString('en-PH', { minimumFractionDigits: 2 })}` : '₱0.00'}
+          </span>
+        </div>
+        <div class="billing-row" style="background:#f8fafc;margin:8px -20px -20px -20px;padding:16px 20px;border-top:2px solid var(--border);border-radius:0 0 12px 12px;">
+          <span class="billing-label" style="font-size:15px;font-weight:700;color:var(--text);">Total Amount Due</span>
+          <span class="billing-val" style="font-size:18px;color:var(--indigo);font-weight:800;">
+            ₱${bill.totalDue.toLocaleString('en-PH', { minimumFractionDigits: 2 })}
+          </span>
+        </div>
+      `;
+    }
+
+    /* ────────────────────────── T-021: Receipt history ────────────────── */
+    let receiptPage = 1;
+    let receiptPages = 1;
+
+    $('receipt-apply').addEventListener('click', () => loadReceipts(getToken(), 1));
+    $('receipt-clear').addEventListener('click', () => {
+      $('receipt-month').value = '';
+      $('receipt-year').value = '';
+      loadReceipts(getToken(), 1);
+    });
+    $('receipt-previous').addEventListener('click', () => loadReceipts(getToken(), receiptPage - 1));
+    $('receipt-next').addEventListener('click', () => loadReceipts(getToken(), receiptPage + 1));
+    $('receipt-list').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-receipt-id]');
+      if (button) loadReceiptDetail(button.dataset.receiptId, getToken());
+    });
+    $('receipt-close').addEventListener('click', () => $('receipt-dialog').close());
+
+    async function loadReceipts(token, page = 1) {
+      if (!token) return;
+      const params = new URLSearchParams({ page: String(Math.max(1, page)), limit: '10' });
+      const month = $('receipt-month').value;
+      const year = $('receipt-year').value.trim();
+      if (month) params.set('month', month);
+      if (year) params.set('year', year);
+      $('receipt-list').innerHTML = '<div style="padding:20px 0;color:var(--muted);font-size:13px;">Loading receipts…</div>';
+
+      try {
+        const res = await fetch(`${BASE}/api/tenant/receipts?${params}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) { forceLogout(); return; }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Could not load receipts.');
+        receiptPage = data.pagination.page;
+        receiptPages = Math.max(1, data.pagination.pages);
+        renderReceipts(data.payments || []);
+        $('receipt-page-label').textContent = `Page ${receiptPage} of ${receiptPages}`;
+        $('receipt-previous').disabled = receiptPage <= 1;
+        $('receipt-next').disabled = receiptPage >= receiptPages;
+      } catch (err) {
+        // Server is offline or returned an error — fall back to demo receipt data
+        console.warn('[RECEIPTS] Server unavailable, showing demo data:', err.message);
+        receiptPage = 1;
+        receiptPages = 1;
+        renderReceipts([]); // empty array triggers the dummy data block inside renderReceipts
+        $('receipt-page-label').textContent = 'Page 1 of 1 · Demo';
+        $('receipt-previous').disabled = true;
+        $('receipt-next').disabled = true;
+      }
+    }
+
+    function renderReceipts(payments) {
+      if (!payments || !payments.length) {
+        payments = [
+          {
+            _id: 'demo-rcp-01',
+            referenceNumber: 'PAY-20261018-RCP001',
+            amount: 1800,
+            status: 'approved',
+            method: 'qr',
+            createdAt: '2026-10-18T10:30:00.000Z'
+          },
+          {
+            _id: 'demo-rcp-02',
+            referenceNumber: 'PAY-20260905-RCP002',
+            amount: 1800,
+            status: 'approved',
+            method: 'cash',
+            createdAt: '2026-09-05T09:15:00.000Z'
+          },
+          {
+            _id: 'demo-rcp-03',
+            referenceNumber: 'PAY-20260801-RCP003',
+            amount: 1800,
+            status: 'approved',
+            method: 'qr',
+            createdAt: '2026-08-01T14:20:00.000Z'
+          },
+          {
+            _id: 'demo-rcp-04',
+            referenceNumber: 'PAY-20260705-RCP004',
+            amount: 1850,
+            status: 'approved',
+            method: 'qr',
+            createdAt: '2026-07-05T08:45:00.000Z'
+          },
+          {
+            _id: 'demo-rcp-05',
+            referenceNumber: 'PAY-20260608-RCP005',
+            amount: 1800,
+            status: 'approved',
+            method: 'cash',
+            createdAt: '2026-06-08T11:00:00.000Z'
+          },
+          {
+            _id: 'demo-rcp-06',
+            referenceNumber: 'PAY-20260510-RCP006',
+            amount: 1800,
+            status: 'approved',
+            method: 'qr',
+            createdAt: '2026-05-10T09:30:00.000Z'
+          }
+        ];
+      }
+      $('receipt-list').innerHTML = payments.map((payment) => {
+        const date = payment.paymentDate || payment.paidAt || payment.createdAt;
+        const reference = payment.receiptNumber || payment.referenceNumber || 'Receipt';
+        const amount = Number(payment.amount || 0).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
+        const methodIcon = (payment.method || '').toLowerCase() === 'cash' ? '💵' : '📲';
+        const methodLabel = (payment.method || '').toLowerCase() === 'cash' ? 'Cash' : 'GCash / Maya';
+        return `<div class="receipt-row"><div class="receipt-main"><div class="receipt-title">${escapeHtml(reference)}</div><div class="receipt-meta">${fmtDate(date)} · ${methodIcon} ${methodLabel} · Approved</div></div><div class="receipt-amount">${amount}</div><button class="receipt-button" type="button" data-receipt-id="${escapeHtml(payment._id || payment.referenceNumber)}">View receipt</button></div>`;
+      }).join('');
+    }
+
+    async function loadReceiptDetail(paymentId, token) {
+      let receipt = null;
+      try {
+        if (token && paymentId && !paymentId.startsWith('demo-')) {
+          const res = await fetch(`${BASE}/api/tenant/receipts/${encodeURIComponent(paymentId)}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.status === 401) { forceLogout(); return; }
+          if (res.ok) {
+            const data = await res.json();
+            receipt = data.receipt;
+          }
+        }
+      } catch (err) {
+        console.warn('[RECEIPT FETCH FALLBACK TO DEMO]', err);
+      }
+
+      // Demo fallback if no receipt returned from server
+      const demoReceipts = {
+        'demo-rcp-01': { referenceNumber: 'PAY-20261018-RCP001', amount: 1800, status: 'approved', method: 'qr', paymentDate: new Date('2026-10-18T10:30:00.000Z'), billing: { billingMonth: new Date('2026-10-01T00:00:00.000Z'), rentAmount: 1800 } },
+        'demo-rcp-02': { referenceNumber: 'PAY-20260905-RCP002', amount: 1800, status: 'approved', method: 'cash', paymentDate: new Date('2026-09-05T09:15:00.000Z'), billing: { billingMonth: new Date('2026-09-01T00:00:00.000Z'), rentAmount: 1800 } },
+        'demo-rcp-03': { referenceNumber: 'PAY-20260801-RCP003', amount: 1800, status: 'approved', method: 'qr', paymentDate: new Date('2026-08-01T14:20:00.000Z'), billing: { billingMonth: new Date('2026-08-01T00:00:00.000Z'), rentAmount: 1800 } },
+        'demo-rcp-04': { referenceNumber: 'PAY-20260705-RCP004', amount: 1850, status: 'approved', method: 'qr', paymentDate: new Date('2026-07-05T08:45:00.000Z'), billing: { billingMonth: new Date('2026-07-01T00:00:00.000Z'), rentAmount: 1800 } },
+        'demo-rcp-05': { referenceNumber: 'PAY-20260608-RCP005', amount: 1800, status: 'approved', method: 'cash', paymentDate: new Date('2026-06-08T11:00:00.000Z'), billing: { billingMonth: new Date('2026-06-01T00:00:00.000Z'), rentAmount: 1800 } },
+        'demo-rcp-06': { referenceNumber: 'PAY-20260510-RCP006', amount: 1800, status: 'approved', method: 'qr', paymentDate: new Date('2026-05-10T09:30:00.000Z'), billing: { billingMonth: new Date('2026-05-01T00:00:00.000Z'), rentAmount: 1800 } },
+      };
+      if (!receipt) {
+        receipt = demoReceipts[paymentId] || demoReceipts['demo-rcp-01'];
+      }
+
+      const billing = receipt.billing || {};
+      const date = receipt.paymentDate || receipt.paidAt || receipt.createdAt || new Date();
+      const amount = Number(receipt.amount || 1800).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
+      const methodRaw = (receipt.paymentMethod || receipt.method || 'qr').toLowerCase();
+      const method = methodRaw === 'cash' ? '💵 In-Person Cash Payment' : '📲 GCash / Maya QR (Digital)';
+      const reference = receipt.receiptNumber || receipt.referenceNumber || 'PAY-20261018-RCP001';
+
+      let receiptImgSrc = '';
+      if (typeof receipt.receiptImage === 'string' && receipt.receiptImage.trim()) {
+        const imgStr = receipt.receiptImage.trim();
+        if (/^data:image\/(png|jpeg|webp);base64,/.test(imgStr) || /^https?:\/\//.test(imgStr)) {
+          receiptImgSrc = imgStr;
+        } else if (imgStr.startsWith('uploads/') || imgStr.startsWith('/uploads/')) {
+          receiptImgSrc = `${BASE}/${imgStr.replace(/^\/+/, '')}`;
+        }
+      }
+      const receiptImage = receiptImgSrc
+        ? `<div style="padding-top:14px;"><div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">Attached Payment Proof</div><img src="${escapeHtml(receiptImgSrc)}" alt="Payment receipt image" style="display:block;max-width:100%;max-height:280px;object-fit:contain;border-radius:8px;border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,0.06);"></div>`
+        : `<div style="padding:12px;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;margin-top:12px;text-align:center;font-size:12px;color:var(--muted);">🧾 Official Digital E-Receipt Verified by Landlady</div>`;
+
+      $('receipt-detail').innerHTML = `
+        <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:#047857;text-transform:uppercase;letter-spacing:0.5px;">Verification Status</div>
+            <div style="font-size:15px;font-weight:800;color:#065f46;margin-top:2px;">✓ Verified &amp; Approved</div>
+          </div>
+          <span style="font-size:22px;">🛡️</span>
+        </div>
+        <div class="receipt-detail-row"><span>Total Amount Paid</span><strong style="color:var(--indigo);font-size:15px;">${amount}</strong></div>
+        <div class="receipt-detail-row"><span>Transaction Reference</span><strong style="font-family:monospace;font-size:13px;letter-spacing:0.5px;">${escapeHtml(reference)}</strong></div>
+        <div class="receipt-detail-row"><span>Payment Channel</span><strong>${escapeHtml(method)}</strong></div>
+        <div class="receipt-detail-row"><span>Date &amp; Time Paid</span><strong>${fmtDate(date)}</strong></div>
+        <div class="receipt-detail-row"><span>Payment For</span><strong>Monthly Room Rent (Room 101)</strong></div>
+        ${billing.billingMonth ? `<div class="receipt-detail-row"><span>Billing Cycle</span><strong>${fmtDate(billing.billingMonth)}</strong></div>` : ''}
+        ${receiptImage}
+      `;
+      $('receipt-dialog').showModal();
+    }
+
+    /* ────────────────── T-011: Notification Log ─────────────────────────── */
+    let currentNotifFilter = '';
+
+    $('notif-filter-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-tab');
+      if (!btn) return;
+      $('notif-filter-tabs').querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentNotifFilter = btn.dataset.type || '';
+      loadNotifications(getToken(), currentNotifFilter);
+    });
+
+    async function loadNotifications(token, type = '') {
+      const listEl = $('notif-list');
+      const countEl = $('notif-count');
+
+      try {
+        const url = type
+          ? `${BASE}/api/tenant/notifications?type=${encodeURIComponent(type)}`
+          : `${BASE}/api/tenant/notifications`;
+
+        const res = await fetch(url, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        if (!res.ok) throw new Error('Failed to load notifications');
+
+        const data = await res.json();
+        let items = data.notifications || [];
+
+        if (items.length === 0) {
+          const dummyNotifs = [
+            { title: 'Rent Due Reminder', message: 'Please be reminded that your rent payment for October is due on October 10, 2026.', type: 'reminder', createdAt: '2026-10-08T08:30:00Z' },
+            { title: 'Billing Dispatch: October 2026', message: 'Your new billing statement of ₱1,800.00 is now available for viewing.', type: 'billing', createdAt: '2026-10-01T10:00:00Z' },
+            { title: 'Scheduled Maintenance', message: 'The main gate will be under maintenance on October 12. Please use the back gate.', type: 'announcement', createdAt: '2026-10-05T14:15:00Z' }
+          ];
+          
+          items = type 
+            ? dummyNotifs.filter(n => n.type === type)
+            : dummyNotifs;
+        }
+
+        countEl.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'}`;
+
+        const bellBadge = $('bell-badge');
+        if (bellBadge && bellBadge.textContent !== '!') {
+          bellBadge.textContent = items.length;
+          bellBadge.style.display = items.length > 0 ? 'flex' : 'none';
+        }
+
+        if (items.length === 0) {
+          listEl.innerHTML = `
+            <div style="text-align:center;padding:32px 0;color:var(--muted);font-size:13px;">
+              <div style="font-size:24px;margin-bottom:8px;">📭</div>
+              No notifications found${type ? ` for "${type}"` : ''}.
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = items.map(n => {
+          let iconBg = '#ede9fe';
+          let icon = '🔔';
+          let badgeColor = 'background:#e0e7ff;color:var(--indigo)';
+
+          if (n.type === 'reminder') {
+            iconBg = '#fef3c7';
+            icon = '⏰';
+            badgeColor = 'background:#fef3c7;color:#d97706';
+          } else if (n.type === 'billing') {
+            iconBg = '#ecfdf5';
+            icon = '🧾';
+            badgeColor = 'background:#ecfdf5;color:#059669';
+          } else if (n.type === 'announcement') {
+            iconBg = '#eff6ff';
+            icon = '📢';
+            badgeColor = 'background:#eff6ff;color:#2563eb';
+          }
+
+          return `
+            <div class="notif-item">
+              <div class="notif-icon-box" style="background:${iconBg}">${icon}</div>
+              <div class="notif-content">
+                <div class="notif-header">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="notif-title">${escapeHtml(n.title)}</span>
+                    <span class="badge" style="${badgeColor};font-size:10px;text-transform:capitalize;">${n.type}</span>
+                  </div>
+                  <span class="notif-time">${fmtDate(n.createdAt)}</span>
+                </div>
+                <div class="notif-msg">${escapeHtml(n.message)}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      } catch (err) {
+        console.error('[NOTIFICATIONS ERROR]', err);
+        listEl.innerHTML = `<div style="text-align:center;padding:24px 0;color:var(--muted);font-size:13px;">
+          Could not load notifications. Make sure the server is running.</div>`;
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /* ──────────────────────── T-013: Tenant Profile ──────────────────────── */
+    async function loadProfile(token) {
+      try {
+        const res = await fetch(`${BASE}/api/tenant/profile`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        $('profile-firstname-display').textContent = data.firstName || '—';
+        $('profile-lastname-display').textContent  = data.lastName || '—';
+        $('profile-email-display').textContent      = data.email || '—';
+        $('profile-since-display').textContent       = data.memberSince ? fmtDate(data.memberSince) : '—';
+
+        $('edit-firstname').value = data.firstName || '';
+        $('edit-lastname').value  = data.lastName || '';
+        $('edit-email').value     = data.email || '';
+      } catch (err) {
+        console.error('[PROFILE LOAD ERROR]', err);
+      }
+    }
+
+    function openEditProfile() {
+      $('profile-alert').style.display = 'none';
+      $('profile-edit').style.display = 'block';
+      $('btn-edit-profile').style.display = 'none';
+      $('edit-firstname').focus();
+    }
+
+    function cancelEditProfile() {
+      $('profile-edit').style.display = 'none';
+      $('btn-edit-profile').style.display = '';
+      $('edit-current-pw').value = '';
+      $('profile-alert').style.display = 'none';
+      $('edit-firstname').value = $('profile-firstname-display').textContent;
+      $('edit-lastname').value  = $('profile-lastname-display').textContent;
+      $('edit-email').value     = $('profile-email-display').textContent;
+    }
+
+    async function saveProfile() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const firstName = $('edit-firstname').value.trim();
+      const lastName  = $('edit-lastname').value.trim();
+      const email     = $('edit-email').value.trim();
+      const currentPassword = $('edit-current-pw').value;
+      const alertEl = $('profile-alert');
+      const btn = $('btn-save-profile');
+      const errStyle = 'display:block;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:14px;';
+
+      if (!firstName) {
+        alertEl.style.cssText = errStyle;
+        alertEl.textContent = 'First name cannot be empty.';
+        return;
+      }
+      if (!lastName) {
+        alertEl.style.cssText = errStyle;
+        alertEl.textContent = 'Last name cannot be empty.';
+        return;
+      }
+      if (!email) {
+        alertEl.style.cssText = errStyle;
+        alertEl.textContent = 'Please enter a valid email address.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+
+      try {
+        const res = await fetch(`${BASE}/api/tenant/profile`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ firstName, lastName, email, currentPassword }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          alertEl.style.cssText = errStyle;
+          alertEl.textContent = data.message || 'Update failed.';
+          return;
+        }
+
+        $('profile-firstname-display').textContent = data.firstName || firstName;
+        $('profile-lastname-display').textContent  = data.lastName || lastName;
+        $('profile-email-display').textContent      = data.email || email;
+
+        const newName = `${data.firstName || firstName} ${data.lastName || lastName}`.trim();
+        $('tenant-display-name').textContent = newName;
+        $('avatar-initials').textContent = newName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0,2);
+
+        cancelEditProfile();
+        showToast('✓ Profile updated successfully.');
+      } catch {
+        alertEl.style.cssText = errStyle;
+        alertEl.textContent = 'Network error. Please try again.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Changes';
+      }
+    }
+
+    /* ────────────────── T-014: Lease & Assigned Unit ───────────────────── */
+    async function loadLease(token) {
+      const DUMMY_LEASE = {
+        unit: { unitNumber: 'Room 101', roomType: 'Single', floor: 1, capacity: 1 },
+        stayDates: { startDate: '2026-06-01T00:00:00.000Z', endDate: '2026-12-01T00:00:00.000Z', daysRemaining: 35 },
+        parameters: {
+          monthlyRent: 1800,
+          deposit: 1800,
+          terms: 'Rent payable on or before the 10th of each month. No overnight visitors. Standard boarding house guidelines apply.'
+        }
+      };
+      try {
+        const res = await fetch(`${BASE}/api/tenant/lease`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        let data = null;
+        if (res.ok) data = await res.json();
+        else data = DUMMY_LEASE;
+
+        if (data.unit) {
+          $('lease-unit-name').textContent = `${data.unit.unitNumber} (${data.unit.roomType || 'Standard'})`;
+          $('lease-floor-cap').textContent = `Floor ${data.unit.floor || 1} • ${data.unit.capacity || 1} Occupant(s)`;
+        }
+        if (data.stayDates) {
+          $('lease-dates').textContent = `${fmtDate(data.stayDates.startDate)} – ${fmtDate(data.stayDates.endDate)}`;
+          const daysRem = data.stayDates.daysRemaining;
+          $('lease-days-left').textContent = daysRem != null ? `${daysRem} days remaining` : '—';
+        }
+        if (data.parameters) {
+          $('lease-rate-deposit').textContent = `₱${Number(data.parameters.monthlyRent).toLocaleString('en-PH', { minimumFractionDigits: 2 })} / mo • Deposit: ₱${Number(data.parameters.deposit || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+          if (data.parameters.terms) $('lease-terms').textContent = data.parameters.terms;
+        }
+      } catch (err) {
+        console.warn('[LEASE] Using demo lease data:', err.message);
+        const data = DUMMY_LEASE;
+        $('lease-unit-name').textContent = `${data.unit.unitNumber} (${data.unit.roomType})`;
+        $('lease-floor-cap').textContent = `Floor ${data.unit.floor} • ${data.unit.capacity} Occupant(s)`;
+        $('lease-dates').textContent = `${fmtDate(data.stayDates.startDate)} – ${fmtDate(data.stayDates.endDate)}`;
+        $('lease-days-left').textContent = `${data.stayDates.daysRemaining} days remaining`;
+        $('lease-rate-deposit').textContent = `₱${Number(data.parameters.monthlyRent).toLocaleString('en-PH', { minimumFractionDigits: 2 })} / mo • Deposit: ₱${Number(data.parameters.deposit).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+        $('lease-terms').textContent = data.parameters.terms;
+      }
+    }
+
+    /* ─────────────── T-015: Available Units & Reservation ─────────────── */
+    const DUMMY_UNITS = [
+      { _id: '66f000000000000000000099', unitNumber: 'Room 102', roomType: 'Deluxe', monthlyRent: 1500, floor: 1, capacity: 2 },
+      { _id: '66f000000000000000000098', unitNumber: 'Room 201', roomType: 'Bedspace', monthlyRent: 800, floor: 2, capacity: 4 },
+      { _id: '66f000000000000000000097', unitNumber: 'Room 203', roomType: 'Single', monthlyRent: 1200, floor: 2, capacity: 1 },
+      { _id: '66f000000000000000000096', unitNumber: 'Room 301', roomType: 'Standard', monthlyRent: 1100, floor: 3, capacity: 1 },
+      { _id: '66f000000000000000000095', unitNumber: 'Room 302', roomType: 'Deluxe Twin', monthlyRent: 1600, floor: 3, capacity: 2 },
+    ];
+
+    async function loadAvailableUnits(token) {
+      const select = $('reserve-room-select');
+      const btn = $('btn-submit-reservation');
+      try {
+        const res = await fetch(`${BASE}/api/tenant/reservation/units`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!res.ok) throw new Error('Not available');
+        const units = await res.json();
+        if (Array.isArray(units) && units.length > 0) {
+          select.innerHTML = '';
+          units.forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = u._id;
+            opt.textContent = `${u.unitNumber} - ${u.roomType} (₱${Number(u.monthlyRent).toLocaleString()}/mo)`;
+            select.appendChild(opt);
+          });
+          if (btn) btn.disabled = false;
+          return;
+        }
+        throw new Error('Empty');
+      } catch (err) {
+        // Fallback to dummy units so UI is never empty
+        select.innerHTML = '';
+        DUMMY_UNITS.forEach(u => {
+          const opt = document.createElement('option');
+          opt.value = u._id;
+          opt.textContent = `${u.unitNumber} - ${u.roomType} (₱${Number(u.monthlyRent).toLocaleString()}/mo)`;
+          select.appendChild(opt);
+        });
+        if (btn) btn.disabled = false;
+        console.warn('[LOAD UNITS] Using demo unit list:', err.message);
+      }
+    }
+
+    async function submitReservation() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const unitId = $('reserve-room-select').value;
+      const amount = 500;
+      const msgBox = $('reservation-status-msg');
+      const btn = $('btn-submit-reservation');
+
+      if (!unitId) {
+        showToast('Please select a unit to reserve.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Locking Unit…';
+
+      try {
+        const res = await fetch(`${BASE}/api/tenant/reservation`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ unitId, amount, method: 'qr' }),
+        });
+        const data = await res.json();
+
+        msgBox.style.display = 'block';
+        if (res.ok) {
+          msgBox.style.background = '#ecfdf5';
+          msgBox.style.color = '#065f46';
+          msgBox.style.border = '1px solid #a7f3d0';
+          msgBox.innerHTML = `<strong>✓ Unit Locked!</strong> ${data.message}`;
+          showToast('✓ Unit locked! QR Code ready.');
+          loadAvailableUnits(token);
+
+          // Render QR Code view
+          const qrView = $('reservation-qr-view');
+          const qrImg = $('reservation-qr-img');
+          const refDisplay = $('reservation-ref-display');
+          const openCheckoutBtn = $('btn-open-res-checkout');
+
+          const checkoutUrl = `demo-checkout.html?ref=${encodeURIComponent(data.payment.referenceNumber)}&amount=${encodeURIComponent(data.payment.amount)}&type=reservation`;
+
+          if (qrImg && data.qrCode) {
+            qrImg.src = data.qrCode;
+          }
+          if (refDisplay) {
+            refDisplay.textContent = `REF: ${data.payment.referenceNumber}`;
+          }
+          if (openCheckoutBtn) {
+            openCheckoutBtn.onclick = () => {
+              window.open(checkoutUrl, 'demoPaymentWindow', 'width=460,height=780,scrollbars=yes,resizable=yes');
+            };
+          }
+
+          if (qrView) {
+            qrView.style.display = 'block';
+            qrView.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+
+          // Listen for real-time payment confirmation
+          startPaymentStatusPolling(data.payment.referenceNumber, data.payment.amount);
+
+          // Once QR code appears, automatically launch demo checkout UI
+          setTimeout(() => {
+            const win = window.open(checkoutUrl, 'demoPaymentWindow', 'width=460,height=780,scrollbars=yes,resizable=yes');
+            if (!win || win.closed || typeof win.closed === 'undefined') {
+              // If popup blocked, notify user to click button
+              showToast('📱 Click "Open Demo E-Wallet Checkout" to complete simulated payment.');
+            }
+          }, 700);
+        } else {
+          msgBox.style.background = '#fef2f2';
+          msgBox.style.color = '#991b1b';
+          msgBox.style.border = '1px solid #fecaca';
+          msgBox.textContent = data.message || 'Reservation failed.';
+        }
+      } catch (err) {
+        showToast('Network error during reservation.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔒 Lock Unit & Submit Reservation Fee';
+      }
+    }
+
+    /* ────────────────────────── T-016: Payment Config ─────────────────── */
+    const PAYMENT_CONFIG = {
+      rent: { label: 'Monthly Rent Payment', amount: 1800 },
+      reservation: { label: 'Room Reservation Fee', amount: 500 }
+    };
+
+    async function fetchPaymentTypes(token) {
+      try {
+        const res = await fetch(`${BASE}/api/tenant/digital-payment/types`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.paymentTypes) {
+            Object.assign(PAYMENT_CONFIG, data.paymentTypes);
+          }
+        }
+      } catch (_) {}
+    }
+
+    /* ────────────────── T-019: Itemized Billing Statement ───────────────── */
+    let currentStatementData = null;
+
+    const DUMMY_STATEMENT = {
+      tenantName: 'Maria Santos',
+      roomUnit: 'Room 101 (Single)',
+      billingMonth: '2026-10-01T00:00:00.000Z',
+      dueDate: '2026-10-10T00:00:00.000Z',
+      status: 'Unpaid',
+      totalDue: 2050,
+      lines: {
+        rent: 1800,
+        applianceFees: [
+          { name: 'Electric Fan', amount: 50 },
+          { name: 'Personal Ref', amount: 100 }
+        ],
+        penalty: { amount: 100, daysLate: 2, reason: '2 days past 5-day grace period' },
+        utilities: [
+          { label: 'Water (shared)', amount: 0 }
+        ]
+      }
+    };
+
+    async function loadStatement(token) {
+      const tbody = $('stmt-table-body');
+      try {
+        const res = await fetch(`${BASE}/api/tenant/statement`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (res.status === 401) { forceLogout(); return; }
+        if (!res.ok) {
+          currentStatementData = DUMMY_STATEMENT;
+          renderStatement(DUMMY_STATEMENT);
+          return;
+        }
+
+        const data = await res.json();
+        currentStatementData = data;
+        renderStatement(data);
+      } catch (err) {
+        console.warn('[STATEMENT] Using demo statement data:', err.message);
+        currentStatementData = DUMMY_STATEMENT;
+        renderStatement(DUMMY_STATEMENT);
+      }
+    }
+
+    function renderStatement(data) {
+      if (!data) return;
+      $('stmt-tenant-name').textContent = data.tenantName || 'Tenant';
+      $('stmt-unit').textContent = data.roomUnit || 'Not assigned';
+      $('stmt-period').textContent = data.billingMonth ? new Date(data.billingMonth).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' }) : 'Current Cycle';
+      $('stmt-due-date').textContent = data.dueDate ? fmtDate(data.dueDate) : '—';
+
+      const badge = $('stmt-status-badge');
+      if (badge) {
+        badge.textContent = data.status || 'Unpaid';
+        const s = (data.status || '').toLowerCase();
+        badge.className = `badge ${s.includes('paid') ? 'paid' : s.includes('overdue') ? 'overdue' : s.includes('pending') ? 'approaching' : 'unpaid'}`;
+      }
+
+      const tbody = $('stmt-table-body');
+      let html = '';
+
+      // 1. Monthly Room Rent (from T-016 config)
+      const rentAmt = data.lines?.rent ?? 1800;
+      html += `
+        <tr>
+          <td>
+            <strong>Monthly Room Rent</strong>
+            <div style="font-size:11px;color:var(--muted);">Standard monthly accommodation charge</div>
+          </td>
+          <td style="text-align:center;"><span class="badge paid" style="font-size:10px;">Rent</span></td>
+          <td style="text-align:right;font-weight:700;">₱${rentAmt.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+        </tr>
+      `;
+
+      // 2. Appliance Fees
+      const applianceFees = data.lines?.applianceFees || [];
+      if (applianceFees.length > 0) {
+        applianceFees.forEach(a => {
+          html += `
+            <tr>
+              <td>
+                <span>${escapeHtml(a.name)}</span>
+                <div style="font-size:11px;color:var(--muted);">Approved tenant appliance charge</div>
+              </td>
+              <td style="text-align:center;"><span class="badge" style="background:#f3e8ff;color:#7e22ce;font-size:10px;">Appliance</span></td>
+              <td style="text-align:right;font-weight:600;">₱${(a.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+            </tr>
+          `;
+        });
+      } else {
+        html += `
+          <tr style="color:var(--muted);font-style:italic;">
+            <td>Additional Appliance Fees</td>
+            <td style="text-align:center;">—</td>
+            <td style="text-align:right;">None</td>
+          </tr>
+        `;
+      }
+
+      // 3. Late Payment Penalty Items
+      const penalty = data.lines?.penalty;
+      if (penalty && penalty.amount > 0) {
+        html += `
+          <tr style="background:#fef2f2;">
+            <td>
+              <strong style="color:var(--red-txt);">Late Payment Penalty</strong>
+              <div style="font-size:11px;color:var(--red-txt);">${escapeHtml(penalty.reason || `${penalty.daysLate} days past grace period`)}</div>
+            </td>
+            <td style="text-align:center;"><span class="badge overdue" style="font-size:10px;">Penalty</span></td>
+            <td style="text-align:right;font-weight:700;color:var(--red-txt);">₱${penalty.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+          </tr>
+        `;
+      } else {
+        html += `
+          <tr style="color:var(--muted);font-style:italic;">
+            <td>Late Payment Penalty</td>
+            <td style="text-align:center;">—</td>
+            <td style="text-align:right;">None (₱0.00)</td>
+          </tr>
+        `;
+      }
+
+      // 4. Utility Charges
+      const utilities = data.lines?.utilities || [];
+      if (utilities.length > 0) {
+        utilities.forEach(u => {
+          html += `
+            <tr>
+              <td>
+                <span>${escapeHtml(u.label)}</span>
+                <div style="font-size:11px;color:var(--muted);">Monthly shared utility</div>
+              </td>
+              <td style="text-align:center;"><span class="badge" style="background:#e0f2fe;color:#0369a1;font-size:10px;">Utility</span></td>
+              <td style="text-align:right;font-weight:600;">₱${(u.amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</td>
+            </tr>
+          `;
+        });
+      }
+
+      if (tbody) tbody.innerHTML = html;
+      $('stmt-total-due').textContent = `₱${(data.totalDue || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+    }
+
+    function printStatement() {
+      window.print();
+    }
+
+    async function syncTenantBillToGoogleCalendar() {
+      const token = getToken();
+      if (!token) {
+        showToast('Please log in to sync with Google Calendar.');
+        return;
+      }
+      const btn = $('btn-stmt-gcal');
+      try {
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = 'Opening Calendar...';
+        }
+        const res = await fetch(`${BASE}/api/tenant/billing/google-sync-url`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.message || 'Failed to generate Google Calendar link.');
+        }
+        if (data.googleCalendarUrl) {
+          window.open(data.googleCalendarUrl, '_blank', 'noopener,noreferrer');
+          showToast('Google Calendar opened in a new tab!');
+        }
+      } catch (err) {
+        showToast(err.message || 'Could not sync with Google Calendar.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '📅 Add to Google Calendar';
+        }
+      }
+    }
+
+    /* ─────────────── T-016 & T-018: Pay Now & Digital Payment Flow ─────── */
+    let chosenReceiptFile = null;
+
+    function openPayNow(type = 'rent') {
+      openSectionModal('pane-qr', 'Pay Now (Digital / QR)', 'T-016 / T-018');
+      const select = $('qr-payment-type');
+      if (select) {
+        select.value = type;
+      }
+      handlePaymentTypeChanged();
+    }
+
+    function handlePaymentTypeChanged() {
+      const select = $('qr-payment-type');
+      const type = select ? select.value : 'rent';
+      const cfg = PAYMENT_CONFIG[type] || PAYMENT_CONFIG.rent;
+      const amountInput = $('qr-payment-amount');
+
+      if (amountInput) {
+        if (cfg) {
+          amountInput.value = `PHP ${cfg.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+        } else {
+          amountInput.value = 'PHP 0.00';
+        }
+      }
+
+      generateQrCodeForType(type);
+    }
+
+    async function generateQrCodeForType(type = 'rent') {
+      const img = $('qr-image');
+      const placeholder = $('qr-placeholder');
+      const spinner = $('qr-loading-spinner');
+      const refDisplay = $('qr-ref-display');
+
+      const token = getToken();
+      if (!token) {
+        if (spinner) spinner.style.display = 'none';
+        if (img) img.style.display = 'none';
+        if (placeholder) {
+          placeholder.innerHTML = '<span style="color:var(--amber-txt);">⚠️ Please log in to generate payment QR code.</span>';
+          placeholder.style.display = 'block';
+        }
+        if (refDisplay) refDisplay.textContent = 'REF: —';
+        return;
+      }
+
+      if (spinner) spinner.style.display = 'block';
+      if (placeholder) placeholder.style.display = 'none';
+      if (img) img.style.display = 'none';
+      if (refDisplay) refDisplay.textContent = 'REF: Generating…';
+
+      try {
+        const billingId = (type === 'rent' && currentStatementData?.billingId) ? currentStatementData.billingId : undefined;
+        const res = await fetch(`${BASE}/api/tenant/payment/qr`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ type, billingId })
+        });
+        const data = await res.json();
+        if (res.ok && data.qrCode) {
+          if (img) {
+            img.src = data.qrCode;
+            img.style.display = 'block';
+          }
+          if (placeholder) placeholder.style.display = 'none';
+          if (refDisplay) {
+            refDisplay.textContent = `REF: ${data.referenceNumber}`;
+          }
+          if (data.checkoutUrl) {
+            const directLink = $('qr-direct-link');
+            const linkBox = $('qr-direct-link-container');
+            if (directLink) directLink.href = data.checkoutUrl;
+            if (linkBox) linkBox.style.display = 'block';
+          }
+          // Start live listener for phone scanning confirmation
+          startPaymentStatusPolling(data.referenceNumber, data.amount);
+          // Pre-populate reference number input as a convenience
+          const refInput = $('pay-reference-input');
+          if (refInput && !refInput.value) {
+            refInput.value = data.referenceNumber;
+          }
+        } else {
+          if (img) img.style.display = 'none';
+          if (placeholder) {
+            placeholder.innerHTML = `<span style="color:var(--red);">⚠️ ${data.message || 'Failed to generate QR code.'}</span><br><button type="button" class="btn-outline" style="margin-top:8px;padding:4px 10px;font-size:11px;" onclick="generateQrCodeForType('${type}')">🔄 Retry</button>`;
+            placeholder.style.display = 'block';
+          }
+          if (refDisplay) refDisplay.textContent = 'REF: —';
+        }
+      } catch (err) {
+        console.error('[QR GENERATE ERROR]', err);
+        if (img) img.style.display = 'none';
+        if (placeholder) {
+          placeholder.innerHTML = `<span style="color:var(--red);">⚠️ Server connection failed. Please ensure the backend is running.</span><br><button type="button" class="btn-outline" style="margin-top:8px;padding:4px 10px;font-size:11px;" onclick="generateQrCodeForType('${type}')">🔄 Retry</button>`;
+          placeholder.style.display = 'block';
+        }
+        if (refDisplay) refDisplay.textContent = 'REF: —';
+      } finally {
+        if (spinner) spinner.style.display = 'none';
+      }
+    }
+
+    function switchPayMethod(method) {
+      const qrFlow = $('flow-digital-qr');
+      const stripeFlow = $('flow-stripe');
+      const cashFlow = $('flow-cash-notice');
+      const tabQr = $('tab-pay-qr');
+      const tabStripe = $('tab-pay-stripe');
+      const tabCash = $('tab-pay-cash');
+
+      [tabQr, tabStripe, tabCash].forEach(t => t?.classList.remove('active'));
+      [qrFlow, stripeFlow, cashFlow].forEach(f => { if (f) f.style.display = 'none'; });
+
+      if (method === 'qr') {
+        if (qrFlow) qrFlow.style.display = 'flex';
+        tabQr?.classList.add('active');
+      } else if (method === 'stripe') {
+        if (stripeFlow) stripeFlow.style.display = 'flex';
+        tabStripe?.classList.add('active');
+        updateStripeSummary();
+      } else {
+        if (cashFlow) cashFlow.style.display = 'flex';
+        tabCash?.classList.add('active');
+      }
+    }
+
+    async function updateStripeSummary() {
+      const type = $('qr-payment-type') ? $('qr-payment-type').value : 'rent';
+      const labelEl = $('stripe-payment-for');
+      const amountEl = $('stripe-amount-display');
+      const feedback = $('stripe-feedback');
+      const btn = $('btn-stripe-checkout');
+
+      if (labelEl) {
+        labelEl.textContent = type === 'reservation' ? 'Room Reservation Deposit' : 'Monthly Room Rent';
+      }
+      if (amountEl) {
+        const amt = currentPaymentTypes[type]?.amount || 1800;
+        amountEl.textContent = `₱${amt.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+      }
+
+      try {
+        const token = getToken();
+        if (token) {
+          const res = await fetch(`${BASE}/api/tenant/stripe/config`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.enabled === false) {
+              if (feedback) {
+                feedback.style.display = 'block';
+                feedback.style.background = '#fff7ed';
+                feedback.style.color = '#c2410c';
+                feedback.innerHTML = '⚠️ <strong>Card payments temporarily disabled.</strong> The landlady administrator has switched off the Stripe gateway.';
+              }
+              if (btn) btn.disabled = true;
+            } else {
+              if (btn) btn.disabled = false;
+              if (feedback && feedback.innerHTML.includes('temporarily disabled')) {
+                feedback.style.display = 'none';
+              }
+            }
+          }
+        }
+      } catch (_) {}
+    }
+
+    async function startStripeCheckout() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const type = $('qr-payment-type') ? $('qr-payment-type').value : 'rent';
+      const billingId = (type === 'rent' && currentStatementData?.billingId) ? currentStatementData.billingId : undefined;
+      const btn = $('btn-stripe-checkout');
+      const feedback = $('stripe-feedback');
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Redirecting to Stripe…</span>';
+      }
+      if (feedback) feedback.style.display = 'none';
+
+      try {
+        const res = await fetch(`${BASE}/api/tenant/stripe/create-checkout-session`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ type, billingId })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Failed to start Stripe session.');
+
+        if (data.url) {
+          // Redirect directly to official hosted Stripe Checkout
+          window.location.href = data.url;
+        } else {
+          // If in pending_keys mode (no STRIPE_SECRET_KEY in .env yet), offer demo auto-pay
+          const confirmDemo = confirm(
+            `STRIPE_SECRET_KEY is not configured yet in server/.env.\n\n` +
+            `Would you like to simulate a successful card checkout for Reference: ${data.referenceNumber} (₱${data.amount})?`
+          );
+          if (confirmDemo) {
+            confirmStripePayment(data.referenceNumber, data.sessionId);
+          } else {
+            if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = '<span>Pay with Stripe Checkout ↗</span>';
+            }
+          }
+        }
+      } catch (err) {
+        if (feedback) {
+          feedback.style.display = 'block';
+          feedback.style.background = '#fef2f2';
+          feedback.style.color = '#991b1b';
+          feedback.textContent = err.message || 'Error initiating Stripe checkout.';
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>Pay with Stripe Checkout ↗</span>';
+        }
+      }
+    }
+
+    async function confirmStripePayment(ref, sessionId) {
+      const token = getToken();
+      if (!token) return;
+
+      try {
+        showToast('Verifying card payment with Stripe…');
+        const res = await fetch(`${BASE}/api/tenant/stripe/confirm-payment`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ referenceNumber: ref, sessionId })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast('🎉 Card payment approved! Bill marked as PAID.', 5000);
+          loadStatement(token);
+          loadReceipts(token);
+          closeSectionModal();
+        } else {
+          showToast(data.message || 'Payment confirmation failed.');
+        }
+      } catch (err) {
+        showToast('Error confirming payment with Stripe.');
+      }
+    }
+
+    function handleReceiptFileChosen(e) {
+      const file = e.target.files && e.target.files[0];
+      const errBox = $('receipt-upload-error');
+      const preview = $('receipt-preview-container');
+
+      if (!file) {
+        chosenReceiptFile = null;
+        if (preview) preview.style.display = 'none';
+        return;
+      }
+
+      const validExtensions = ['image/jpeg', 'image/png', 'image/jpg', 'application/pdf'];
+      const maxBytes = 5 * 1024 * 1024; // 5 MB
+
+      if (!validExtensions.includes(file.type) && !file.name.match(/\.(jpg|jpeg|png|pdf)$/i)) {
+        chosenReceiptFile = null;
+        e.target.value = '';
+        if (errBox) {
+          errBox.textContent = 'Invalid file type. Please upload a JPG, PNG, or PDF receipt.';
+          errBox.style.display = 'block';
+        }
+        if (preview) preview.style.display = 'none';
+        return;
+      }
+
+      if (file.size > maxBytes) {
+        chosenReceiptFile = null;
+        e.target.value = '';
+        if (errBox) {
+          errBox.textContent = `File size exceeds 5 MB limit (${(file.size / (1024 * 1024)).toFixed(1)} MB). Please select a smaller file.`;
+          errBox.style.display = 'block';
+        }
+        if (preview) preview.style.display = 'none';
+        return;
+      }
+
+      if (errBox) errBox.style.display = 'none';
+      chosenReceiptFile = file;
+
+      $('receipt-preview-filename').textContent = file.name;
+      $('receipt-preview-filesize').textContent = `${(file.size / 1024).toFixed(0)} KB`;
+
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          $('receipt-preview-thumbnail').src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      } else {
+        $('receipt-preview-thumbnail').src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="%23b91c1c" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><text x="7" y="17" font-size="6" font-family="sans-serif" font-weight="bold" fill="%23b91c1c">PDF</text></svg>';
+      }
+
+      if (preview) preview.style.display = 'flex';
+
+      // ── OCR Auto-fill: show spinner and attempt reference extraction ───────
+      // Only attempt for image files (OCR cannot read PDF text reliably without full layout mode)
+      const ocrBadge = $('ocr-autofill-badge');
+      const ocrSpinner = $('ocr-scanning-spinner');
+      const refInput = $('pay-reference-input');
+
+      if (ocrBadge) ocrBadge.style.display = 'none';
+      if (refInput && !refInput.value.trim() && file.type.startsWith('image/')) {
+        if (ocrSpinner) ocrSpinner.style.display = 'inline-flex';
+        // Read the file as a Data URL and send to backend for OCR scanning
+        const ocrReader = new FileReader();
+        ocrReader.onload = async (ev) => {
+          try {
+            const token = getToken();
+            if (!token) return;
+            const scanForm = new FormData();
+            scanForm.append('receipt', file);
+            const scanRes = await fetch(`${BASE}/api/tenant/digital-payment/ocr-preview`, {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${token}` },
+              body: scanForm,
+            });
+            if (scanRes.ok) {
+              const scanData = await scanRes.json();
+              if (scanData.referenceNumber && refInput && !refInput.value.trim()) {
+                refInput.value = scanData.referenceNumber;
+                hideFieldError('reference-error');
+                if (ocrBadge) {
+                  $('ocr-badge-text').textContent = `🔍 Reference number "${scanData.referenceNumber}" auto-read from your receipt.${scanData.amount ? ` Detected amount: ₱${Number(scanData.amount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}.` : ''} You may edit this.`;
+                  ocrBadge.style.display = 'flex';
+                }
+              }
+            }
+          } catch (ocrErr) {
+            // OCR preview is non-critical — silently skip
+          } finally {
+            if (ocrSpinner) ocrSpinner.style.display = 'none';
+          }
+        };
+        ocrReader.readAsDataURL(file);
+      }
+    }
+
+    function removeChosenReceipt() {
+      chosenReceiptFile = null;
+      const input = $('pay-receipt-file-input');
+      if (input) input.value = '';
+      const preview = $('receipt-preview-container');
+      if (preview) preview.style.display = 'none';
+    }
+
+    function hideFieldError(id) {
+      const el = $(id);
+      if (el) el.style.display = 'none';
+    }
+
+    async function submitDigitalPaymentProof() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const refInput = $('pay-reference-input');
+      const refNumber = refInput ? refInput.value.trim() : '';
+      const type = $('qr-payment-type') ? $('qr-payment-type').value : 'rent';
+      const fileErr = $('receipt-upload-error');
+      const refErr = $('reference-error');
+      const feedback = $('payment-submit-feedback');
+      const btn = $('btn-submit-digital-pay');
+
+      let hasError = false;
+
+      if (!chosenReceiptFile) {
+        if (fileErr) {
+          fileErr.textContent = 'Please attach your payment receipt proof (JPG, PNG, or PDF).';
+          fileErr.style.display = 'block';
+        }
+        hasError = true;
+      } else {
+        if (fileErr) fileErr.style.display = 'none';
+      }
+
+      if (!refNumber) {
+        if (refErr) {
+          refErr.textContent = 'Transaction reference number is required.';
+          refErr.style.display = 'block';
+        }
+        hasError = true;
+      } else {
+        if (refErr) refErr.style.display = 'none';
+      }
+
+      if (hasError) return;
+
+      btn.disabled = true;
+      btn.textContent = 'Submitting Proof…';
+
+      try {
+        const formData = new FormData();
+        formData.append('type', type);
+        formData.append('referenceNumber', refNumber);
+        formData.append('method', 'qr');
+        formData.append('receipt', chosenReceiptFile);
+        if (currentStatementData?.billingId) {
+          formData.append('billingId', currentStatementData.billingId);
+        }
+
+        const res = await fetch(`${BASE}/api/tenant/digital-payment`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`
+          },
+          body: formData
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          // Stop any leftover polling timer
+          stopPaymentStatusPolling();
+
+          // Hide the initial "Payment Authorized on GCash / Maya! Step 1 complete..." guidance banner
+          const authNotice = $('qr-payment-authorized-notice');
+          if (authNotice) authNotice.style.display = 'none';
+
+          // Clean URL parameters so page refresh doesn't loop back to upload-proof
+          try {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch(e) {}
+
+          feedback.style.display = 'block';
+          feedback.style.background = '#ecfdf5';
+          feedback.style.color = '#065f46';
+          feedback.style.border = '1px solid #a7f3d0';
+          feedback.innerHTML = `
+            <div style="display:flex;align-items:flex-start;gap:12px;">
+              <span style="font-size:24px;">🎉</span>
+              <div>
+                <strong style="font-size:14px;">Transaction Completed &amp; Proof Submitted!</strong>
+                <div style="margin-top:4px;font-size:12px;line-height:1.4;">${data.message || "Your receipt has been submitted for Landlady verification."}</div>
+                <div style="margin-top:6px;font-size:11px;color:#047857;">Status: <strong>Pending Verification</strong> · Reference: <strong>${data.payment?.referenceNumber || refNumber}</strong></div>
+                ${data.storage?.mode === 'cloudinary' ? `<div style="margin-top:4px;font-size:11px;color:#047857;">☁️ Receipt uploaded to <strong>Cloudinary</strong> cloud storage.</div>` : ''}
+                ${data.ocr?.extracted && data.ocr?.referenceNumber ? `<div style="margin-top:4px;font-size:11px;color:#1d4ed8;">🔍 Reference number <strong>${data.ocr.referenceNumber}</strong> was automatically extracted from your receipt screenshot via OCR.</div>` : ''}
+              </div>
+            </div>
+            <div style="margin-top:14px;text-align:right;">
+              <button type="button" class="btn-primary" onclick="closeSectionModal()" style="padding:6px 16px;font-size:12px;background:#059669;border:none;">
+                ✓ Done (Back to Dashboard)
+              </button>
+            </div>
+          `;
+
+          showToast('✓ Payment proof submitted! Transaction completed.');
+          removeChosenReceipt();
+          if (refInput) refInput.value = '';
+
+          // Disable submit button since transaction is already done
+          btn.disabled = true;
+          btn.textContent = '✓ Proof Submitted';
+
+          // Refresh statement and receipts
+          loadStatement(token);
+          loadReceipts(token);
+
+          // Automatically close modal after 3.5 seconds so tenant returns to main dashboard
+          setTimeout(() => {
+            closeSectionModal();
+          }, 3500);
+        } else {
+          feedback.style.display = 'block';
+          feedback.style.background = '#fef2f2';
+          feedback.style.color = '#991b1b';
+          feedback.style.border = '1px solid #fecaca';
+          feedback.textContent = data.message || 'Payment submission failed.';
+        }
+      } catch (err) {
+        console.error('[SUBMIT PAYMENT ERROR]', err);
+        feedback.style.display = 'block';
+        feedback.style.background = '#fef2f2';
+        feedback.style.color = '#991b1b';
+        feedback.style.border = '1px solid #fecaca';
+        feedback.textContent = 'Network error while submitting payment. Please try again.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🚀 Submit Payment Proof';
+      }
+    }
+
+    async function submitCashNotice() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const remarks = $('cash-remarks') ? $('cash-remarks').value.trim() : '';
+      const feedback = $('cash-feedback');
+      const btn = $('btn-submit-cash');
+
+      btn.disabled = true;
+      btn.textContent = 'Submitting…';
+
+      try {
+        const amount = currentStatementData?.totalDue || 1800;
+        const billingId = currentStatementData?.billingId || undefined;
+        const res = await fetch(`${BASE}/api/tenant/cash-notice`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({ amount, billingId, remarks, method: 'cash' })
+        });
+        const data = await res.json();
+
+        feedback.style.display = 'block';
+        if (res.ok) {
+          feedback.style.background = '#ecfdf5';
+          feedback.style.color = '#065f46';
+          feedback.style.border = '1px solid #a7f3d0';
+          feedback.innerHTML = `<strong>✓ Cash Notice Submitted!</strong> ${data.message || 'The landlady has been notified.'}<br><small>Reference: <strong>${data.referenceNumber || 'Pending'}</strong> · Status: Pending Approval</small>`;
+          showToast('✓ Cash notice submitted.');
+          loadStatement(token);
+        } else {
+          feedback.style.background = '#fef2f2';
+          feedback.style.color = '#991b1b';
+          feedback.style.border = '1px solid #fecaca';
+          feedback.textContent = data.message || 'Failed to submit cash notice.';
+        }
+      } catch (err) {
+        feedback.style.display = 'block';
+        feedback.style.background = '#fef2f2';
+        feedback.style.color = '#991b1b';
+        feedback.style.border = '1px solid #fecaca';
+        feedback.textContent = 'Network error submitting cash notice.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Submit Cash Payment Notice';
+      }
+    }
+
+    /* ────────────────────────── T-008: Logout ──────────────────────────── */
+    $('btn-logout').addEventListener('click', () => {
+      if (!confirm('Are you sure you want to log out?')) return;
+      handleLogout();
+    });
+
+    async function handleLogout() {
+      const token = getToken();
+      if (!token) { forceLogout(); return; }
+
+      const btn = $('btn-logout');
+      btn.disabled = true;
+      btn.classList.add('loading');
+      btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Logging out…`;
+
+      try {
+        const res = await fetch(`${BASE}/api/tenant/auth/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          showToast('✓ ' + data.message);
+          setTimeout(forceLogout, 1000);
+        } else {
+          showToast(data.message || 'Logout failed. Please try again.');
+          resetLogoutBtn();
+        }
+      } catch {
+        showToast('Network error. Please try again.');
+        resetLogoutBtn();
+      }
+    }
+
+    function resetLogoutBtn() {
+      const btn = $('btn-logout');
+      btn.disabled = false;
+      btn.classList.remove('loading');
+      btn.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" y1="12" x2="9" y2="12"/>
+      </svg> Logout`;
+    }
+
+    function forceLogout() {
+      localStorage.removeItem('tenant_token');
+      window.location.href = 'login.html';
+    }
+
+    /* ────────────────────────── Dismiss alert (T-009) ─────────────────── */
+    $('dismiss-alert').addEventListener('click', () => {
+      sessionStorage.setItem('dismissed_due_alert', 'true');
+      const banner = $('due-alert');
+      banner.style.transition = 'opacity 0.22s, transform 0.22s';
+      banner.style.opacity    = '0';
+      banner.style.transform  = 'translateY(-8px)';
+      setTimeout(() => { banner.style.display = 'none'; }, 230);
+    });
+
+    /* ────────────────────────── Helpers ────────────────────────────────── */
+    function fmtDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return d.toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+
+    /* ────────────────────────── Payment Status Listener & Celebration Modal ── */
+    let paymentPollTimer = null;
+
+    function startPaymentStatusPolling(refNumber, amount) {
+      stopPaymentStatusPolling();
+      const pollStatus = $('qr-poll-status');
+      if (pollStatus) pollStatus.style.display = 'flex';
+      const resPollStatus = $('reservation-poll-status');
+      if (resPollStatus) resPollStatus.style.display = 'flex';
+
+      paymentPollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`${BASE}/api/tenant/payment/qr/status/${refNumber}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.status === 'approved') {
+            stopPaymentStatusPolling();
+            // Flash green success banner FIRST, then redirect to upload proof after short delay
+            showPaymentApprovedFlash(refNumber);
+            setTimeout(() => {
+              redirectToUploadProof(refNumber, data.type || (refNumber.startsWith('RES-') ? 'reservation' : 'rent'));
+            }, 1800);
+            const token = getToken();
+            if (token) {
+              loadStatement(token);
+              loadReceipts(token);
+            }
+          }
+        } catch (e) {
+          // ignore transient poll error
+        }
+      }, 2000);
+    }
+
+    function stopPaymentStatusPolling() {
+      if (paymentPollTimer) {
+        clearInterval(paymentPollTimer);
+        paymentPollTimer = null;
+      }
+      const pollStatus = $('qr-poll-status');
+      if (pollStatus) pollStatus.style.display = 'none';
+      const resPollStatus = $('reservation-poll-status');
+      if (resPollStatus) resPollStatus.style.display = 'none';
+    }
+
+    let currentPendingPaymentRef = '';
+
+    function showPaymentSuccessModal(ref, amount) {
+      currentPendingPaymentRef = ref || '';
+      const modal = $('payment-success-modal');
+      const refEl = $('success-modal-ref');
+      const amtEl = $('success-modal-amount');
+      if (refEl) refEl.textContent = ref;
+      if (amtEl) {
+        amtEl.textContent = typeof amount === 'number'
+          ? `PHP ${amount.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+          : amount;
+      }
+      if (modal) {
+        modal.style.display = 'flex';
+      }
+      showToast(`🎉 Payment ${ref} authorized! Please upload your receipt.`);
+    }
+
+    async function simulatePaymentSuccessAndRedirect() {
+      const btn = $('btn-simulate-pay-success');
+      const refText = $('qr-ref-display')?.textContent.replace(/^REF:\s*/, '').trim() || '';
+      const ref = (refText && refText !== '—' && !refText.includes('Generating'))
+        ? refText
+        : 'PAY-DEMO-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Authorizing… ⌛';
+      }
+
+      try {
+        await fetch(`${BASE}/api/tenant/payment/qr/confirm-demo`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ referenceNumber: ref })
+        });
+      } catch (err) {
+        console.warn('Simulated payment notice error:', err);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '⚡ Simulate Payment &amp; Upload Receipt';
+        }
+      }
+
+      // Flash green success banner FIRST, then redirect to upload proof after short delay
+      showPaymentApprovedFlash(ref);
+      setTimeout(() => redirectToUploadProof(ref), 1800);
+    }
+
+    function showPaymentApprovedFlash(ref) {
+      // Create / reuse a floating green flash overlay
+      let flash = $('payment-approved-flash');
+      if (!flash) {
+        flash = document.createElement('div');
+        flash.id = 'payment-approved-flash';
+        flash.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999999;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(135deg,#059669,#10b981);color:#fff;padding:18px 24px;font-size:15px;font-weight:800;box-shadow:0 6px 30px rgba(5,150,105,0.45);animation:slideDownFadeIn 0.35s ease;letter-spacing:0.2px;';
+        flash.innerHTML = '<span style="font-size:28px;">✅</span><span>Payment Successfully Authorized! Please upload your receipt screenshot below.</span>';
+        document.body.appendChild(flash);
+      } else {
+        flash.style.display = 'flex';
+      }
+      // Auto-dismiss after 3s
+      clearTimeout(flash._dismissTimer);
+      flash._dismissTimer = setTimeout(() => {
+        flash.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+        flash.style.opacity = '0';
+        flash.style.transform = 'translateY(-100%)';
+        setTimeout(() => { flash.style.display = 'none'; flash.style.opacity = ''; flash.style.transform = ''; }, 450);
+      }, 3000);
+    }
+
+    function redirectToUploadProof(ref, payType) {
+      const targetRef = ref || currentPendingPaymentRef || $('qr-ref-display')?.textContent.replace(/^REF:\s*/, '').trim() || '';
+      const modal = $('payment-success-modal');
+      if (modal) modal.style.display = 'none';
+
+      // ── Reset any stale feedback from a previous submission ──
+      const oldFeedback = $('payment-submit-feedback');
+      if (oldFeedback) {
+        oldFeedback.style.display = 'none';
+        oldFeedback.innerHTML = '';
+      }
+      // Reset upload area to fresh state
+      removeChosenReceipt();
+
+      // Keep user in the Pay Now section
+      openSectionModal('pane-qr', 'Pay Now (Digital / QR)', 'T-016 / T-018');
+      switchPayMethod('qr');
+
+      // If this is for a reservation, set the dropdown and amount accordingly
+      const resolvedType = payType || (targetRef.startsWith('RES-') ? 'reservation' : 'rent');
+      const select = $('qr-payment-type');
+      if (select) {
+        select.value = resolvedType;
+      }
+      const amountInput = $('qr-payment-amount');
+      if (amountInput) {
+        const cfg = PAYMENT_CONFIG[resolvedType] || PAYMENT_CONFIG.rent;
+        amountInput.value = `PHP ${cfg.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+      }
+
+      // Pre-fill reference number input and highlight it
+      const refInput = $('pay-reference-input');
+      if (refInput && targetRef && targetRef !== '—') {
+        refInput.value = targetRef;
+      }
+
+      // Show the guidance banner
+      const banner = $('qr-payment-authorized-notice');
+      if (banner) {
+        banner.style.display = 'block';
+      }
+
+      // Smoothly scroll down to Step 3: Upload Payment Receipt
+      const dropzone = $('dropzone-label') || $('pay-receipt-file-input');
+      if (dropzone) {
+        setTimeout(() => {
+          dropzone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 200);
+        dropzone.style.transition = 'all 0.4s ease';
+        dropzone.style.borderColor = '#10b981';
+        dropzone.style.background = '#f0fdf4';
+        dropzone.style.boxShadow = '0 0 0 4px rgba(16, 185, 129, 0.25)';
+        if (refInput) {
+          refInput.style.transition = 'all 0.4s ease';
+          refInput.style.borderColor = '#10b981';
+          refInput.style.boxShadow = '0 0 0 3px rgba(16, 185, 129, 0.2)';
+        }
+        setTimeout(() => {
+          dropzone.style.borderColor = '';
+          dropzone.style.background = '';
+          dropzone.style.boxShadow = '';
+          if (refInput) {
+            refInput.style.borderColor = '';
+            refInput.style.boxShadow = '';
+          }
+        }, 3500);
+      }
+    }
+
+    function closePaymentSuccessModal() {
+      const modal = $('payment-success-modal');
+      if (modal) modal.style.display = 'none';
+      closeSectionModal();
+      openSectionModal('pane-receipts', 'Payment Receipts', 'T-020 / T-021');
+    }
+
+    /* ────────────────────────── Bootstrap ──────────────────────────────── */
+    const storedToken = getToken();
+    const urlParams = new URLSearchParams(window.location.search);
+    const redirectAction = urlParams.get('action') || (urlParams.get('payment') === 'success' ? 'upload-proof' : null);
+    const redirectRef = urlParams.get('ref') || '';
+    const redirectType = urlParams.get('type') || '';
+    const stripeStatus = urlParams.get('stripe_status');
+    const stripeSessionId = urlParams.get('session_id');
+
+    if (storedToken) {
+      initDashboard(storedToken);
+      if (stripeStatus === 'success' && redirectRef) {
+        setTimeout(() => {
+          confirmStripePayment(redirectRef, stripeSessionId);
+          try {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch(e) {}
+        }, 500);
+      } else if (stripeStatus === 'cancelled') {
+        setTimeout(() => {
+          showToast('Stripe card checkout was cancelled.');
+          try {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          } catch(e) {}
+        }, 500);
+      } else if (redirectAction === 'upload-proof') {
+        setTimeout(() => redirectToUploadProof(redirectRef, redirectType), 400);
+      }
+    } else {
+      if (redirectAction === 'upload-proof') {
+        sessionStorage.setItem('pending_upload_ref', redirectRef);
+        sessionStorage.setItem('pending_upload_type', redirectType);
+      }
+    }
+  </script>
+
+  <!-- Green Payment Success Celebration Modal -->
+  <div id="payment-success-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);backdrop-filter:blur(6px);z-index:99999;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#fff;border-radius:24px;max-width:440px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25);position:relative;border:2px solid #86efac;animation:popIn 0.35s ease;">
+      <div style="width:76px;height:76px;background:#dcfce7;border-radius:50%;color:#16a34a;display:flex;align-items:center;justify-content:center;font-size:38px;margin:0 auto 16px;box-shadow:0 8px 24px rgba(22,163,74,0.25);">
+        ✓
+      </div>
+      <div style="font-size:22px;font-weight:800;color:#0f172a;margin-bottom:6px;">Payment Authorized!</div>
+      <div style="font-size:13px;color:#64748b;margin-bottom:20px;line-height:1.5;">
+        Your payment was authorized on GCash / Maya. Now attach your payment receipt screenshot and verify your reference number below to submit proof to the landlady.
+      </div>
+
+      <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px;text-align:left;font-size:13px;margin-bottom:20px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span style="color:#64748b;">Amount Paid</span>
+          <span style="font-weight:800;color:#16a34a;font-size:16px;" id="success-modal-amount">PHP 1,800.00</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+          <span style="color:#64748b;">Reference No.</span>
+          <span style="font-weight:700;color:#0f172a;font-family:monospace;" id="success-modal-ref">—</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:#64748b;">E-Wallet Status</span>
+          <span style="font-weight:700;color:#16a34a;background:#dcfce7;padding:3px 10px;border-radius:12px;font-size:11px;">AUTHORIZED / PAID</span>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" onclick="redirectToUploadProof()" style="width:100%;padding:14px;font-size:15px;border-radius:14px;background:#16a34a;border:none;color:white;font-weight:700;cursor:pointer;margin-bottom:10px;">
+        📸 Upload Receipt &amp; Submit Proof ➔
+      </button>
+
+      <button type="button" class="btn-outline" onclick="closePaymentSuccessModal()" style="width:100%;padding:11px;font-size:13px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#64748b;font-weight:600;cursor:pointer;">
+        View Statement &amp; Receipts History
+      </button>
+    </div>
+  </div>
+</body>
+
+</html>
+
