@@ -142,6 +142,42 @@
       gap: 16px;
     }
 
+    /* Flags use two columns only when there is room for readable cards. */
+    #switches-container {
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    }
+
+    /* Section tabs: one panel visible at a time instead of one long page. */
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      width: fit-content;
+      max-width: 100%;
+      padding: 4px;
+      margin-bottom: 20px;
+      background: #e8efee;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .tab-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #fff;
+      color: var(--teal);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
     .switch-row {
       display: flex;
       align-items: center;
@@ -176,6 +212,27 @@
       color: var(--muted);
       margin-top: 4px;
       line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .switch-desc.expanded {
+      display: block;
+      -webkit-line-clamp: unset;
+      overflow: visible;
+    }
+
+    .desc-toggle {
+      margin-top: 4px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--teal);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     .switch-code {
@@ -291,6 +348,160 @@
       color: #053b37;
     }
 
+    /* Environment configuration: each API is a collapsible row. */
+    .env-group {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fafcfb;
+    }
+
+    .env-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .env-group-head::-webkit-details-marker {
+      display: none;
+    }
+
+    .env-group[open] .env-group-head {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .env-group-tail {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .env-chevron {
+      width: 8px;
+      height: 8px;
+      margin-right: 3px;
+      border-right: 2px solid var(--muted);
+      border-bottom: 2px solid var(--muted);
+      transform: rotate(45deg);
+      transition: transform 0.2s ease;
+    }
+
+    .env-group[open] .env-chevron {
+      transform: rotate(-135deg);
+    }
+
+    .env-group-body {
+      padding: 16px;
+    }
+
+    .env-group .status-badge {
+      margin-left: 0;
+      flex-shrink: 0;
+    }
+
+    .env-group-title {
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .env-group-fallback {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .env-fields {
+      display: grid;
+      gap: 12px;
+    }
+
+    .env-field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .env-input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    textarea.env-input {
+      min-height: 76px;
+      resize: vertical;
+      font-family: monospace;
+    }
+
+    .env-field-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .env-source {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .env-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .env-clear {
+      border: none;
+      background: none;
+      color: var(--red);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .env-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .env-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .env-btn.primary {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+
+    .env-btn:disabled,
+    .env-clear:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
     @media (max-width: 600px) {
       /* layout header in css/landlady-layout.css */
 
@@ -308,6 +519,10 @@
 
       .toggle-container {
         align-self: flex-end;
+      }
+
+      #switches-container {
+        grid-template-columns: 1fr;
       }
     }
   </style>
@@ -378,7 +593,7 @@
           </svg>
           <span class="sidebar-link-text">Record Payment</span>
         </a>
-        <a class="sidebar-link" href="bill-review.html" data-page="bill-review" title="Bill Review">
+        <a class="sidebar-link" href="bill-review.html" data-page="bill-review" title="Tenant Bills">
           <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <polyline points="14 2 14 8 20 8" />
@@ -386,7 +601,7 @@
             <line x1="16" y1="17" x2="8" y2="17" />
             <polyline points="10 9 9 9 8 9" />
           </svg>
-          <span class="sidebar-link-text">Bill Review</span>
+          <span class="sidebar-link-text">Tenant Bills</span>
         </a>
         <a class="sidebar-link" href="appliance-fees.html" data-page="appliance-fees" title="Appliance Fees">
           <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -437,14 +652,7 @@
           </svg>
           <span class="sidebar-link-text">Technical Settings</span>
         </a>
-        <a class="sidebar-link" href="billing-settings.html" data-page="billing-settings" title="Profile & Billing Settings">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
-          <span class="sidebar-link-text">Profile</span>
-        </a>
-      </nav>
+        </nav>
     </div>
   </div>
 
@@ -521,6 +729,12 @@
       </div>
     </div>
 
+    <div class="tabs" role="tablist" aria-label="Technical settings sections">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="tab-flags">Feature Flags</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="tab-env">Environment Configuration</button>
+    </div>
+
+    <div id="tab-flags" class="tab-panel" role="tabpanel">
     <div class="card">
       <div class="card-title">
         <span>Feature Flags & Service Endpoints</span>
@@ -538,6 +752,24 @@
       <div class="guide-box">
         <strong>💡 Demonstration Tip:</strong> You can toggle any <strong>External API</strong> switch (e.g. <em>Stripe Card Gateway</em>, <em>Cloudinary</em>, <em>OCR.space</em>, or <em>Google Sign-In</em>) OFF in real-time, then attempt the corresponding action on the tenant portal to demonstrate instant kill-switch handling and graceful fallbacks.
       </div>
+    </div>
+    </div>
+
+    <div id="tab-env" class="tab-panel" role="tabpanel" hidden>
+    <div class="card">
+      <div class="card-title">
+        <span>Environment Configuration</span>
+      </div>
+      <div class="card-subtitle">
+        Manage external API credentials without editing <code>.env</code>. Saved values apply immediately and override
+        <code>.env</code>; clearing a saved value falls back to <code>.env</code>. Secret values are masked and never
+        sent back to the browser.
+      </div>
+
+      <div id="env-config-container" class="switches-grid">
+        <div class="loading-state">Loading environment configuration…</div>
+      </div>
+    </div>
     </div>
       </main>
 

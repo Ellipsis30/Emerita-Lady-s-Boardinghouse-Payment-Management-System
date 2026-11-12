@@ -4,12 +4,26 @@ const crypto = require("crypto");
 const { OAuth2Client } = require("google-auth-library");
 
 const Tenant = require("../models/Tenant");
+const TenantLoginAttempt = require("../models/TenantLoginAttempt");
 const RevokedToken = require("../models/RevokedToken");
 const sendEmail = require("../utils/sendEmail");
 const logActivity = require("../utils/logActivity");
 const { isEnabled } = require("../config/featureFlags");
 
 const googleOAuthClient = new OAuth2Client();
+
+// Record every tenant access attempt (success or failure) without ever
+// letting an audit write failure block the login flow.
+function recordAttempt(req, { tenantId = null, identifierUsed, isSuccessful, failureReason = null, recaptchaPassed = null }) {
+  return TenantLoginAttempt.create({
+    tenantId,
+    identifierUsed,
+    ipAddress: req.ip || req.socket?.remoteAddress || null,
+    recaptchaPassed,
+    isSuccessful,
+    failureReason,
+  }).catch((err) => console.error("[TENANT LOGIN ATTEMPT WRITE ERROR]", err));
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HELPER: Generate a random 6-digit OTP string
@@ -98,12 +112,25 @@ exports.login = async (req, res) => {
     // --- Find tenant by email only ---
     const tenant = await Tenant.findOne({ email: identifier.toLowerCase().trim() });
     if (!tenant) {
+      await recordAttempt(req, {
+        identifierUsed: identifier,
+        isSuccessful: false,
+        failureReason: "Unknown email",
+        recaptchaPassed: true,
+      });
       return res.status(401).json({ message: "Invalid email or password." });
     }
 
     // --- Verify password ---
     const isMatch = await bcrypt.compare(password, tenant.password);
     if (!isMatch) {
+      await recordAttempt(req, {
+        tenantId: tenant._id,
+        identifierUsed: identifier,
+        isSuccessful: false,
+        failureReason: "Invalid password",
+        recaptchaPassed: true,
+      });
       return res.status(401).json({ message: "Invalid email or password." });
     }
 
@@ -236,6 +263,12 @@ exports.verifyOtp = async (req, res) => {
     // --- Find tenant by email ---
     const tenant = await Tenant.findOne({ email: accountIdentifier });
     if (!tenant || !tenant.otp) {
+      await recordAttempt(req, {
+        tenantId: tenant?._id || null,
+        identifierUsed: accountIdentifier,
+        isSuccessful: false,
+        failureReason: "No pending verification",
+      });
       return res.status(400).json({ message: "No pending verification found for this account." });
     }
 
@@ -245,11 +278,23 @@ exports.verifyOtp = async (req, res) => {
       tenant.otp = null;
       tenant.otpExpires = null;
       await tenant.save();
+      await recordAttempt(req, {
+        tenantId: tenant._id,
+        identifierUsed: accountIdentifier,
+        isSuccessful: false,
+        failureReason: "Verification code expired",
+      });
       return res.status(400).json({ message: "Verification code has expired. Please log in again." });
     }
 
     // --- Check if OTP matches ---
     if (tenant.otp !== otp) {
+      await recordAttempt(req, {
+        tenantId: tenant._id,
+        identifierUsed: accountIdentifier,
+        isSuccessful: false,
+        failureReason: "Invalid verification code",
+      });
       return res.status(400).json({ message: "Invalid verification code." });
     }
 
@@ -270,12 +315,11 @@ exports.verifyOtp = async (req, res) => {
       target: `Tenant ${tenant._id}`,
     });
 
-    logActivity(req, {
-      actor: { type: "tenant", id: tenant._id },
-      action: "tenant_login",
-      description: "Tenant logged in successfully.",
-      target: tenant.email,
-    }).catch(() => { });
+    await recordAttempt(req, {
+      tenantId: tenant._id,
+      identifierUsed: accountIdentifier,
+      isSuccessful: true,
+    });
 
     return res.status(200).json({
       message: "Login successful.",

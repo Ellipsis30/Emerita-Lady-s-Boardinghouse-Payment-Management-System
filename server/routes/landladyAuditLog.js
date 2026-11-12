@@ -11,4 +11,8 @@ router.get("/", controller.getLogs);
 
 router.get("/actions", controller.getActions);
 
+router.get("/actors", controller.getActors);
+
+router.get("/access-attempts", controller.getAccessAttempts);
+
 module.exports = router;

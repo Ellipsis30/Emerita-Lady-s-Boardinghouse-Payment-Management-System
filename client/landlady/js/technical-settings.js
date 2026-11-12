@@ -5,6 +5,7 @@ const token = localStorage.getItem("landladyToken");
 
     const API_BASE = window.APP_CONFIG.API_BASE;
     const API_FLAGS = `${API_BASE}/api/admin/feature-flags`;
+    const API_ENV = `${API_BASE}/api/admin/env-config`;
 
     const FLAG_LABELS = {};
 
@@ -88,6 +89,20 @@ const token = localStorage.getItem("landladyToken");
           </div>
         `;
       }).join("");
+
+      // Clamp long descriptions to keep the list short; offer More/Less.
+      container.querySelectorAll(".switch-desc").forEach((desc) => {
+        if (desc.scrollHeight <= desc.clientHeight + 1) return;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "desc-toggle";
+        btn.textContent = "More";
+        btn.addEventListener("click", () => {
+          const expanded = desc.classList.toggle("expanded");
+          btn.textContent = expanded ? "Less" : "More";
+        });
+        desc.after(btn);
+      });
     }
 
     async function handleToggle(flagKey, newStatus) {
@@ -143,6 +158,178 @@ const token = localStorage.getItem("landladyToken");
       return String(value).replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
     }
 
+    // ── Environment configuration (external APIs only) ──────────────────────
+    async function loadEnvConfig() {
+      const container = document.getElementById("env-config-container");
+      if (!container) return;
+
+      try {
+        const res = await fetch(API_ENV, {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("landladyToken");
+          window.location.href = "login.html";
+          return;
+        }
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed to load environment configuration.");
+
+        renderEnvConfig(data.groups || []);
+      } catch (err) {
+        console.error("Error loading environment configuration:", err);
+        container.innerHTML = `<div class="loading-state" style="color:var(--red);">Failed to load environment configuration: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderEnvConfig(groups) {
+      const container = document.getElementById("env-config-container");
+      if (!groups.length) {
+        container.innerHTML = '<div class="loading-state">No external API settings registered.</div>';
+        return;
+      }
+
+      // Keep the row the user was editing open across re-renders.
+      const openKey = container.querySelector("details[open]")?.id.replace("env-group-", "") || groups[0].key;
+
+      container.innerHTML = groups.map((group) => {
+        const statusClass = group.configured ? "on" : "off";
+        const statusText = group.configured ? "Configured" : "Fallback";
+
+        const fields = group.fields.map((field) => {
+          const inputId = `env-${field.key}`;
+          const current = field.secret ? "" : field.value;
+          const placeholder = field.secret
+            ? (field.preview || "Not set")
+            : (field.placeholder || "Not set");
+
+          const input = field.multiline
+            ? `<textarea class="env-input" id="${inputId}" data-key="${field.key}" data-secret="${field.secret}" data-current="${escapeHtml(current)}" placeholder="${escapeHtml(placeholder)}"></textarea>`
+            : `<input class="env-input" type="${field.secret ? "password" : "text"}" id="${inputId}" data-key="${field.key}" data-secret="${field.secret}" data-current="${escapeHtml(current)}" value="${escapeHtml(current)}" placeholder="${escapeHtml(placeholder)}" autocomplete="off" />`;
+
+          const sourceText = field.source === "runtime"
+            ? "Saved at runtime"
+            : field.source === "env"
+              ? "From .env"
+              : "Not set";
+          const previewText = field.secret && field.preview ? ` · ${escapeHtml(field.preview)}` : "";
+          const clearButton = field.source === "runtime"
+            ? `<button type="button" class="env-clear" onclick="clearEnvKey('${field.key}')">Clear saved value</button>`
+            : "";
+          const hint = field.hint ? `<div class="env-hint">${escapeHtml(field.hint)}</div>` : "";
+
+          return `
+            <div class="env-field">
+              <label for="${inputId}">${escapeHtml(field.label)}</label>
+              ${input}
+              <div class="env-field-meta">
+                <span class="env-source">${sourceText}${previewText}</span>
+                ${clearButton}
+              </div>
+              ${hint}
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <details class="env-group" id="env-group-${group.key}" ${group.key === openKey ? "open" : ""}>
+            <summary class="env-group-head">
+              <div>
+                <div class="env-group-title">${escapeHtml(group.label)}</div>
+                <div class="env-group-fallback">${escapeHtml(group.fallback)}</div>
+              </div>
+              <span class="env-group-tail">
+                <span class="status-badge ${statusClass}">${statusText}</span>
+                <span class="env-chevron" aria-hidden="true"></span>
+              </span>
+            </summary>
+            <div class="env-group-body">
+              <div class="env-fields">${fields}</div>
+              <div class="env-actions">
+                <button type="button" class="env-btn primary" onclick="saveEnvGroup('${group.key}')">Save ${escapeHtml(group.label)}</button>
+              </div>
+            </div>
+          </details>
+        `;
+      }).join("");
+
+      // Only one API row open at a time.
+      container.querySelectorAll("details.env-group").forEach((details) => {
+        details.addEventListener("toggle", () => {
+          if (!details.open) return;
+          container.querySelectorAll("details.env-group").forEach((other) => {
+            if (other !== details) other.open = false;
+          });
+        });
+      });
+    }
+
+    async function saveEnvGroup(groupKey) {
+      const group = document.getElementById(`env-group-${groupKey}`);
+      if (!group) return;
+
+      const updates = {};
+      group.querySelectorAll("[data-key]").forEach((input) => {
+        const key = input.dataset.key;
+        const value = input.value.trim();
+        const isSecret = input.dataset.secret === "true";
+
+        if (isSecret) {
+          if (value) updates[key] = value;
+        } else if (value && value !== input.dataset.current) {
+          updates[key] = value;
+        }
+      });
+
+      if (!Object.keys(updates).length) {
+        showAlert("No changes to save in this group.", false);
+        return;
+      }
+
+      await saveEnvConfig({ updates });
+    }
+
+    async function clearEnvKey(key) {
+      const confirmed = window.confirm(`Clear the saved runtime value for ${key}?\n\nThe .env value (if any) becomes active again.`);
+      if (!confirmed) return;
+      await saveEnvConfig({ clear: [key] });
+    }
+
+    async function saveEnvConfig(body) {
+      const controls = document.querySelectorAll(".env-btn, .env-clear");
+      controls.forEach((control) => { control.disabled = true; });
+
+      try {
+        const res = await fetch(API_ENV, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify(body)
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          localStorage.removeItem("landladyToken");
+          window.location.href = "login.html";
+          return;
+        }
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed to save environment configuration.");
+
+        renderEnvConfig(data.groups || []);
+        showAlert(data.message || "Configuration saved and applied.", true);
+      } catch (err) {
+        console.error("Environment configuration save error:", err);
+        showAlert(`Failed to save: ${escapeHtml(err.message)}`, false);
+      } finally {
+        controls.forEach((control) => { control.disabled = false; });
+      }
+    }
+
     async function handleLogout() {
       const confirmed = window.confirm("Are you sure you want to log out?");
       if (!confirmed) return;
@@ -178,4 +365,20 @@ const token = localStorage.getItem("landladyToken");
   }
 })();
 
+    // Tabs keep each settings section one screen tall instead of one long page.
+    (function initTabs() {
+      const tabs = document.querySelectorAll(".tab-btn");
+      tabs.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          tabs.forEach((other) => {
+            const active = other === btn;
+            other.classList.toggle("active", active);
+            other.setAttribute("aria-selected", String(active));
+            document.getElementById(other.dataset.tab).hidden = !active;
+          });
+        });
+      });
+    })();
+
     loadFlags();
+    loadEnvConfig();

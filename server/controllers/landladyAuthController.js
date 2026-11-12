@@ -1,7 +1,21 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const Landlady = require("../models/Landlady");
+const LandladyLoginAttempt = require("../models/LandladyLoginAttempt");
 const logActivity = require("../utils/logActivity");
+
+// Every login attempt is recorded, including failures. Never let an audit
+// write failure block the login itself.
+function recordAttempt(req, { landladyId = null, identifierUsed, isSuccessful, failureReason = null }) {
+  return LandladyLoginAttempt.create({
+    landladyId,
+    identifierUsed,
+    ipAddress: req.ip || req.socket?.remoteAddress || null,
+    recaptchaPassed: true, // controller only runs after verifyRecaptcha passes
+    isSuccessful,
+    failureReason,
+  }).catch((err) => console.error("[LANDLADY LOGIN ATTEMPT WRITE ERROR]", err));
+}
 
 exports.login = async (req, res) => {
   try {
@@ -13,11 +27,22 @@ exports.login = async (req, res) => {
 
     const landlady = await Landlady.findOne({ email: email.toLowerCase().trim() });
     if (!landlady) {
+      await recordAttempt(req, {
+        identifierUsed: email,
+        isSuccessful: false,
+        failureReason: "Unknown email",
+      });
       return res.status(401).json({ message: "Invalid email or password." });
     }
 
     const isMatch = await bcrypt.compare(password, landlady.passwordHash);
     if (!isMatch) {
+      await recordAttempt(req, {
+        landladyId: landlady._id,
+        identifierUsed: email,
+        isSuccessful: false,
+        failureReason: "Invalid password",
+      });
       return res.status(401).json({ message: "Invalid email or password." });
     }
 
@@ -29,10 +54,16 @@ exports.login = async (req, res) => {
     landlady.lastLoginAt = new Date();
     await landlady.save();
 
+    await recordAttempt(req, {
+      landladyId: landlady._id,
+      identifierUsed: email,
+      isSuccessful: true,
+    });
+
     logActivity(req, {
       actor:       { type: "landlady", id: landlady._id },
       action:      "landlady_login",
-      description: "Landlady logged into admin portal.",
+      description: `${landlady.fullName} signed in to the admin portal.`,
       target:      landlady.email,
     }).catch(() => {});
 

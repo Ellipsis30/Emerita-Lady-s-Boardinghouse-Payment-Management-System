@@ -78,13 +78,15 @@ if (mapContainer) {
     mapContainer.style.fontSize = "14px";
   };
 
+  const defaultTileUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  let tileUrl = defaultTileUrl;
   const location = [8.15639, 125.1263078]; // from the Google Maps link (@lat,lng)
   const startMap = () => {
     if (!window.L) return showMapUnavailable();
     mapContainer.textContent = "";
     mapContainer.style.display = "block";
     mapInstance = window.L.map(mapContainer, { scrollWheelZoom: false }).setView(location, 17);
-    window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    window.L.tileLayer(tileUrl, {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 19,
     }).addTo(mapInstance);
@@ -123,6 +125,7 @@ if (mapContainer) {
     fetch(flagsUrl)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("flags unavailable"))))
       .then((flags) => {
+        tileUrl = flags.openstreetmapTileUrl || defaultTileUrl;
         if (flags.openstreetmap) {
           if (!mapInstance && !leafletLoading) loadLeaflet();
         } else {

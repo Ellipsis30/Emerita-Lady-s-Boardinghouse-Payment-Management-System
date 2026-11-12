@@ -224,9 +224,9 @@ const API_URL = `${API_BASE}/api/tenant/auth/login`;
           return;
         }
 
-        const recaptchaSiteKey = window.APP_CONFIG.RECAPTCHA_SITE_KEY;
+        const recaptchaSiteKey = status.siteKey || window.APP_CONFIG.RECAPTCHA_SITE_KEY;
         if (!recaptchaSiteKey) {
-          showAlert("Set a valid reCAPTCHA site key in shared/js/config.js.", false);
+          showAlert("Set a valid reCAPTCHA site key in Technical Settings.", false);
           $("btn-submit").disabled = true;
           return;
         }

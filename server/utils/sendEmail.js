@@ -36,6 +36,11 @@ function getTransporter() {
   return transporter;
 }
 
+// Called after runtime credentials change so the next email uses them.
+function resetTransporter() {
+  transporter = null;
+}
+
 const sendEmail = async ({ to, subject, html }) => {
   const isKillSwitchActive = !isEnabled("email_service");
   const user = process.env.EMAIL_USER;
@@ -80,5 +85,7 @@ const sendEmail = async ({ to, subject, html }) => {
   const info = await getTransporter().sendMail(mailOptions);
   return info;
 };
+
+sendEmail.resetTransporter = resetTransporter;
 
 module.exports = sendEmail;

@@ -1,6 +1,7 @@
 const express = require("express");
 const authLandlady = require("../middleware/authLandlady");
 const {
+  getBillList,
   getBillReview,
   updateBillReview,
   approveSendBill,
@@ -8,6 +9,10 @@ const {
 } = require("../controllers/landladyBillReviewController");
 
 const router = express.Router();
+
+// GET /api/landlady/billing
+// Returns a summary list of all billing records for the dropdown in bill-review.
+router.get("/billing", authLandlady, getBillList);
 
 router.get(
   "/billing/:billingId/review",

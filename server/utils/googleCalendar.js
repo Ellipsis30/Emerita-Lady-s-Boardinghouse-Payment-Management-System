@@ -175,7 +175,14 @@ async function syncBillEvent(bill) {
   return { eventId: res.data.id, action: "created" };
 }
 
+// Called after runtime credentials change so the next sync fetches a fresh token.
+function resetTokenCache() {
+  cachedAccessToken = null;
+  tokenExpiresAt = 0;
+}
+
 module.exports = {
   isConfigured,
   syncBillEvent,
+  resetTokenCache,
 };

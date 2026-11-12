@@ -20,6 +20,30 @@ function calculatePenalty(bill, now = new Date()) {
   };
 }
 
+// GET /api/landlady/billing
+// Returns a list of all billing records (summary) for the bill-review dropdown.
+async function getBillList(req, res) {
+  try {
+    const bills = await Billing.find({})
+      .populate("tenant", "firstName lastName email")
+      .sort({ billingMonth: -1, createdAt: -1 })
+      .lean();
+
+    return res.status(200).json({
+      bills: bills.map((bill) => ({
+        id: bill._id,
+        tenant: bill.tenant,
+        billingMonth: bill.billingMonth,
+        dueDate: bill.dueDate,
+        reviewStatus: bill.reviewStatus,
+        paymentStatus: bill.status,
+      })),
+    });
+  } catch (err) {
+    console.error("[LANDLADY BILL LIST ERROR]", err);
+    return res.status(500).json({ message: "Server error loading billing list." });
+  }
+}
 // GET /api/landlady/billing/:billingId/review
 async function getBillReview(req, res) {
   try {
@@ -327,6 +351,7 @@ async function resetBillDraft(req, res) {
 }
 
 module.exports = {
+  getBillList,
   getBillReview,
   updateBillReview,
   approveSendBill,

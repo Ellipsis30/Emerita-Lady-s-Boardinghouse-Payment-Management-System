@@ -67,6 +67,62 @@
       margin-bottom: 24px;
     }
 
+    /* ── View tabs ── */
+    .log-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1.5px solid var(--line);
+    }
+
+    .log-tab {
+      padding: 9px 16px;
+      border: none;
+      background: transparent;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2.5px solid transparent;
+      margin-bottom: -1.5px;
+    }
+
+    .log-tab:hover {
+      color: var(--ink);
+    }
+
+    .log-tab.is-active {
+      color: var(--teal);
+      border-bottom-color: var(--teal);
+    }
+
+    .result-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .result-badge.success {
+      background: var(--teal-lt);
+      color: var(--teal);
+    }
+
+    .result-badge.failed {
+      background: var(--red-lt);
+      color: var(--red);
+    }
+
+    .ts-rel {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      opacity: .85;
+      margin-top: 2px;
+    }
+
     /* ── Filter bar ── */
     .filter-bar {
       background: var(--paper);
@@ -431,7 +487,7 @@
           </svg>
           <span class="sidebar-link-text">Record Payment</span>
         </a>
-        <a class="sidebar-link" href="bill-review.html" data-page="bill-review" title="Bill Review">
+        <a class="sidebar-link" href="bill-review.html" data-page="bill-review" title="Tenant Bills">
           <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <polyline points="14 2 14 8 20 8" />
@@ -439,7 +495,7 @@
             <line x1="16" y1="17" x2="8" y2="17" />
             <polyline points="10 9 9 9 8 9" />
           </svg>
-          <span class="sidebar-link-text">Bill Review</span>
+          <span class="sidebar-link-text">Tenant Bills</span>
         </a>
         <a class="sidebar-link" href="appliance-fees.html" data-page="appliance-fees" title="Appliance Fees">
           <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -490,14 +546,7 @@
           </svg>
           <span class="sidebar-link-text">Technical Settings</span>
         </a>
-        <a class="sidebar-link" href="billing-settings.html" data-page="billing-settings" title="Profile & Billing Settings">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
-          <span class="sidebar-link-text">Profile</span>
-        </a>
-      </nav>
+        </nav>
     </div>
   </div>
 
@@ -566,11 +615,26 @@
     <p class="page-subtitle">Read-only, time-stamped record of all tenant and landlady activity. Newest entries first.
     </p>
 
+    <!-- View tabs -->
+    <div class="log-tabs" role="tablist" aria-label="Audit log views">
+      <button class="log-tab is-active" id="tab-btn-activity" data-tab="activity" type="button" role="tab"
+        aria-selected="true">Activity log</button>
+      <button class="log-tab" id="tab-btn-access" data-tab="access" type="button" role="tab"
+        aria-selected="false">Access attempts</button>
+    </div>
+
+    <div id="panel-activity">
     <!-- Filter bar -->
     <div class="filter-bar" role="search" aria-label="Filter audit log">
       <div class="filter-group search-group">
         <label for="input-search">Search</label>
-        <input id="input-search" type="search" placeholder="Tenant name, action, description…" autocomplete="off" />
+        <input id="input-search" type="search" placeholder="Tenant or admin name, action, description…" autocomplete="off" />
+      </div>
+      <div class="filter-group">
+        <label for="input-actor">Admin / Actor</label>
+        <select id="input-actor">
+          <option value="">All admins</option>
+        </select>
       </div>
       <div class="filter-group">
         <label for="input-action">Action</label>
@@ -627,6 +691,52 @@
       <span class="page-info" id="page-info"></span>
       <button class="page-btn" id="btn-next" type="button">Next →</button>
     </div>
+    </div><!-- /#panel-activity -->
+
+    <!-- Access attempts -->
+    <div id="panel-access" hidden>
+      <div class="filter-bar" role="search" aria-label="Filter access attempts">
+        <div class="filter-group">
+          <label for="input-result">Result</label>
+          <select id="input-result">
+            <option value="">All attempts</option>
+            <option value="success">Successful</option>
+            <option value="failed">Failed</option>
+          </select>
+        </div>
+        <button class="btn-filter" type="button" id="btn-apply-attempts">Apply</button>
+      </div>
+
+      <div class="alert" id="attempt-alert" hidden role="alert"></div>
+      <div class="state-box" id="attempt-loading" hidden>Loading access attempts…</div>
+      <div class="state-box" id="attempt-empty" hidden>No access attempts match your filters.</div>
+
+      <div class="summary-bar" id="attempt-summary" hidden>
+        <span id="attempt-count"></span>
+      </div>
+
+      <div class="table-wrap" id="attempt-table-wrap" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Who</th>
+              <th>Identifier used</th>
+              <th>Result</th>
+              <th>Reason</th>
+              <th>IP Address</th>
+            </tr>
+          </thead>
+          <tbody id="attempt-rows"></tbody>
+        </table>
+      </div>
+
+      <div class="pagination" id="attempt-pagination" hidden>
+        <button class="page-btn" id="btn-attempt-prev" type="button">← Prev</button>
+        <span class="page-info" id="attempt-page-info"></span>
+        <button class="page-btn" id="btn-attempt-next" type="button">Next →</button>
+      </div>
+    </div><!-- /#panel-access -->
       </main>
 
     <!-- Footer Component Mount -->

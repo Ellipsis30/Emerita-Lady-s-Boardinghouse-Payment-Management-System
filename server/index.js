@@ -1,4 +1,7 @@
 require("dotenv").config();
+const runtimeEnv = require("./config/runtimeEnv");
+runtimeEnv.load();
+
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
@@ -39,6 +42,7 @@ app.get("/api/public/recaptcha-status", (req, res) => {
   const secret = process.env.RECAPTCHA_SECRET;
   return res.json({
     enabled: isEnabled("recaptcha") && Boolean(secret && secret.trim()),
+    siteKey: runtimeEnv.getPublicConfig().recaptchaSiteKey,
   });
 });
 
@@ -47,9 +51,10 @@ app.get("/api/public/recaptcha-status", (req, res) => {
 const PUBLIC_FLAGS = ["openstreetmap", "stripe", "google_auth", "recaptcha"];
 app.get("/api/public/feature-flags", (req, res) => {
   const flags = readFlags();
-  return res.json(
-    Object.fromEntries(PUBLIC_FLAGS.map((key) => [key, flags[key] !== false]))
-  );
+  return res.json({
+    ...Object.fromEntries(PUBLIC_FLAGS.map((key) => [key, flags[key] !== false])),
+    openstreetmapTileUrl: runtimeEnv.getPublicConfig().openstreetmapTileUrl,
+  });
 });
 
 // ── Routes ────────────────────────────────────────────────────────────────────
@@ -105,6 +110,7 @@ app.use("/api/tenant/stripe", require("./routes/tenantStripePayment"));
 // Endpoint: GET/POST /api/admin/feature-flags
 // Protected by landlady JWT (see routes/adminFeatureFlags.js)
 app.use("/api/admin/feature-flags", require("./routes/adminFeatureFlags"));
+app.use("/api/admin/env-config", require("./routes/adminEnvConfig"));
 
 // -- L-019: Financial & Operational Reports ----------------------------------
 app.use("/api/landlady/reports",    require("./routes/landladyReports"));

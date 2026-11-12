@@ -11,6 +11,10 @@ const saveButton = document.getElementById("btn-save");
 const approveButton = document.getElementById("btn-approve");
 const addFeeButton = document.getElementById("btn-add-fee");
 const sentWarning = document.getElementById("sent-warning");
+const graceInput = document.getElementById("grace-period");
+const penaltyInput = document.getElementById("penalty-per-day");
+const cutoffInput = document.getElementById("cut-off-date");
+const saveSettingsButton = document.getElementById("btn-save-settings");
 
 let bills = [];
 let selectedBillId = null;
@@ -32,6 +36,10 @@ function formatDate(value) {
     month: "short",
     day: "numeric",
   });
+}
+
+function dateOnly(value) {
+  return value ? new Date(value).toISOString().slice(0, 10) : "";
 }
 
 function showAlert(message, success = false) {
@@ -60,21 +68,6 @@ function getReviewStatusClass(status) {
   const isSent = status === "sent";
   statusBox.style.background = isSent ? "#fff1f1" : "#fff5e8";
   statusBox.style.color = isSent ? "var(--red)" : "var(--amber)";
-}
-
-let manualStep = new URLSearchParams(window.location.search).get("step") === "approve" ? "approve" : null; // null = follow bill status; else "review" or "approve"
-
-function renderWorkflow(status) {
-  const order = ["settings", "review", "approve"];
-  const current = manualStep || (status === "sent" ? "approve" : "review");
-  const currentIndex = order.indexOf(current);
-
-  order.forEach((key, i) => {
-    const el = document.getElementById(`workflow-${key}`);
-    el.className =
-      "workflow-step" +
-      (i < currentIndex ? " complete" : i === currentIndex ? " active" : "");
-  });
 }
 
 async function requestJson(path, options = {}) {
@@ -124,8 +117,49 @@ function renderBillSelect() {
   }
 }
 
+function getLivePenalty() {
+  if (!reviewBill) return { amount: 0, daysLate: 0 };
+
+  const graceEnd = new Date(reviewBill.dueDate);
+  graceEnd.setDate(graceEnd.getDate() + Number(graceInput.value || 0));
+
+  const now = new Date();
+  const daysLate =
+    now > graceEnd ? Math.ceil((now - graceEnd) / (1000 * 60 * 60 * 24)) : 0;
+
+  return {
+    daysLate,
+    amount: daysLate * Number(penaltyInput.value || 0),
+  };
+}
+
+function getLiveLines() {
+  const rent = Number(document.getElementById("rent-amount-input").value || 0);
+  const applianceLines = readFeeEditorValues().map((fee) => ({
+    type: "appliance",
+    label: fee.name || "Appliance fee",
+    amount: Number.isFinite(fee.amount) ? fee.amount : 0,
+  }));
+  const penalty = getLivePenalty();
+
+  const lines = [
+    { type: "rent", label: "Rent", amount: rent },
+    ...applianceLines,
+  ];
+
+  if (penalty.daysLate > 0) {
+    lines.push({
+      type: "penalty",
+      label: `Late payment penalty (${penalty.daysLate} day(s))`,
+      amount: penalty.amount,
+    });
+  }
+
+  return lines;
+}
+
 function renderReviewLines() {
-  const lines = reviewBill?.lines || [];
+  const lines = getLiveLines();
   lineList.replaceChildren();
 
   lines.forEach((line) => {
@@ -226,17 +260,16 @@ function readFeeEditorValues() {
 }
 
 function updateTotals() {
-  const rentInput = document.getElementById("rent-amount-input");
-  const penaltyInput = document.getElementById("penalty-amount");
   const totalInput = document.getElementById("updated-total");
-
-  const rentAmount = Number(rentInput.value || 0);
-  const applianceTotal = readFeeEditorValues().reduce((sum, fee) => sum + (Number.isFinite(fee.amount) ? fee.amount : 0), 0);
-  const penaltyAmount = Number(reviewBill?.penalty?.amount || 0);
-  const total = rentAmount + applianceTotal + penaltyAmount;
+  const penaltyField = document.getElementById("penalty-amount");
+  const lines = getLiveLines();
+  const total = lines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
+  const penaltyAmount = lines.find((line) => line.type === "penalty")?.amount || 0;
 
   totalInput.textContent = formatPeso(total);
-  penaltyInput.value = formatPeso(penaltyAmount);
+  penaltyField.value = formatPeso(penaltyAmount);
+  document.getElementById("total-due").textContent = formatPeso(total);
+  renderReviewLines();
 }
 
 function renderReviewSummary() {
@@ -251,7 +284,6 @@ function renderReviewSummary() {
   document.getElementById("rent-amount-input").value = Number(bill.totals?.rent || 0);
   document.getElementById("penalty-amount").value = formatPeso(bill.penalty?.amount || 0);
   getReviewStatusClass(bill.reviewStatus || "draft");
-  renderWorkflow(bill.reviewStatus || "draft");
 
   const isSent = bill.reviewStatus === "sent";
   // Unlocked for repeated testing: controls remain active
@@ -271,18 +303,30 @@ function renderSelectedBill() {
   document.getElementById("total-due").textContent = formatPeso(bill.totals?.subtotal || 0);
 }
 
+async function loadSettings(billId) {
+  try {
+    const data = await requestJson(`/billing/${billId}/settings`);
+    if (!data) return;
+    graceInput.value = data.bill.gracePeriodDays;
+    penaltyInput.value = data.bill.penaltyPerDay;
+    cutoffInput.value = dateOnly(data.bill.cutOffDate);
+    updateTotals();
+  } catch (error) {
+    showAlert(error.message || "Unable to load billing settings.");
+  }
+}
+
 async function loadReview(billId) {
   try {
     const data = await requestJson(`/billing/${billId}/review`);
     if (!data) return;
 
     reviewBill = data.bill;
-    const settingsLink = document.getElementById("workflow-settings");
-    if (settingsLink) settingsLink.href = `billing-settings.html?billingId=${encodeURIComponent(billId)}`;
     renderReviewSummary();
     renderReviewLines();
     renderFeeRows();
     updateTotals();
+    await loadSettings(billId);
   } catch (error) {
     showAlert(error.message || "Unable to load the bill review.");
   }
@@ -319,7 +363,6 @@ async function loadBills() {
 }
 
 billSelect.addEventListener("change", async () => {
-  manualStep = null;
   selectedBillId = billSelect.value;
   clearAlert();
   await loadReview(selectedBillId);
@@ -359,6 +402,40 @@ addFeeButton.addEventListener("click", () => {
 
 document.getElementById("rent-amount-input").addEventListener("input", updateTotals);
 feeRows.addEventListener("input", updateTotals);
+graceInput.addEventListener("input", updateTotals);
+penaltyInput.addEventListener("input", updateTotals);
+
+saveSettingsButton.addEventListener("click", async () => {
+  if (!selectedBillId) return;
+
+  clearAlert();
+  saveSettingsButton.disabled = true;
+  saveSettingsButton.textContent = "Saving…";
+
+  try {
+    const response = await requestJson(`/billing/${selectedBillId}/settings`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        gracePeriodDays: Number(graceInput.value),
+        penaltyPerDay: Number(penaltyInput.value),
+        cutOffDate: cutoffInput.value || null,
+      }),
+    });
+
+    if (!response) return;
+
+    showAlert("Billing settings saved.", true);
+    await loadReview(selectedBillId);
+  } catch (error) {
+    showAlert(error.message || "Could not save billing settings.");
+  } finally {
+    saveSettingsButton.disabled = false;
+    saveSettingsButton.textContent = "Save billing settings";
+  }
+});
 
 saveButton.addEventListener("click", async () => {
   if (!selectedBillId || !reviewBill) return;
@@ -421,7 +498,6 @@ approveButton.addEventListener("click", async () => {
 
     if (!response) return;
 
-    manualStep = null;
     showAlert("Bill approved and sent to the tenant.", true);
     await loadBills();
     await loadReview(selectedBillId);
@@ -478,20 +554,5 @@ if (resetDraftButton) {
     setTimeout(bindLogout, 200);
   }
 })()
-
-document.getElementById("workflow-review").addEventListener("click", () => {
-  manualStep = "review";
-  renderWorkflow(reviewBill?.reviewStatus || "draft");
-  document.getElementById("review-details-card")
-    .scrollIntoView({ behavior: "smooth", block: "start" });
-});
-
-document.getElementById("workflow-approve").addEventListener("click", () => {
-  manualStep = "approve";
-  renderWorkflow(reviewBill?.reviewStatus || "draft");
-  document.querySelector(".actions")
-    .scrollIntoView({ behavior: "smooth", block: "center" });
-  approveButton.focus();
-});
 
 loadBills();
