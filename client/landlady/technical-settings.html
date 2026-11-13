@@ -437,6 +437,23 @@
       color: var(--ink);
     }
 
+    .env-input:disabled {
+      background: #f3f5f5;
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .env-lock {
+      margin-bottom: 12px;
+      padding: 9px 11px;
+      border: 1px solid #f0d9a8;
+      border-radius: 6px;
+      background: #fff8e8;
+      color: #8a5a00;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
     textarea.env-input {
       min-height: 76px;
       resize: vertical;
@@ -603,16 +620,7 @@
           </svg>
           <span class="sidebar-link-text">Tenant Bills</span>
         </a>
-        <a class="sidebar-link" href="appliance-fees.html" data-page="appliance-fees" title="Appliance Fees">
-          <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 22v-5" />
-            <path d="M9 8V2" />
-            <path d="M15 2v6" />
-            <path d="M18 8H6a2 2 0 0 0-2 2v2a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5v-2a2 2 0 0 0-2-2z" />
-          </svg>
-          <span class="sidebar-link-text">Appliance Fees</span>
-        </a>
-      </nav>
+        </nav>
     </div>
 
     <!-- Group 3: REPORTS & LOGS -->
@@ -763,7 +771,8 @@
       <div class="card-subtitle">
         Manage external API credentials without editing <code>.env</code>. Saved values apply immediately and override
         <code>.env</code>; clearing a saved value falls back to <code>.env</code>. Secret values are masked and never
-        sent back to the browser.
+        sent back to the browser. <strong>Turn an external API switch OFF in Feature Flags before editing its
+          credentials.</strong>
       </div>
 
       <div id="env-config-container" class="switches-grid">

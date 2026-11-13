@@ -1117,7 +1117,7 @@ function openPayNow(type = 'rent') {
     window.location.href = `pay-now.html?type=${encodeURIComponent(type)}`;
     return;
   }
-  openSectionModal('pane-qr', 'Pay Now (Digital / QR)', 'T-016 / T-018');
+  openSectionModal('pane-qr', 'Pay Now (Digital / QR)');
   const select = $('qr-payment-type');
   if (select) {
     select.value = type;

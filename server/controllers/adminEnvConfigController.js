@@ -11,7 +11,21 @@
 // ============================================================
 
 const runtimeEnv = require("../config/runtimeEnv");
+const { isEnabled } = require("../config/featureFlags");
 const logActivity = require("../utils/logActivity");
+
+const FLAG_BY_GROUP = Object.fromEntries(
+  runtimeEnv.GROUPS.map((group) => [group.key, group.flag])
+);
+
+// Credentials may only be changed while the matching external API switch is OFF.
+function lockedKeys(keys) {
+  return keys.filter((key) => {
+    const field = runtimeEnv.FIELDS[key];
+    const flag = field && FLAG_BY_GROUP[field.group];
+    return flag && isEnabled(flag);
+  });
+}
 
 exports.getConfig = (req, res) => {
   return res.json(runtimeEnv.getStatus());
@@ -19,6 +33,19 @@ exports.getConfig = (req, res) => {
 
 exports.updateConfig = async (req, res) => {
   const { updates, clear } = req.body || {};
+
+  const touched = [
+    ...Object.keys(updates && typeof updates === "object" ? updates : {}),
+    ...(Array.isArray(clear) ? clear : []),
+  ];
+  const locked = lockedKeys(touched);
+
+  if (locked.length) {
+    const flag = FLAG_BY_GROUP[runtimeEnv.FIELDS[locked[0]].group];
+    return res.status(409).json({
+      message: `Turn OFF the ${flag} switch in Feature Flags before editing its credentials.`,
+    });
+  }
 
   try {
     const result = runtimeEnv.save({ updates, clear });

@@ -21,7 +21,9 @@ function calculatePenalty(bill, now = new Date()) {
 }
 
 // GET /api/landlady/billing
-// Returns a list of all billing records (summary) for the bill-review dropdown.
+// Returns a full list of billing records used by the Tenant Bills page.
+// Includes rentAmount, utilityCharges, applianceFees, and computed totals so both
+// pages can read the same endpoint without a data-shape mismatch.
 async function getBillList(req, res) {
   try {
     const bills = await Billing.find({})
@@ -30,14 +32,27 @@ async function getBillList(req, res) {
       .lean();
 
     return res.status(200).json({
-      bills: bills.map((bill) => ({
-        id: bill._id,
-        tenant: bill.tenant,
-        billingMonth: bill.billingMonth,
-        dueDate: bill.dueDate,
-        reviewStatus: bill.reviewStatus,
-        paymentStatus: bill.status,
-      })),
+      bills: bills.map((bill) => {
+        const utilitiesTotal = (bill.utilityCharges || []).reduce((s, u) => s + u.amount, 0);
+        const applianceTotal = (bill.applianceFees  || []).reduce((s, a) => s + a.amount, 0);
+        return {
+          id:              bill._id,
+          tenant:          bill.tenant,
+          billingMonth:    bill.billingMonth,
+          dueDate:         bill.dueDate,
+          rentAmount:      bill.rentAmount,
+          utilityCharges:  bill.utilityCharges  || [],
+          applianceFees:   bill.applianceFees   || [],
+          reviewStatus:    bill.reviewStatus,
+          paymentStatus:   bill.status,
+          totals: {
+            rent:          bill.rentAmount,
+            utilities:     utilitiesTotal,
+            applianceFees: applianceTotal,
+            subtotal:      bill.rentAmount + utilitiesTotal + applianceTotal,
+          },
+        };
+      }),
     });
   } catch (err) {
     console.error("[LANDLADY BILL LIST ERROR]", err);

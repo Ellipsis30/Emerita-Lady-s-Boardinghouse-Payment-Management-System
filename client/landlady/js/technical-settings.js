@@ -8,14 +8,16 @@ const token = localStorage.getItem("landladyToken");
     const API_ENV = `${API_BASE}/api/admin/env-config`;
 
     const FLAG_LABELS = {};
+    const flagStates = {};
+    let envGroups = [];
 
     const FLAG_DESCRIPTIONS = {
-      reservation: "Controls T-015 room reservation and reservation status APIs.",
-      qr_payment: "Controls T-016 dynamic QR code generation, polling, and demo payment confirmations.",
-      cash_notice: "Controls T-017 cash payment intention and notice submissions.",
-      digital_payment: "Controls T-018 digital payment screenshot / receipt proof uploads.",
-      receipt_history: "Controls T-020 and T-021 tenant receipt history queries and downloads.",
-      tenant_notifications: "Controls T-011 tenant notifications feed and announcement fetching.",
+      reservation: "Controls room reservation and reservation status APIs.",
+      qr_payment: "Controls dynamic QR code generation, polling, and demo payment confirmations.",
+      cash_notice: "Controls cash payment intention and notice submissions.",
+      digital_payment: "Controls digital payment screenshot / receipt proof uploads.",
+      receipt_history: "Controls tenant receipt history queries and downloads.",
+      tenant_notifications: "Controls tenant notifications feed and announcement fetching.",
       recaptcha: "EXTERNAL API: Google reCAPTCHA verification on tenant and landlady logins. When OFF, the widget is hidden, no Google verification call is made, and password login continues without CAPTCHA.",
       email_service: "EXTERNAL API: Gmail SMTP / Nodemailer email delivery for reminders and reset links. When OFF, halts external network calls and safely simulates deliveries.",
       google_calendar: "EXTERNAL API: Google Calendar integration, web sync, and embedded calendar in the Landlady Dashboard. When OFF, sync actions, links, and the embedded calendar are unavailable.",
@@ -68,6 +70,7 @@ const token = localStorage.getItem("landladyToken");
 
       container.innerHTML = flags.map(f => {
         FLAG_LABELS[f.key] = f.label;
+        flagStates[f.key] = f.enabled;
         const desc = FLAG_DESCRIPTIONS[f.key] || "Manages this API endpoint availability.";
         const statusClass = f.enabled ? "on" : "off";
         const statusText = f.enabled ? "Active (ON)" : "Disabled (OFF)";
@@ -143,6 +146,9 @@ const token = localStorage.getItem("landladyToken");
           badge.textContent = newStatus ? "Active (ON)" : "Disabled (OFF)";
         }
 
+        flagStates[flagKey] = newStatus;
+        refreshEnvLocks();
+
         showAlert(`<strong>${escapeHtml(label)}</strong> is now ${newStatus ? "ON" : "OFF"}. ${isExternal && !newStatus ? "External calls have stopped." : "Changes apply immediately."}`, true);
       } catch (err) {
         console.error("Toggle error:", err);
@@ -193,10 +199,12 @@ const token = localStorage.getItem("landladyToken");
 
       // Keep the row the user was editing open across re-renders.
       const openKey = container.querySelector("details[open]")?.id.replace("env-group-", "") || groups[0].key;
+      envGroups = groups;
 
       container.innerHTML = groups.map((group) => {
         const statusClass = group.configured ? "on" : "off";
         const statusText = group.configured ? "Configured" : "Fallback";
+        const locked = flagStates[group.flag] === true;
 
         const fields = group.fields.map((field) => {
           const inputId = `env-${field.key}`;
@@ -206,8 +214,8 @@ const token = localStorage.getItem("landladyToken");
             : (field.placeholder || "Not set");
 
           const input = field.multiline
-            ? `<textarea class="env-input" id="${inputId}" data-key="${field.key}" data-secret="${field.secret}" data-current="${escapeHtml(current)}" placeholder="${escapeHtml(placeholder)}"></textarea>`
-            : `<input class="env-input" type="${field.secret ? "password" : "text"}" id="${inputId}" data-key="${field.key}" data-secret="${field.secret}" data-current="${escapeHtml(current)}" value="${escapeHtml(current)}" placeholder="${escapeHtml(placeholder)}" autocomplete="off" />`;
+            ? `<textarea class="env-input" id="${inputId}" data-key="${field.key}" data-secret="${field.secret}" data-current="${escapeHtml(current)}" placeholder="${escapeHtml(placeholder)}" ${locked ? "disabled" : ""}></textarea>`
+            : `<input class="env-input" type="${field.secret ? "password" : "text"}" id="${inputId}" data-key="${field.key}" data-secret="${field.secret}" data-current="${escapeHtml(current)}" value="${escapeHtml(current)}" placeholder="${escapeHtml(placeholder)}" autocomplete="off" ${locked ? "disabled" : ""} />`;
 
           const sourceText = field.source === "runtime"
             ? "Saved at runtime"
@@ -216,7 +224,7 @@ const token = localStorage.getItem("landladyToken");
               : "Not set";
           const previewText = field.secret && field.preview ? ` · ${escapeHtml(field.preview)}` : "";
           const clearButton = field.source === "runtime"
-            ? `<button type="button" class="env-clear" onclick="clearEnvKey('${field.key}')">Clear saved value</button>`
+            ? `<button type="button" class="env-clear" onclick="clearEnvKey('${field.key}')" ${locked ? "disabled" : ""}>Clear saved value</button>`
             : "";
           const hint = field.hint ? `<div class="env-hint">${escapeHtml(field.hint)}</div>` : "";
 
@@ -234,7 +242,7 @@ const token = localStorage.getItem("landladyToken");
         }).join("");
 
         return `
-          <details class="env-group" id="env-group-${group.key}" ${group.key === openKey ? "open" : ""}>
+          <details class="env-group" id="env-group-${group.key}" data-flag="${escapeHtml(group.flag)}" ${group.key === openKey ? "open" : ""}>
             <summary class="env-group-head">
               <div>
                 <div class="env-group-title">${escapeHtml(group.label)}</div>
@@ -246,9 +254,10 @@ const token = localStorage.getItem("landladyToken");
               </span>
             </summary>
             <div class="env-group-body">
+              <div class="env-lock" ${locked ? "" : "hidden"}>🔒 Turn OFF the <strong>${escapeHtml(group.label)}</strong> switch in Feature Flags before editing these credentials.</div>
               <div class="env-fields">${fields}</div>
               <div class="env-actions">
-                <button type="button" class="env-btn primary" onclick="saveEnvGroup('${group.key}')">Save ${escapeHtml(group.label)}</button>
+                <button type="button" class="env-btn primary" onclick="saveEnvGroup('${group.key}')" ${locked ? "disabled" : ""}>Save ${escapeHtml(group.label)}</button>
               </div>
             </div>
           </details>
@@ -266,9 +275,26 @@ const token = localStorage.getItem("landladyToken");
       });
     }
 
+    function refreshEnvLocks() {
+      document.querySelectorAll("details.env-group").forEach((details) => {
+        const locked = flagStates[details.dataset.flag] === true;
+        details.querySelectorAll(".env-input, .env-clear, .env-btn").forEach((control) => {
+          control.disabled = locked;
+        });
+        const note = details.querySelector(".env-lock");
+        if (note) note.hidden = !locked;
+      });
+    }
+
     async function saveEnvGroup(groupKey) {
       const group = document.getElementById(`env-group-${groupKey}`);
       if (!group) return;
+
+      const meta = envGroups.find((item) => item.key === groupKey);
+      if (meta && flagStates[meta.flag] === true) {
+        showAlert(`Turn OFF the ${escapeHtml(FLAG_LABELS[meta.flag] || meta.label)} switch in Feature Flags before editing its credentials.`, false);
+        return;
+      }
 
       const updates = {};
       group.querySelectorAll("[data-key]").forEach((input) => {
@@ -292,6 +318,12 @@ const token = localStorage.getItem("landladyToken");
     }
 
     async function clearEnvKey(key) {
+      const meta = envGroups.find((item) => item.fields.some((field) => field.key === key));
+      if (meta && flagStates[meta.flag] === true) {
+        showAlert(`Turn OFF the ${escapeHtml(FLAG_LABELS[meta.flag] || meta.label)} switch in Feature Flags before editing its credentials.`, false);
+        return;
+      }
+
       const confirmed = window.confirm(`Clear the saved runtime value for ${key}?\n\nThe .env value (if any) becomes active again.`);
       if (!confirmed) return;
       await saveEnvConfig({ clear: [key] });
@@ -327,6 +359,7 @@ const token = localStorage.getItem("landladyToken");
         showAlert(`Failed to save: ${escapeHtml(err.message)}`, false);
       } finally {
         controls.forEach((control) => { control.disabled = false; });
+        refreshEnvLocks();
       }
     }
 
@@ -380,5 +413,4 @@ const token = localStorage.getItem("landladyToken");
       });
     })();
 
-    loadFlags();
-    loadEnvConfig();
+    loadFlags().then(loadEnvConfig);
