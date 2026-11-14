@@ -46,6 +46,18 @@ exports.login = async (req, res) => {
       return res.status(401).json({ message: "Invalid email or password." });
     }
 
+    if (landlady.accountStatus !== "active") {
+      await recordAttempt(req, {
+        landladyId: landlady._id,
+        identifierUsed: email,
+        isSuccessful: false,
+        failureReason: "Account inactive",
+      });
+      return res.status(403).json({
+        message: "This admin account is inactive. Ask the owner to restore it.",
+      });
+    }
+
     const token = jwt.sign(
       { id: landlady._id, role: "landlady" },
       process.env.JWT_SECRET,

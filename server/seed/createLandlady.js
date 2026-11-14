@@ -17,7 +17,13 @@ async function run() {
 
     const existing = await Landlady.findOne({ email });
     if (existing) {
-      console.log("Landlady account already exists. Nothing to do.");
+      if (!existing.role) {
+        existing.role = "owner";
+        await existing.save();
+        console.log("Landlady account upgraded to owner.");
+      } else {
+        console.log("Landlady account already exists. Nothing to do.");
+      }
       process.exit(0);
     }
 
@@ -27,6 +33,7 @@ async function run() {
       fullName: "Emerita",
       email,
       passwordHash: hashedPassword,
+      role: "owner",
     });
 
     await landlady.save();

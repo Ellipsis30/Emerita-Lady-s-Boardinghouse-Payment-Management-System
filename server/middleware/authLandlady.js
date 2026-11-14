@@ -1,11 +1,31 @@
 // server/middleware/authLandlady.js
-// Protects routes that only the logged-in landlady should access.
-// Checks for a valid JWT in the Authorization header or query parameter,
-// confirms it belongs to a landlady (not a tenant token), and attaches her id to req.landlady.
+// Protects routes that only the logged-in landlady/admin should access.
+// Checks for a valid JWT, loads the account from MongoDB (so deactivation and
+// permission edits apply immediately), and enforces the permission area that
+// the request belongs to.
 
 const jwt = require("jsonwebtoken");
+const Landlady = require("../models/Landlady");
+const { KEYS, areaForPath, canAccess } = require("../config/adminPermissions");
 
-function authLandlady(req, res, next) {
+function redirectToAdminPage(req, res) {
+  const acceptsHtml = req.accepts && req.accepts("html");
+  const isDirectNav = !req.xhr && (!req.headers["x-requested-with"] || req.headers["sec-fetch-dest"] === "document");
+  if (!acceptsHtml || !isDirectNav) return false;
+
+  if (req.baseUrl.includes("/transactions") || req.path.includes("/transactions")) {
+    return res.redirect("/admin/transactions.html");
+  }
+  if (req.baseUrl.includes("/reports") || req.path.includes("/reports")) {
+    return res.redirect("/admin/reports.html");
+  }
+  if (req.baseUrl.includes("/audit-log") || req.path.includes("/audit-log")) {
+    return res.redirect("/admin/audit-log.html");
+  }
+  return res.redirect("/admin/dashboard.html");
+}
+
+async function authLandlady(req, res, next) {
   try {
     let token = null;
     const authHeader = req.headers.authorization || req.headers.Authorization;
@@ -17,23 +37,7 @@ function authLandlady(req, res, next) {
     }
 
     if (!token) {
-      // If a browser is directly opening this page in address bar, redirect to the corresponding UI screen
-      const acceptsHtml = req.accepts && req.accepts("html");
-      const isDirectNav = !req.xhr && (!req.headers["x-requested-with"] || req.headers["sec-fetch-dest"] === "document");
-
-      if (acceptsHtml && isDirectNav) {
-        if (req.baseUrl.includes("/transactions") || req.path.includes("/transactions")) {
-          return res.redirect("/admin/transactions.html");
-        }
-        if (req.baseUrl.includes("/reports") || req.path.includes("/reports")) {
-          return res.redirect("/admin/reports.html");
-        }
-        if (req.baseUrl.includes("/audit-log") || req.path.includes("/audit-log")) {
-          return res.redirect("/admin/audit-log.html");
-        }
-        return res.redirect("/admin/dashboard.html");
-      }
-
+      if (redirectToAdminPage(req, res)) return;
       return res.status(401).json({ message: "No token provided. Please log in." });
     }
 
@@ -47,15 +51,44 @@ function authLandlady(req, res, next) {
       return res.status(401).json({ message: "Invalid token. Please log in again." });
     }
 
-    // Make sure this token actually belongs to a landlady, not a tenant
+    // Make sure this token actually belongs to an admin, not a tenant
     if (decoded.role !== "landlady") {
       return res.status(403).json({ message: "Access denied. Landlady account required." });
     }
 
-    // Attach decoded info so the next route handler can use it
-    req.landlady = { id: decoded.id };
+    const landlady = await Landlady.findById(decoded.id)
+      .select("fullName email role permissions accountStatus")
+      .lean();
 
-    next();
+    if (!landlady) {
+      return res.status(401).json({ message: "Account not found. Please log in again." });
+    }
+    if (landlady.accountStatus !== "active") {
+      return res.status(403).json({
+        message: "This admin account is inactive. Ask the owner to restore it.",
+      });
+    }
+
+    const role = landlady.role || "owner";
+    req.landlady = {
+      id: String(landlady._id),
+      role,
+      permissions: role === "owner" ? [...KEYS] : landlady.permissions || [],
+      fullName: landlady.fullName,
+      email: landlady.email,
+    };
+
+    const area = areaForPath(req.originalUrl);
+    if (area === null) {
+      // Fail closed: every admin API path must map to an area.
+      console.warn("[AUTH] No permission area mapped for", req.method, req.originalUrl);
+      return res.status(403).json({ message: "This section is not available." });
+    }
+    if (!canAccess(req.landlady, area)) {
+      return res.status(403).json({ message: "You do not have access to this section." });
+    }
+
+    return next();
   } catch (err) {
     console.error("[AUTH LANDLADY ERROR]", err);
     return res.status(500).json({ message: "Server error during authentication." });

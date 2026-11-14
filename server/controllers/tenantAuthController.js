@@ -134,6 +134,20 @@ exports.login = async (req, res) => {
       return res.status(401).json({ message: "Invalid email or password." });
     }
 
+    // --- Block deactivated tenant accounts (e.g. demoted admins) ---
+    if (tenant.isActive === false) {
+      await recordAttempt(req, {
+        tenantId: tenant._id,
+        identifierUsed: identifier,
+        isSuccessful: false,
+        failureReason: "Account deactivated",
+        recaptchaPassed: true,
+      });
+      return res.status(403).json({
+        message: "This tenant account has been deactivated. Please contact the landlady.",
+      });
+    }
+
     // --- Generate a 6-digit OTP and set 10-minute expiry ---
     const otp = generateOTP();
     const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes from now
@@ -270,6 +284,19 @@ exports.verifyOtp = async (req, res) => {
         failureReason: "No pending verification",
       });
       return res.status(400).json({ message: "No pending verification found for this account." });
+    }
+
+    // --- Block deactivated tenant accounts before issuing a token ---
+    if (tenant.isActive === false) {
+      await recordAttempt(req, {
+        tenantId: tenant._id,
+        identifierUsed: accountIdentifier,
+        isSuccessful: false,
+        failureReason: "Account deactivated",
+      });
+      return res.status(403).json({
+        message: "This tenant account has been deactivated. Please contact the landlady.",
+      });
     }
 
     // --- Check if OTP has expired ---

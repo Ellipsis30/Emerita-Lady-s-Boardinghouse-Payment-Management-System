@@ -270,6 +270,93 @@
     }
   }
 
+  // Sidebar page → permission area. Pages without an area stay visible.
+  const PAGE_AREAS = {
+    tenants: "tenants",
+    transactions: "payments",
+    "manual-payment": "payments",
+    "bill-review": "billing",
+    reports: "reports",
+    "audit-log": "audit",
+    "technical-settings": "system",
+  };
+
+  function addUsersLink() {
+    const sidebar = document.getElementById("landlady-app-sidebar");
+    if (!sidebar || sidebar.querySelector('[data-page="users"]')) return;
+    const settingsLink = sidebar.querySelector('[data-page="technical-settings"]');
+    if (!settingsLink) return;
+
+    const link = document.createElement("a");
+    link.className = "sidebar-link";
+    link.href = "users.html";
+    link.dataset.page = "users";
+    link.title = "User Management";
+    link.innerHTML =
+      '<svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>' +
+      '<circle cx="9" cy="7" r="4"/>' +
+      '<path d="M22 21v-2a4 4 0 0 0-3-3.87"/>' +
+      '<path d="M16 3.13a4 4 0 0 1 0 7.75"/>' +
+      "</svg>" +
+      '<span class="sidebar-link-text">User Management</span>';
+    settingsLink.parentNode.insertBefore(link, settingsLink.nextSibling);
+  }
+
+  function applyAdminPermissions(admin) {
+    const permissions = admin.permissions || [];
+    const isOwner = admin.role === "owner";
+
+    if (admin.fullName) localStorage.setItem("landladyName", admin.fullName);
+    if (admin.email) localStorage.setItem("landladyEmail", admin.email);
+    updateLandladyDisplayName();
+
+    document.querySelectorAll(".app-sidebar .sidebar-link[data-page]").forEach((link) => {
+      const area = PAGE_AREAS[link.dataset.page];
+      if (area && !permissions.includes(area)) link.style.display = "none";
+    });
+
+    if (isOwner) {
+      addUsersLink();
+      highlightActiveSidebarLink();
+    }
+
+    // Hide group headings whose links are all denied.
+    document.querySelectorAll(".app-sidebar .sidebar-group").forEach((group) => {
+      const visible = [...group.querySelectorAll(".sidebar-link")].some(
+        (link) => link.style.display !== "none"
+      );
+      group.style.display = visible ? "" : "none";
+    });
+
+    // UI hiding is not security — the server also returns 403.
+    const currentPage = window.location.pathname.split("/").pop();
+    if (currentPage === "users.html" && !isOwner) {
+      window.location.replace("dashboard.html");
+    }
+  }
+
+  async function loadAdminPermissions() {
+    const token = localStorage.getItem("landladyToken");
+    if (!token) return;
+    try {
+      const res = await fetch(`${window.APP_CONFIG.API_BASE}/api/landlady/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401 || res.status === 403) {
+        // Deactivated or demoted: end the admin session immediately.
+        localStorage.removeItem("landladyToken");
+        window.location.replace("login.html");
+        return;
+      }
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.admin) applyAdminPermissions(data.admin);
+    } catch (err) {
+      // Network failure: leave the sidebar as-is; page scripts report errors.
+    }
+  }
+
   function init() {
     // 1. Only inject if elements are NOT already in the DOM (prevents DOM destruction/flicker)
     if (!document.getElementById("landlady-app-sidebar")) {
@@ -290,6 +377,7 @@
     attachLogoutHandler();
     attachMobileSidebarToggle();
     updateLandladyDisplayName();
+    loadAdminPermissions();
 
     // 4. Listen for popstate and hash changes
     window.addEventListener("hashchange", () => {

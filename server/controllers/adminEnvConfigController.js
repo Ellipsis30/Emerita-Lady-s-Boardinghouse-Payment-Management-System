@@ -12,6 +12,7 @@
 
 const runtimeEnv = require("../config/runtimeEnv");
 const { isEnabled } = require("../config/featureFlags");
+const developerApproval = require("../utils/developerApproval");
 const logActivity = require("../utils/logActivity");
 
 const FLAG_BY_GROUP = Object.fromEntries(
@@ -38,6 +39,15 @@ exports.updateConfig = async (req, res) => {
     ...Object.keys(updates && typeof updates === "object" ? updates : {}),
     ...(Array.isArray(clear) ? clear : []),
   ];
+  // Every editable group is an external API, so any credential change needs the unlock.
+  if (touched.length && !developerApproval.isUnlocked()) {
+    return res.status(409).json({
+      code: "DEVELOPER_APPROVAL_REQUIRED",
+      message:
+        "External APIs are locked. Get developer approval in Technical Settings before changing credentials.",
+    });
+  }
+
   const locked = lockedKeys(touched);
 
   if (locked.length) {

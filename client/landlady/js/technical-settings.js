@@ -6,10 +6,13 @@ const token = localStorage.getItem("landladyToken");
     const API_BASE = window.APP_CONFIG.API_BASE;
     const API_FLAGS = `${API_BASE}/api/admin/feature-flags`;
     const API_ENV = `${API_BASE}/api/admin/env-config`;
+    const API_APPROVAL = `${API_BASE}/api/developer-approval`;
 
     const FLAG_LABELS = {};
     const flagStates = {};
     let envGroups = [];
+    // Server-owned unlock state for external API changes.
+    let approval = { unlocked: false, unlockedUntil: null, pending: false };
 
     const FLAG_DESCRIPTIONS = {
       reservation: "Controls room reservation and reservation status APIs.",
@@ -112,7 +115,14 @@ const token = localStorage.getItem("landladyToken");
       const checkbox = document.getElementById(`toggle-${flagKey}`);
       const badge = document.getElementById(`badge-${flagKey}`);
       const label = FLAG_LABELS[flagKey] || flagKey;
-      const isExternal = (FLAG_DESCRIPTIONS[flagKey] || "").startsWith("EXTERNAL API");
+      const isExternal = isExternalFlag(flagKey);
+
+      // Turning an external API OFF needs the developer's approval first.
+      if (!newStatus && isExternal && !approval.unlocked) {
+        checkbox.checked = true;
+        askForApproval(`Turning OFF ${label} needs developer approval.`);
+        return;
+      }
 
       // Turning something OFF is the risky direction: make the effect explicit.
       if (!newStatus) {
@@ -138,7 +148,14 @@ const token = localStorage.getItem("landladyToken");
         });
 
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "Failed to update feature setting.");
+        if (!res.ok) {
+          if (data.code === "DEVELOPER_APPROVAL_REQUIRED") {
+            checkbox.checked = !newStatus;
+            askForApproval(data.message);
+            return;
+          }
+          throw new Error(data.message || "Failed to update feature setting.");
+        }
 
         // Update badge UI
         if (badge) {
@@ -204,7 +221,8 @@ const token = localStorage.getItem("landladyToken");
       container.innerHTML = groups.map((group) => {
         const statusClass = group.configured ? "on" : "off";
         const statusText = group.configured ? "Configured" : "Fallback";
-        const locked = flagStates[group.flag] === true;
+        const lockReason = envLockReason(group);
+        const locked = Boolean(lockReason);
 
         const fields = group.fields.map((field) => {
           const inputId = `env-${field.key}`;
@@ -254,7 +272,7 @@ const token = localStorage.getItem("landladyToken");
               </span>
             </summary>
             <div class="env-group-body">
-              <div class="env-lock" ${locked ? "" : "hidden"}>🔒 Turn OFF the <strong>${escapeHtml(group.label)}</strong> switch in Feature Flags before editing these credentials.</div>
+              <div class="env-lock" ${locked ? "" : "hidden"}>${escapeHtml(lockReason)}</div>
               <div class="env-fields">${fields}</div>
               <div class="env-actions">
                 <button type="button" class="env-btn primary" onclick="saveEnvGroup('${group.key}')" ${locked ? "disabled" : ""}>Save ${escapeHtml(group.label)}</button>
@@ -277,13 +295,28 @@ const token = localStorage.getItem("landladyToken");
 
     function refreshEnvLocks() {
       document.querySelectorAll("details.env-group").forEach((details) => {
-        const locked = flagStates[details.dataset.flag] === true;
+        const flag = details.dataset.flag;
+        const reason = envLockReason({ flag, label: FLAG_LABELS[flag] || flag });
+        const locked = Boolean(reason);
         details.querySelectorAll(".env-input, .env-clear, .env-btn").forEach((control) => {
           control.disabled = locked;
         });
         const note = details.querySelector(".env-lock");
-        if (note) note.hidden = !locked;
+        if (note) {
+          note.textContent = reason;
+          note.hidden = !locked;
+        }
       });
+    }
+
+    function envLockReason(group) {
+      if (!approval.unlocked) {
+        return "🔒 External APIs are locked. Get developer approval in the Feature Flags tab before editing credentials.";
+      }
+      if (flagStates[group.flag] === true) {
+        return `🔒 Turn OFF the ${FLAG_LABELS[group.flag] || group.label} switch in Feature Flags before editing these credentials.`;
+      }
+      return "";
     }
 
     async function saveEnvGroup(groupKey) {
@@ -291,6 +324,10 @@ const token = localStorage.getItem("landladyToken");
       if (!group) return;
 
       const meta = envGroups.find((item) => item.key === groupKey);
+      if (!approval.unlocked) {
+        askForApproval("Editing external API credentials needs developer approval.");
+        return;
+      }
       if (meta && flagStates[meta.flag] === true) {
         showAlert(`Turn OFF the ${escapeHtml(FLAG_LABELS[meta.flag] || meta.label)} switch in Feature Flags before editing its credentials.`, false);
         return;
@@ -319,6 +356,10 @@ const token = localStorage.getItem("landladyToken");
 
     async function clearEnvKey(key) {
       const meta = envGroups.find((item) => item.fields.some((field) => field.key === key));
+      if (!approval.unlocked) {
+        askForApproval("Editing external API credentials needs developer approval.");
+        return;
+      }
       if (meta && flagStates[meta.flag] === true) {
         showAlert(`Turn OFF the ${escapeHtml(FLAG_LABELS[meta.flag] || meta.label)} switch in Feature Flags before editing its credentials.`, false);
         return;
@@ -350,7 +391,13 @@ const token = localStorage.getItem("landladyToken");
         }
 
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "Failed to save environment configuration.");
+        if (!res.ok) {
+          if (data.code === "DEVELOPER_APPROVAL_REQUIRED") {
+            askForApproval(data.message);
+            return;
+          }
+          throw new Error(data.message || "Failed to save environment configuration.");
+        }
 
         renderEnvConfig(data.groups || []);
         showAlert(data.message || "Configuration saved and applied.", true);
@@ -361,6 +408,98 @@ const token = localStorage.getItem("landladyToken");
         controls.forEach((control) => { control.disabled = false; });
         refreshEnvLocks();
       }
+    }
+
+    // ── Developer approval for external API changes ─────────────────────────
+    function isExternalFlag(flagKey) {
+      return (FLAG_DESCRIPTIONS[flagKey] || "").startsWith("EXTERNAL API");
+    }
+
+    function askForApproval(reason) {
+      if (approval.pending) {
+        showAlert("Waiting for the developer to approve. This page updates automatically.", false);
+        return;
+      }
+      if (!window.confirm(`${reason}\n\nRequest developer approval now?`)) return;
+      requestApproval();
+    }
+
+    async function requestApproval() {
+      try {
+        const res = await fetch(`${API_APPROVAL}/request`, {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Could not request approval.");
+        approval = data;
+        renderApprovalBanner();
+        showAlert(escapeHtml(
+          data.emailSimulated
+            ? "Email is in mock mode, so nothing was sent. Open the approve link printed in the server terminal."
+            : (data.message || "Approval request sent to the developer.")
+        ), true);
+      } catch (err) {
+        showAlert(`Approval request failed: ${escapeHtml(err.message)}`, false);
+      }
+    }
+
+    async function lockExternalApis() {
+      try {
+        const res = await fetch(`${API_APPROVAL}/lock`, {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Could not lock external APIs.");
+        approval = data;
+        renderApprovalBanner();
+        refreshEnvLocks();
+        showAlert("External APIs locked.", true);
+      } catch (err) {
+        showAlert(`Failed to lock: ${escapeHtml(err.message)}`, false);
+      }
+    }
+
+    async function refreshApproval() {
+      try {
+        const res = await fetch(`${API_APPROVAL}/status`, {
+          headers: { "Authorization": `Bearer ${token}` }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const wasUnlocked = approval.unlocked;
+        approval = data;
+        renderApprovalBanner();
+        refreshEnvLocks();
+        if (!wasUnlocked && data.unlocked) {
+          showAlert("Developer approved. External APIs are unlocked.", true);
+        }
+      } catch (err) {
+        console.error("Approval status error:", err);
+      }
+    }
+
+    function renderApprovalBanner() {
+      const box = document.getElementById("approval-banner");
+      if (!box) return;
+
+      if (approval.unlocked) {
+        const time = approval.unlockedUntil
+          ? new Date(approval.unlockedUntil).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+          : "";
+        box.className = "approval-banner unlocked";
+        box.innerHTML = `<span>🔓 External APIs unlocked${time ? ` until ${escapeHtml(time)}` : ""}. You can turn them OFF or edit their credentials.</span><button type="button" class="env-btn" id="btn-lock-external">Lock now</button>`;
+        document.getElementById("btn-lock-external").onclick = lockExternalApis;
+      } else if (approval.pending) {
+        box.className = "approval-banner pending";
+        box.innerHTML = `<span>⏳ Waiting for the developer to approve external API changes. This page updates automatically.</span>`;
+      } else {
+        box.className = "approval-banner locked";
+        box.innerHTML = `<span>🔒 External APIs are locked. Turning one OFF or editing its credentials needs developer approval.</span><button type="button" class="env-btn" id="btn-request-approval">Request approval</button>`;
+        document.getElementById("btn-request-approval").onclick = requestApproval;
+      }
+      box.hidden = false;
     }
 
     async function handleLogout() {
@@ -413,4 +552,6 @@ const token = localStorage.getItem("landladyToken");
       });
     })();
 
-    loadFlags().then(loadEnvConfig);
+    refreshApproval().then(loadFlags).then(loadEnvConfig);
+    // Poll so the page unlocks itself the moment the developer approves.
+    setInterval(refreshApproval, 10000);

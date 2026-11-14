@@ -86,6 +86,23 @@ const LABELS = {
   openstreetmap:        "OpenStreetMap Map Display (External API)",
 };
 
+// External API flags: turning one OFF, or editing its credentials,
+// needs developer approval. Internal flags stay freely togglable.
+const EXTERNAL_FLAGS = [
+  "recaptcha",
+  "email_service",
+  "google_calendar",
+  "cloudinary",
+  "ocr_space",
+  "google_auth",
+  "stripe",
+  "openstreetmap",
+];
+
+function isExternalFlag(flagName) {
+  return EXTERNAL_FLAGS.includes(flagName);
+}
+
 // ─────────────────────────────────────────────────────────────
 // Read the current flags from disk.
 // Falls back to DEFAULTS if the file is missing or corrupted.
@@ -149,4 +166,12 @@ function isEnabled(flagName) {
   return flags[flagName] !== false;
 }
 
-module.exports = { readFlags, writeFlags, isEnabled, DEFAULTS, LABELS };
+module.exports = {
+  readFlags,
+  writeFlags,
+  isEnabled,
+  isExternalFlag,
+  EXTERNAL_FLAGS,
+  DEFAULTS,
+  LABELS,
+};

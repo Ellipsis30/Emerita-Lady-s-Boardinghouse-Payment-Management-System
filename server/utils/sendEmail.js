@@ -14,6 +14,8 @@ const { isEnabled } = require("../config/featureFlags");
  * @param {string} options.to      - Recipient email address
  * @param {string} options.subject - Email subject line
  * @param {string} options.html    - HTML body of the email
+ * @param {boolean} options.bypassKillSwitch - Send even when email_service is OFF
+ *   (used by developer approval: turning email OFF must not block its own approval)
  * @returns {Promise<Object>} Resolves when sent or simulated successfully
  */
 // One transporter for the process — creating a new SMTP connection per email
@@ -41,8 +43,8 @@ function resetTransporter() {
   transporter = null;
 }
 
-const sendEmail = async ({ to, subject, html }) => {
-  const isKillSwitchActive = !isEnabled("email_service");
+const sendEmail = async ({ to, subject, html, bypassKillSwitch = false }) => {
+  const isKillSwitchActive = !bypassKillSwitch && !isEnabled("email_service");
   const user = process.env.EMAIL_USER;
   const pass = process.env.EMAIL_PASS;
   const isConfigMissing = !user || !pass || user.trim() === "" || pass.trim() === "";

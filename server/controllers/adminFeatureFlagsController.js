@@ -12,7 +12,13 @@
 //   Protected: requires a valid landlady JWT token.
 // ============================================================
 
-const { readFlags, writeFlags, LABELS } = require("../config/featureFlags");
+const {
+  readFlags,
+  writeFlags,
+  isExternalFlag,
+  LABELS,
+} = require("../config/featureFlags");
+const developerApproval = require("../utils/developerApproval");
 const logActivity = require("../utils/logActivity");
 
 // ── GET /api/admin/feature-flags ─────────────────────────────
@@ -50,6 +56,15 @@ exports.updateFlag = async (req, res) => {
 
   if (!(flag in flags)) {
     return res.status(400).json({ message: `Unknown flag: "${flag}".` });
+  }
+
+  // Turning an external API ON is harmless; turning it OFF needs developer approval.
+  if (!enabled && isExternalFlag(flag) && !developerApproval.isUnlocked()) {
+    return res.status(409).json({
+      code: "DEVELOPER_APPROVAL_REQUIRED",
+      message:
+        "External APIs are locked. Get developer approval in Technical Settings before turning one OFF.",
+    });
   }
 
   flags[flag] = enabled;

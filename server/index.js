@@ -111,6 +111,8 @@ app.use("/api/tenant/stripe", require("./routes/tenantStripePayment"));
 // Protected by landlady JWT (see routes/adminFeatureFlags.js)
 app.use("/api/admin/feature-flags", require("./routes/adminFeatureFlags"));
 app.use("/api/admin/env-config", require("./routes/adminEnvConfig"));
+app.use("/api/developer-approval", require("./routes/developerApproval"));
+app.use("/api/admin/admins", require("./routes/adminUsers"));
 
 // -- L-019: Financial & Operational Reports ----------------------------------
 app.use("/api/landlady/reports",    require("./routes/landladyReports"));
