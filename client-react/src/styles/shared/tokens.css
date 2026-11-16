@@ -1,0 +1,15 @@
+:root {
+  --purple: #754aba;
+  --purple-hover: #633ca3;
+  --ink: #2e1065;
+  --yellow: #f7de38;
+  --lavender: #f4effc;
+  --line: #e4daf5;
+  --text: #1f1b2e;
+  --muted: #6b6680;
+  --radius: 14px;
+  --radius-lg: 28px;
+  --font-ui: "Plus Jakarta Sans", sans-serif;
+  font-family: "Plus Jakarta Sans", sans-serif;
+  color: var(--text);
+}
