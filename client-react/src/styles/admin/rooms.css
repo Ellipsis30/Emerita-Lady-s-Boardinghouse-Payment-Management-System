@@ -1,0 +1,285 @@
+.admin-rooms .page-heading {
+display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 22px;
+}
+
+.admin-rooms h1 {
+font-size: 24px; margin-bottom: 6px;
+}
+
+.admin-rooms .subheading {
+color: var(--a-ink-secondary); font-size: 14px; line-height: 1.5; max-width: 720px;
+}
+
+.admin-rooms .card-head {
+display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+}
+
+.admin-rooms .card-title {
+font-size: 16px; font-weight: 700; margin-bottom: 4px;
+}
+
+.admin-rooms .card-subtitle {
+color: var(--a-ink-secondary); font-size: 13px; line-height: 1.5;
+}
+
+.admin-rooms label {
+display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--a-ink-primary);
+}
+
+.admin-rooms input,
+.admin-rooms select,
+.admin-rooms textarea {
+width: 100%;
+      min-height: 42px;
+      padding: 9px 12px;
+      background: #fff;
+      color: var(--a-ink-primary);
+      border: 1px solid var(--a-border-light);
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.admin-rooms textarea {
+min-height: 74px; resize: vertical;
+}
+
+.admin-rooms input:focus,
+.admin-rooms select:focus,
+.admin-rooms textarea:focus {
+outline: none;
+      border-color: var(--a-purple);
+      box-shadow: 0 0 0 3px rgba(117, 74, 186, .14);
+}
+
+.admin-rooms .form-grid {
+display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+}
+
+.admin-rooms .form-grid .wide {
+grid-column: 1 / -1;
+}
+
+.admin-rooms .btn-action {
+min-height: 40px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.admin-rooms .btn-action:disabled {
+opacity: .55; cursor: not-allowed;
+}
+
+.admin-rooms .btn-primary {
+background: var(--a-purple); color: #fff;
+}
+
+.admin-rooms .btn-primary:hover:not(:disabled) {
+background: var(--a-purple-hover);
+}
+
+.admin-rooms .btn-ghost {
+background: #fff; color: var(--a-ink-primary); border-color: var(--a-border-light);
+}
+
+.admin-rooms .btn-ghost:hover {
+border-color: var(--a-purple); color: var(--a-purple);
+}
+
+.admin-rooms .btn-small {
+min-height: 34px; padding: 7px 12px; font-size: 12px;
+}
+
+.admin-rooms .btn-danger {
+background: #fff; color: #b4232f; border-color: #f0c7cb;
+}
+
+.admin-rooms .btn-danger:hover {
+background: #fff1f1; border-color: #e3aeb4;
+}
+
+.admin-rooms .alert {
+padding: 13px 16px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 18px;
+      border-radius: 12px;
+      color: #8d1e28;
+      background: #fff1f1;
+      border: 1px solid #f0c7cb;
+}
+
+.admin-rooms .alert.success {
+color: #166534; background: #eaf7f0; border-color: #bfe6d2;
+}
+
+.admin-rooms .state {
+padding: 18px;
+      border-radius: 12px;
+      background: #faf9fd;
+      border: 1px dashed var(--a-border-light);
+      font-size: 13px;
+      color: var(--a-ink-secondary);
+}
+
+.admin-rooms .summary-chips {
+display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+}
+
+.admin-rooms .summary-chip {
+display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: #faf9fd;
+      border: 1px solid var(--a-card-border);
+      color: var(--a-ink-secondary);
+      font-size: 12px;
+      font-weight: 600;
+}
+
+.admin-rooms .summary-chip strong {
+color: var(--a-ink-primary);
+}
+
+.admin-rooms .table-wrap {
+overflow-x: auto;
+      border: 1px solid var(--a-card-border);
+      border-radius: 14px;
+      background: #fff;
+}
+
+.admin-rooms table {
+width: 100%; border-collapse: collapse; min-width: 820px;
+}
+
+.admin-rooms th,
+.admin-rooms td {
+padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--a-card-border); font-size: 13px; vertical-align: middle;
+}
+
+.admin-rooms th {
+color: var(--a-ink-secondary); background: #faf9fd; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700;
+}
+
+.admin-rooms tbody tr:last-child td {
+border-bottom: 0;
+}
+
+.admin-rooms tbody tr:hover {
+background: #fdfcff;
+}
+
+.admin-rooms .room-name {
+font-weight: 700; display: block;
+}
+
+.admin-rooms .room-desc {
+display: block; color: var(--a-ink-secondary); font-size: 12px; margin-top: 2px; max-width: 220px;
+}
+
+.admin-rooms .rent {
+font-weight: 700; white-space: nowrap;
+}
+
+.admin-rooms .status,
+.admin-rooms .type-tag {
+display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      text-transform: capitalize;
+}
+
+.admin-rooms .status.available {
+color: #166534; background: #eaf7f0;
+}
+
+.admin-rooms .status.occupied {
+color: #6b3fa0; background: #f1e9fb;
+}
+
+.admin-rooms .status.maintenance {
+color: #9a5b06; background: #fff7e8;
+}
+
+.admin-rooms .status.locked {
+color: #52636b; background: #edf1f2;
+}
+
+.admin-rooms .type-tag {
+color: #5b4a7a; background: #f4f1fb; border: 1px solid #e8e0f6;
+}
+
+.admin-rooms .row-actions {
+display: flex; flex-wrap: wrap; gap: 6px;
+}
+
+.admin-rooms .muted {
+color: var(--a-ink-muted);
+}
+
+.admin-rooms .modal-overlay {
+position: fixed;
+      inset: 0;
+      background: rgba(30, 23, 46, .5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+}
+
+.admin-rooms .modal-overlay.show {
+display: flex;
+}
+
+.admin-rooms .modal-card {
+background: #fff;
+      border-radius: 18px;
+      max-width: 640px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(30, 23, 46, .22);
+}
+
+.admin-rooms .modal-title {
+font-size: 19px; font-weight: 800; margin-bottom: 5px;
+}
+
+.admin-rooms .modal-subtitle {
+font-size: 13px; color: var(--a-ink-secondary); margin-bottom: 20px;
+}
+
+.admin-rooms .modal-actions {
+display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px;
+}
+
+.admin-rooms [hidden] {
+display: none !important;
+}

@@ -1,0 +1,328 @@
+.admin-transactions .page-header {
+display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+}
+
+.admin-transactions .page-title {
+font-size: 22px; font-weight: 700;
+}
+
+.admin-transactions .page-subtitle {
+font-size: 13px; color: var(--a-muted); margin-top: 3px;
+}
+
+.admin-transactions .btn-qr {
+display: inline-flex; align-items: center; gap: 8px;
+      background: #754aba; color: #fff;
+      padding: 10px 18px; border-radius: 10px;
+      font-size: 13px; font-weight: 700; border: none;
+      cursor: pointer; box-shadow: 0 4px 12px rgba(117,74,186,0.25);
+      transition: background .2s;
+      white-space: nowrap;
+}
+
+.admin-transactions .btn-qr:hover {
+background: #5e3a99;
+}
+
+.admin-transactions .metric-grid {
+display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px;
+}
+
+.admin-transactions .metric-card {
+background: var(--a-paper); border: 1px solid var(--a-line); border-radius: 10px;
+      padding: 18px 20px; display: flex; flex-direction: column; gap: 6px;
+}
+
+.admin-transactions .metric-card.teal {
+border-color: rgba(8,126,117,.3); background: var(--a-teal-lt);
+}
+
+.admin-transactions .metric-card.amber {
+border-color: rgba(166,91,8,.2); background: #fffbeb;
+}
+
+.admin-transactions .metric-card.slate {
+border-color: var(--a-line); background: #f8fafc;
+}
+
+.admin-transactions .metric-icon {
+font-size: 20px;
+}
+
+.admin-transactions .metric-val {
+font-size: 26px; font-weight: 800; color: var(--a-ink); line-height: 1;
+}
+
+.admin-transactions .metric-lbl {
+font-size: 11px; font-weight: 700; color: var(--a-muted); text-transform: uppercase; letter-spacing: .4px;
+}
+
+.admin-transactions .metric-sub {
+font-size: 11px; color: var(--a-muted); margin-top: 2px;
+}
+
+.admin-transactions .filter-card {
+background: var(--a-paper); border: 1px solid var(--a-line); border-radius: 10px;
+      padding: 16px 20px; margin-bottom: 20px;
+}
+
+.admin-transactions .filter-grid {
+display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px;
+}
+
+.admin-transactions .filter-group label {
+font-size: 11px; font-weight: 700; color: var(--a-muted); text-transform: uppercase; letter-spacing: .5px; display: block; margin-bottom: 5px;
+}
+
+.admin-transactions .filter-group select,
+.admin-transactions .filter-group input {
+width: 100%; padding: 8px 10px; font-size: 13px;
+      border: 1px solid var(--a-line); border-radius: 6px; color: var(--a-ink);
+      background: var(--a-paper); transition: border-color .15s;
+}
+
+.admin-transactions .filter-group select:focus,
+.admin-transactions .filter-group input:focus {
+outline: none; border-color: var(--a-teal);
+}
+
+.admin-transactions .filter-actions {
+display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap;
+}
+
+.admin-transactions .btn-primary {
+padding: 8px 18px; background: var(--a-teal); color: #fff;
+      border: none; border-radius: 6px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: background .15s;
+}
+
+.admin-transactions .btn-primary:hover {
+background: #065e57;
+}
+
+.admin-transactions .btn-outline {
+padding: 8px 18px; background: transparent; color: var(--a-muted);
+      border: 1px solid var(--a-line); border-radius: 6px; font-size: 13px;
+      font-weight: 600; cursor: pointer; transition: all .15s;
+}
+
+.admin-transactions .btn-outline:hover {
+border-color: var(--a-ink); color: var(--a-ink);
+}
+
+.admin-transactions .table-card {
+background: var(--a-paper); border: 1px solid var(--a-line); border-radius: 10px;
+      overflow: hidden; margin-bottom: 24px;
+}
+
+.admin-transactions .table-header {
+padding: 16px 20px; border-bottom: 1px solid var(--a-line);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+
+.admin-transactions .table-title {
+font-size: 15px; font-weight: 700; color: var(--a-ink);
+}
+
+.admin-transactions .table-desc {
+font-size: 12px; color: var(--a-muted);
+}
+
+.admin-transactions .table-wrapper {
+overflow-x: auto;
+}
+
+.admin-transactions table {
+width: 100%; border-collapse: collapse;
+}
+
+.admin-transactions thead th {
+background: #f8fafc; padding: 11px 14px; text-align: left;
+      font-size: 11px; font-weight: 700; color: var(--a-muted);
+      text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--a-line);
+      white-space: nowrap;
+}
+
+.admin-transactions tbody tr {
+border-bottom: 1px solid #f1f5f9; transition: background .1s;
+}
+
+.admin-transactions tbody tr:last-child {
+border-bottom: none;
+}
+
+.admin-transactions tbody tr:hover {
+background: #f8fafc;
+}
+
+.admin-transactions tbody td {
+padding: 11px 14px; font-size: 13px; color: var(--a-ink); vertical-align: middle;
+}
+
+.admin-transactions .cell-mono {
+font-family: 'Courier New', monospace; font-size: 12px; font-weight: 600;
+}
+
+.admin-transactions .status-pill {
+display: inline-block; padding: 3px 8px; border-radius: 12px;
+      font-size: 11px; font-weight: 700; text-transform: capitalize;
+}
+
+.admin-transactions .status-pill.rent {
+background: #e0f2fe; color: #0369a1;
+}
+
+.admin-transactions .status-pill.reservation {
+background: #fef3c7; color: #92400e;
+}
+
+.admin-transactions .status-pill.other {
+background: #f1f5f9; color: #475569;
+}
+
+.admin-transactions .status-pill.cash {
+background: #dcfce7; color: #166534; text-transform: uppercase;
+}
+
+.admin-transactions .status-pill.bank {
+background: #ede9fe; color: #5b21b6; text-transform: uppercase;
+}
+
+.admin-transactions .status-pill.qr {
+background: #e0e7ff; color: #3730a3; text-transform: uppercase;
+}
+
+.admin-transactions .status-pill.locked {
+background: #fee2e2; color: #991b1b;
+}
+
+.admin-transactions .btn-receipt {
+padding: 5px 10px; background: transparent; border: 1px solid var(--a-line);
+      border-radius: 5px; font-size: 11px; font-weight: 600; color: var(--a-teal);
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+      transition: all .15s;
+}
+
+.admin-transactions .btn-receipt:hover {
+border-color: var(--a-teal); background: var(--a-teal-lt);
+}
+
+.admin-transactions .pagination {
+display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-top: 1px solid var(--a-line); flex-wrap: wrap; gap: 10px;
+}
+
+.admin-transactions .page-info {
+font-size: 13px; color: var(--a-muted);
+}
+
+.admin-transactions .page-btns {
+display: flex; gap: 6px;
+}
+
+.admin-transactions .page-btn {
+padding: 6px 12px; background: transparent; border: 1px solid var(--a-line);
+      border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--a-ink);
+      cursor: pointer; transition: all .15s;
+}
+
+.admin-transactions .page-btn:hover:not(:disabled) {
+border-color: var(--a-teal); color: var(--a-teal);
+}
+
+.admin-transactions .page-btn:disabled {
+color: var(--a-muted); cursor: not-allowed; opacity: .5;
+}
+
+.admin-transactions .page-btn.active {
+background: var(--a-teal); color: #fff; border-color: var(--a-teal);
+}
+
+.admin-transactions .state-box {
+text-align: center; padding: 50px 24px; color: var(--a-muted);
+}
+
+.admin-transactions .state-box .icon {
+font-size: 36px; margin-bottom: 10px;
+}
+
+.admin-transactions .state-box .ttl {
+font-size: 15px; font-weight: 700; color: var(--a-ink); margin-bottom: 4px;
+}
+
+.admin-transactions .state-box .msg {
+font-size: 13px;
+}
+
+.admin-transactions .modal-backdrop {
+display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.45); z-index: 1000;
+      align-items: center; justify-content: center;
+}
+
+.admin-transactions .modal-backdrop.open {
+display: flex;
+}
+
+.admin-transactions .modal-card {
+background: var(--a-paper); border-radius: 14px;
+      padding: 28px; width: min(560px, 94vw);
+      box-shadow: 0 20px 60px rgba(0,0,0,.2);
+      max-height: 90vh; overflow-y: auto;
+}
+
+.admin-transactions .modal-title {
+font-size: 18px; font-weight: 700; margin-bottom: 4px;
+}
+
+.admin-transactions .modal-sub {
+font-size: 13px; color: var(--a-muted); margin-bottom: 20px;
+}
+
+.admin-transactions .modal-section {
+margin-bottom: 20px;
+}
+
+.admin-transactions .modal-section h4 {
+font-size: 13px; font-weight: 700; color: var(--a-muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px;
+}
+
+.admin-transactions .form-row {
+display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+}
+
+.admin-transactions .form-group {
+display: flex; flex-direction: column; gap: 5px;
+}
+
+.admin-transactions .form-group label {
+font-size: 11px; font-weight: 700; color: var(--a-muted); text-transform: uppercase; letter-spacing: .4px;
+}
+
+.admin-transactions .form-group input,
+.admin-transactions .form-group textarea {
+padding: 8px 10px; border: 1px solid var(--a-line); border-radius: 6px;
+      font-size: 13px; color: var(--a-ink); background: var(--a-paper);
+}
+
+.admin-transactions .form-group input:focus,
+.admin-transactions .form-group textarea:focus {
+outline: none; border-color: var(--a-teal);
+}
+
+.admin-transactions .form-group textarea {
+resize: vertical; min-height: 70px;
+}
+
+.admin-transactions .qr-preview {
+width: 100px; height: 100px; object-fit: contain; border: 1px solid var(--a-line); border-radius: 8px; margin-top: 6px; display: none;
+}
+
+.admin-transactions .modal-footer {
+display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; border-top: 1px solid var(--a-line); padding-top: 16px;
+}

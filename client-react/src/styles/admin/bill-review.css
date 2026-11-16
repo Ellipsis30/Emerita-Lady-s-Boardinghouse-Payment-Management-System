@@ -1,0 +1,283 @@
+.admin-bill-review .page-heading {
+margin-bottom: 22px;
+}
+
+.admin-bill-review h1 {
+font-size: 24px;
+      margin-bottom: 5px;
+}
+
+.admin-bill-review .subheading {
+color: var(--a-muted);
+      font-size: 14px;
+}
+
+.admin-bill-review .card {
+background: var(--a-paper);
+      border: 1px solid var(--a-line);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 18px;
+}
+
+.admin-bill-review .field-label {
+display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--a-muted);
+}
+
+.admin-bill-review select,
+.admin-bill-review input {
+width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 1px solid #bdcacc;
+      border-radius: 5px;
+      background: #fff;
+      color: var(--a-ink);
+}
+
+.admin-bill-review input[readonly] {
+background: #f7faf9;
+}
+
+.admin-bill-review .summary-grid {
+display: grid;
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+}
+
+.admin-bill-review .summary-item {
+padding: 12px;
+      background: #f8faf9;
+      border: 1px solid var(--a-line);
+      border-radius: 5px;
+}
+
+.admin-bill-review .summary-label {
+display: block;
+      color: var(--a-muted);
+      font-size: 11px;
+      margin-bottom: 5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+}
+
+.admin-bill-review .summary-value {
+font-size: 16px;
+      font-weight: 700;
+      word-break: break-word;
+}
+
+.admin-bill-review .review-status {
+display: inline-block;
+      margin-top: 14px;
+      padding: 4px 9px;
+      border-radius: 15px;
+      background: #fff5e8;
+      color: var(--a-amber);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: capitalize;
+}
+
+.admin-bill-review .section-heading {
+display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+}
+
+.admin-bill-review .section-title {
+font-size: 17px;
+      font-weight: 700;
+}
+
+.admin-bill-review .line-list,
+.admin-bill-review .fee-editor-list {
+display: flex;
+      flex-direction: column;
+      gap: 10px;
+}
+
+.admin-bill-review .line-row,
+.admin-bill-review .fee-row {
+display: grid;
+      grid-template-columns: 1fr 150px 90px;
+      gap: 10px;
+      align-items: end;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--a-line);
+}
+
+.admin-bill-review .fee-row {
+grid-template-columns: 1fr 110px 90px;
+}
+
+.admin-bill-review .line-name {
+display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+}
+
+.admin-bill-review .line-name-main {
+font-weight: 700;
+}
+
+.admin-bill-review .line-name-detail {
+color: var(--a-muted);
+      font-size: 12px;
+}
+
+.admin-bill-review .line-amount {
+text-align: right;
+      font-weight: 650;
+      align-self: center;
+}
+
+.admin-bill-review .fee-heading {
+display: grid;
+      grid-template-columns: 1fr 110px 90px;
+      gap: 10px;
+      color: var(--a-muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+}
+
+.admin-bill-review .total-row {
+display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 16px;
+      font-size: 16px;
+      font-weight: 700;
+}
+
+.admin-bill-review .actions {
+display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+}
+
+.admin-bill-review .btn {
+padding: 8px 13px;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+}
+
+.admin-bill-review .btn-primary {
+background: var(--a-teal);
+      color: #fff;
+}
+
+.admin-bill-review .btn-primary:hover {
+background: #06655e;
+}
+
+.admin-bill-review .btn-outline {
+background: #fff;
+      color: var(--a-ink);
+      border-color: var(--a-line);
+}
+
+.admin-bill-review .btn-outline:hover {
+border-color: var(--a-teal);
+      color: var(--a-teal);
+}
+
+.admin-bill-review .btn-danger {
+background: #fff1f1;
+      color: var(--a-red);
+      border-color: #f0c7cb;
+}
+
+.admin-bill-review .state,
+.admin-bill-review .alert {
+padding: 15px;
+      border: 1px solid var(--a-line);
+      border-radius: 5px;
+      font-size: 13px;
+      line-height: 1.5;
+}
+
+.admin-bill-review .state {
+color: var(--a-muted);
+      background: var(--a-paper);
+}
+
+.admin-bill-review .alert {
+color: var(--a-red);
+      background: #fff1f1;
+      border-color: #f0c7cb;
+      margin-bottom: 16px;
+}
+
+.admin-bill-review .success {
+color: var(--a-green);
+      background: #eaf7f0;
+      border-color: #bfe5cd;
+}
+
+.admin-bill-review .warning-box {
+background: #fffaf0;
+      border: 1px solid #f1dfa7;
+      color: #7a5207;
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-top: 16px;
+      font-size: 13px;
+}
+
+.admin-bill-review .settings-grid {
+display: grid;
+      grid-template-columns: repeat(3, minmax(140px, 1fr));
+      gap: 12px;
+}
+
+.admin-bill-review .policy {
+margin-top: 16px;
+      padding: 12px 14px;
+      background: #f8faf9;
+      border: 1px solid var(--a-line);
+      border-radius: 5px;
+      line-height: 1.55;
+      font-size: 13px;
+}
+
+.admin-bill-review [hidden] {
+display: none !important;
+}
+
+@media (max-width: 700px) {
+.admin-bill-review .summary-grid {
+grid-template-columns: repeat(2, minmax(120px, 1fr));
+}
+
+.admin-bill-review .settings-grid {
+grid-template-columns: 1fr;
+}
+
+.admin-bill-review .fee-heading {
+display: none;
+}
+
+.admin-bill-review .line-row,
+.admin-bill-review .fee-row {
+grid-template-columns: 1fr 110px 78px;
+}
+}

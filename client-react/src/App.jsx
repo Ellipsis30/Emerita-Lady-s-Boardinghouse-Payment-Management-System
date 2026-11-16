@@ -15,6 +15,12 @@ import UnitLease from './pages/tenant/UnitLease.jsx';
 import Reservation from './pages/tenant/Reservation.jsx';
 import Notifications from './pages/tenant/Notifications.jsx';
 import Profile from './pages/tenant/Profile.jsx';
+import AdminLayout from './components/AdminLayout.jsx';
+import AdminLogin from './pages/admin/Login.jsx';
+import AdminForgotPassword from './pages/admin/ForgotPassword.jsx';
+import AdminVerifyResetCode from './pages/admin/VerifyResetCode.jsx';
+import AdminResetPassword from './pages/admin/ResetPassword.jsx';
+import AdminDashboard from './pages/admin/Dashboard.jsx';
 
 export default function App() {
   return (
@@ -29,6 +35,12 @@ export default function App() {
       <Route path="/verify-reset-code" element={<VerifyResetCode />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
+      {/* Admin auth */}
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin/forgot-password" element={<AdminForgotPassword />} />
+      <Route path="/admin/verify-reset-code" element={<AdminVerifyResetCode />} />
+      <Route path="/admin/reset-password" element={<AdminResetPassword />} />
+
       {/* Tenant app */}
       <Route element={<ProtectedRoute portal="tenant" />}>
         <Route element={<TenantLayout />}>
@@ -40,6 +52,15 @@ export default function App() {
           <Route path="/reservation" element={<Reservation />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/profile" element={<Profile />} />
+        </Route>
+      </Route>
+
+      {/* Admin app */}
+      <Route element={<ProtectedRoute portal="admin" />}>
+        <Route element={<AdminLayout />}>
+          <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/billing-settings" element={<Navigate to="/admin/bill-review" replace />} />
         </Route>
       </Route>
 

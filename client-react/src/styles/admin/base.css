@@ -1,0 +1,44 @@
+/* Shared base for the admin (landlady) portal.
+   Every admin page's own <style> block lives in a sibling file, scoped under
+   `.admin-<page>`; this file holds the reset and the variables they all share.
+   Custom properties are prefixed `--a-` and declared on `.admin-layout` so the
+   tenant stylesheets (which reuse --sidebar-width, --card-radius, --muted, ...)
+   cannot leak in. */
+
+.admin-layout {
+  color-scheme: light;
+
+  --a-paper: #fff;
+  --a-ground: #f2f6f5;
+  --a-teal: #087e75;
+  --a-teal-lt: #e6f4f2;
+  --a-teal-light: #e6f6f4;
+  --a-red: #b4232f;
+  --a-red-lt: #fdf0f1;
+  --a-red-light: #fff1f1;
+  --a-amber: #a65b08;
+  --a-amber-lt: #fff7e6;
+  --a-green: #16734b;
+  --a-green-light: #eaf7f0;
+  --a-blue: #1d4ed8;
+
+  /* shared/css/tokens.css wins the cascade on the original pages */
+  --a-ink: #2e1065;
+  --a-line: #e4daf5;
+  --a-muted: #6b6680;
+  --a-text: #1f1b2e;
+  --a-purple: #754aba;
+  --a-purple-hover: #633ca3;
+  --a-lavender: #f4effc;
+  --a-yellow: #f7de38;
+}
+
+.admin-layout,
+.admin-layout *,
+.admin-layout *::before,
+.admin-layout *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
