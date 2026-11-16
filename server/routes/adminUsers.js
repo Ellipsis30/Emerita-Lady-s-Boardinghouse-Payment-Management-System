@@ -10,4 +10,6 @@ router.post("/", authLandlady, controller.createAccount);
 
 router.patch("/:id", authLandlady, controller.updatePermissions);
 
+router.patch("/:id/status", authLandlady, controller.setAccountStatus);
+
 module.exports = router;

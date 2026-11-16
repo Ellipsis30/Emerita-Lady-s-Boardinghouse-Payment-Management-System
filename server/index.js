@@ -73,6 +73,7 @@ app.use("/api/landlady/transactions", landladyTransactions);
 app.use("/api/landlady/manual-payments", landladyManualPayment);
 app.use("/api/landlady/receipts", landladyReceipts);
 app.use("/api/landlady/tenants", require("./routes/landladyTenants"));
+app.use("/api/landlady/units", require("./routes/landladyUnits"));
 app.use("/api/landlady/audit-log", require("./routes/landladyAuditLog"));
 app.use("/api/landlady/reports", require("./routes/landladyReports"));
 app.use("/api/landlady/payments", require("./routes/landladyPayments"));

@@ -144,12 +144,16 @@ exports.getLogs = async (req, res) => {
 
     const [tenants, landladies] = await Promise.all([
       Tenant.find({ _id: { $in: tenantIds } }).select("firstName lastName email").lean(),
-      Landlady.find({ _id: { $in: landladyIds } }).select("fullName email").lean(),
+      Landlady.find({ _id: { $in: landladyIds } }).select("fullName email role").lean(),
     ]);
 
     const names = new Map();
+    const roles = new Map();
     for (const t of tenants)   names.set(String(t._id), `${t.firstName} ${t.lastName}`.trim());
-    for (const l of landladies) names.set(String(l._id), l.fullName || "Landlady / Admin");
+    for (const l of landladies) {
+      names.set(String(l._id), l.fullName || "Landlady / Admin");
+      roles.set(String(l._id), (l.role || "owner") === "owner" ? "Owner" : "Admin");
+    }
 
     const serialized = logs.map((log) => ({
       id:          log._id,
@@ -157,6 +161,9 @@ exports.getLogs = async (req, res) => {
         type: log.actor?.type,
         id:   log.actor?.id,
         name: names.get(String(log.actor?.id)) || (log.actor?.type === "landlady" ? "Landlady / Admin" : "Deleted account"),
+        role: log.actor?.type === "tenant"
+          ? "Tenant"
+          : roles.get(String(log.actor?.id)) || "Admin",
       },
       action:      log.action,
       description: log.description,

@@ -180,6 +180,52 @@ exports.createAccount = async (req, res) => {
   }
 };
 
+// PATCH /api/admin/admins/:id/status — enable or disable an admin login
+// without touching their permission checklist.
+exports.setAccountStatus = async (req, res) => {
+  const { accountStatus } = req.body || {};
+
+  if (!["active", "inactive"].includes(accountStatus)) {
+    return res.status(400).json({ message: "accountStatus must be active or inactive." });
+  }
+
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: "Admin account not found." });
+    }
+    const admin = await Landlady.findById(req.params.id);
+    if (!admin) return res.status(404).json({ message: "Admin account not found." });
+
+    if ((admin.role || "owner") === "owner") {
+      return res.status(403).json({ message: "The owner account cannot be disabled." });
+    }
+
+    if (accountStatus === "active" && !isAdminPermissions(admin.permissions)) {
+      return res.status(409).json({
+        message: "Give this account at least 5 areas before enabling it.",
+      });
+    }
+
+    admin.accountStatus = accountStatus;
+    await admin.save();
+
+    await audit(
+      req,
+      accountStatus === "active" ? "admin.enabled" : "admin.disabled",
+      `${accountStatus === "active" ? "Enabled" : "Disabled"} the admin account for ${admin.fullName}.`,
+      admin.email
+    );
+
+    return res.json({
+      message: `${admin.fullName}'s account was ${accountStatus === "active" ? "enabled" : "disabled"}.`,
+      admin: shape(admin),
+    });
+  } catch (err) {
+    console.error("[ADMIN USERS STATUS ERROR]", err);
+    return res.status(500).json({ message: "Server error updating the account status." });
+  }
+};
+
 exports.updatePermissions = async (req, res) => {
   const { permissions, confirmDemotion } = req.body || {};
   const picked = normalizePermissions(permissions);

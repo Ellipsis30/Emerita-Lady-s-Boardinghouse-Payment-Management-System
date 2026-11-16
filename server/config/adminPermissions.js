@@ -36,6 +36,7 @@ function isAdminPermissions(list) {
 // null means "no mapping" and is denied (fail closed).
 const AREA_RULES = [
   ["/api/landlady/tenants", "tenants"],
+  ["/api/landlady/units", "tenants"],
   ["/api/landlady/reservations", "tenants"],
   ["/api/landlady/transactions", "payments"],
   ["/api/landlady/manual-payments", "payments"],

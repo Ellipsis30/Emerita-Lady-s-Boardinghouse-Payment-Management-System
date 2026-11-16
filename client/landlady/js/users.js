@@ -122,7 +122,20 @@
           : '<span class="area-tag none">None</span>';
         const action = isOwner
           ? '<span class="admin-email">Owner account</span>'
-          : `<button type="button" class="btn-action btn-ghost btn-small" data-edit="${esc(admin.id)}">Edit areas</button>`;
+          : `<div class="row-actions">
+              <button type="button" class="btn-action btn-ghost btn-small" data-edit="${esc(admin.id)}">Edit areas</button>
+              ${
+                admin.isAdmin
+                  ? `<button type="button" class="btn-action btn-small ${
+                      admin.accountStatus === "active" ? "btn-danger" : "btn-ghost"
+                    }" data-status-id="${esc(admin.id)}" data-status="${
+                      admin.accountStatus === "active" ? "inactive" : "active"
+                    }" data-name="${esc(admin.fullName)}">${
+                      admin.accountStatus === "active" ? "Disable" : "Enable"
+                    }</button>`
+                  : ""
+              }
+            </div>`;
 
         const statusLabel = isOwner || admin.isAdmin ? admin.accountStatus : "demoted";
 
@@ -149,6 +162,36 @@
     body.querySelectorAll("[data-edit]").forEach((btn) => {
       btn.addEventListener("click", () => openEdit(btn.dataset.edit));
     });
+
+    body.querySelectorAll("[data-status-id]").forEach((btn) => {
+      btn.addEventListener("click", () =>
+        toggleStatus(btn.dataset.statusId, btn.dataset.status, btn.dataset.name)
+      );
+    });
+  }
+
+  async function toggleStatus(id, accountStatus, name) {
+    if (
+      accountStatus === "inactive" &&
+      !window.confirm(`Disable ${name}? They will be signed out and cannot log in until you enable them again.`)
+    ) {
+      return;
+    }
+    hideAlert();
+    try {
+      const { res, data } = await request(`/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ accountStatus }),
+      });
+      if (!res.ok) {
+        showAlert(data.message || "Could not update the account status.", false);
+        return;
+      }
+      showAlert(data.message || "Account status updated.", true);
+      await loadAdmins();
+    } catch (err) {
+      if (err.message) showAlert(err.message, false);
+    }
   }
 
   function renderSummary() {

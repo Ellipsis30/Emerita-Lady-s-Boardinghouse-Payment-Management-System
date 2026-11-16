@@ -204,15 +204,19 @@
           // Timestamp
           const tdTime = timestampCell(log.createdAt);
 
-          // Actor
+          // Name
           const tdActor = document.createElement("td");
           const actorName = document.createElement("span");
           actorName.textContent = log.actor?.name || "Unknown";
-          const actorType = document.createElement("span");
-          actorType.className = `actor-type ${log.actor?.type || ""}`;
-          actorType.textContent = log.actor?.type === "landlady" ? "admin" : (log.actor?.type || "");
           tdActor.appendChild(actorName);
-          tdActor.appendChild(actorType);
+
+          // Role
+          const role = log.actor?.role || (log.actor?.type === "tenant" ? "Tenant" : "Admin");
+          const tdRole = document.createElement("td");
+          const roleBadge = document.createElement("span");
+          roleBadge.className = `actor-type ${role.toLowerCase()}`;
+          roleBadge.textContent = role;
+          tdRole.appendChild(roleBadge);
 
           // Action chip
           const tdAction = document.createElement("td");
@@ -226,17 +230,12 @@
           tdDesc.className = "description";
           tdDesc.textContent = log.description || "—";
 
-          // Target
-          const tdTarget = document.createElement("td");
-          tdTarget.className = "target";
-          tdTarget.textContent = log.target || "—";
-
           // IP
           const tdIp = document.createElement("td");
           tdIp.className = "ip";
           tdIp.textContent = log.ipAddress || "—";
 
-          tr.append(tdTime, tdActor, tdAction, tdDesc, tdTarget, tdIp);
+          tr.append(tdTime, tdActor, tdRole, tdAction, tdDesc, tdIp);
           logRows.appendChild(tr);
         }
       }

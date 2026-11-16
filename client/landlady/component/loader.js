@@ -273,6 +273,7 @@
   // Sidebar page → permission area. Pages without an area stay visible.
   const PAGE_AREAS = {
     tenants: "tenants",
+    rooms: "tenants",
     transactions: "payments",
     "manual-payment": "payments",
     "bill-review": "billing",
@@ -303,6 +304,28 @@
     settingsLink.parentNode.insertBefore(link, settingsLink.nextSibling);
   }
 
+  function addRoomsLink() {
+    const sidebar = document.getElementById("landlady-app-sidebar");
+    if (!sidebar || sidebar.querySelector('[data-page="rooms"]')) return;
+    const tenantsLink = sidebar.querySelector('[data-page="tenants"]');
+    if (!tenantsLink) return;
+
+    const link = document.createElement("a");
+    link.className = "sidebar-link";
+    link.href = "rooms.html";
+    link.dataset.page = "rooms";
+    link.title = "Rooms";
+    link.innerHTML =
+      '<svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M4 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17"/>' +
+      '<path d="M15 9h4a1 1 0 0 1 1 1v11"/>' +
+      '<path d="M2 21h20"/>' +
+      '<circle cx="11" cy="12" r="1"/>' +
+      "</svg>" +
+      '<span class="sidebar-link-text">Rooms</span>';
+    tenantsLink.parentNode.insertBefore(link, tenantsLink.nextSibling);
+  }
+
   function applyAdminPermissions(admin) {
     const permissions = admin.permissions || [];
     const isOwner = admin.role === "owner";
@@ -315,6 +338,8 @@
       const area = PAGE_AREAS[link.dataset.page];
       if (area && !permissions.includes(area)) link.style.display = "none";
     });
+
+    if (permissions.includes("tenants")) addRoomsLink();
 
     if (isOwner) {
       addUsersLink();
@@ -332,6 +357,9 @@
     // UI hiding is not security — the server also returns 403.
     const currentPage = window.location.pathname.split("/").pop();
     if (currentPage === "users.html" && !isOwner) {
+      window.location.replace("dashboard.html");
+    }
+    if (currentPage === "rooms.html" && !isOwner && !permissions.includes("tenants")) {
       window.location.replace("dashboard.html");
     }
   }
