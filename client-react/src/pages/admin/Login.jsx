@@ -62,15 +62,18 @@ export default function AdminLogin() {
     if (!recaptchaEnabled || !recaptchaSiteKey || !captchaRef.current) return;
     let cancelled = false;
 
+    // api.js defines window.grecaptcha before .render exists, so wait for ready().
     const render = () => {
-      if (cancelled || !window.grecaptcha?.render || !captchaRef.current) return;
-      if (captchaRef.current.childElementCount > 0) return;
+      if (cancelled || !captchaRef.current || captchaRef.current.childElementCount > 0) return;
       window.grecaptcha.render(captchaRef.current, { sitekey: recaptchaSiteKey });
     };
+    const start = () => window.grecaptcha.ready(render);
 
-    if (window.grecaptcha?.render) {
-      render();
-      return;
+    if (window.grecaptcha) {
+      start();
+      return () => {
+        cancelled = true;
+      };
     }
 
     let script = document.getElementById('recaptcha-script');
@@ -84,10 +87,10 @@ export default function AdminLogin() {
         setAlert({ type: 'error', message: 'Could not load reCAPTCHA. Check your network and site key.' });
       document.head.appendChild(script);
     }
-    script.addEventListener('load', render);
+    script.addEventListener('load', start);
     return () => {
       cancelled = true;
-      script.removeEventListener('load', render);
+      script.removeEventListener('load', start);
     };
   }, [recaptchaEnabled, recaptchaSiteKey]);
 
