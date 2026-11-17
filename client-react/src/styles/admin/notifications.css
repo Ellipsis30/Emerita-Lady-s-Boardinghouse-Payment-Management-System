@@ -1,0 +1,163 @@
+.admin-notifications .page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.admin-notifications h1 {
+  font-size: 24px;
+  margin-bottom: 6px;
+}
+
+.admin-notifications .subheading {
+  color: var(--a-muted);
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 720px;
+}
+
+.admin-notifications .btn-action {
+  border: 1px solid var(--a-line);
+  background: var(--a-paper);
+  color: var(--a-purple);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 9px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.admin-notifications .btn-action:hover:not(:disabled) {
+  background: var(--a-lavender);
+}
+
+.admin-notifications .btn-action:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.admin-notifications .alert {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--a-red-lt);
+  border: 1px solid #f3c9cd;
+  color: var(--a-red);
+  font-size: 14px;
+}
+
+.admin-notifications .alert.success {
+  background: var(--a-green-light);
+  border-color: #bfe6d2;
+  color: var(--a-green);
+}
+
+.admin-notifications .card {
+  background: var(--a-paper);
+  border: 1px solid var(--a-line);
+  border-radius: 14px;
+  padding: 20px 22px;
+}
+
+.admin-notifications .card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.admin-notifications .card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--a-ink);
+}
+
+.admin-notifications .card-subtitle {
+  font-size: 13px;
+  color: var(--a-muted);
+  margin-top: 2px;
+}
+
+.admin-notifications .state {
+  padding: 28px 0;
+  text-align: center;
+  color: var(--a-muted);
+  font-size: 14px;
+}
+
+.admin-notifications .notif-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-notifications .notif-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--a-line);
+  border-radius: 12px;
+  background: var(--a-paper);
+  cursor: pointer;
+}
+
+.admin-notifications .notif-row:hover {
+  background: var(--a-lavender);
+}
+
+.admin-notifications .notif-row.unread {
+  border-left: 4px solid var(--a-purple);
+  background: #fbf8ff;
+}
+
+.admin-notifications .notif-type {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--a-lavender);
+  color: var(--a-purple);
+}
+
+.admin-notifications .notif-type.payment {
+  background: var(--a-green-light);
+  color: var(--a-green);
+}
+
+.admin-notifications .notif-type.cash_notice {
+  background: var(--a-amber-lt);
+  color: var(--a-amber);
+}
+
+.admin-notifications .notif-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.admin-notifications .notif-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--a-text);
+}
+
+.admin-notifications .notif-message {
+  font-size: 13.5px;
+  color: var(--a-text);
+}
+
+.admin-notifications .notif-time {
+  font-size: 12px;
+  color: var(--a-muted);
+}

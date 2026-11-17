@@ -56,11 +56,11 @@ const AREA_RULES = [
 ];
 
 // Authenticated but not tied to an area.
-const NO_AREA_PATHS = ["/api/landlady/me"];
+const NO_AREA_PATHS = ["/api/landlady/me", "/api/landlady/notifications"];
 
 function areaForPath(url) {
   const path = String(url || "").split("?")[0];
-  if (NO_AREA_PATHS.includes(path)) return "";
+  if (NO_AREA_PATHS.some((prefix) => path === prefix || path.startsWith(prefix + "/"))) return "";
   const rule = AREA_RULES.find(
     ([prefix]) => path === prefix || path.startsWith(prefix + "/")
   );

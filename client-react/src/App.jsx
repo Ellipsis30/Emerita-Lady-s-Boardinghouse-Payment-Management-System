@@ -23,6 +23,7 @@ import AdminResetPassword from './pages/admin/ResetPassword.jsx';
 import AdminDashboard from './pages/admin/Dashboard.jsx';
 import AdminTenants from './pages/admin/Tenants.jsx';
 import AdminUsers from './pages/admin/Users.jsx';
+import AdminNotifications from './pages/admin/Notifications.jsx';
 import AdminRooms from './pages/admin/Rooms.jsx';
 import AdminBillReview from './pages/admin/BillReview.jsx';
 import AdminReports from './pages/admin/Reports.jsx';
@@ -70,6 +71,7 @@ export default function App() {
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/tenants" element={<AdminTenants />} />
           <Route path="/admin/users" element={<AdminUsers />} />
+        <Route path="/admin/notifications" element={<AdminNotifications />} />
           <Route path="/admin/rooms" element={<AdminRooms />} />
           <Route path="/admin/billing-settings" element={<Navigate to="/admin/bill-review" replace />} />
           <Route path="/admin/bill-review" element={<AdminBillReview />} />

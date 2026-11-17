@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const Unit = require("../models/Unit");
 const Payment = require("../models/Payment");
 const logActivity = require("../utils/logActivity");
+const { notifyAdmin, tenantDisplayName } = require("../utils/notifyAdmin");
 const PAYMENT_TYPES = require("../config/paymentTypes");
 const mongoose = require("mongoose");
 
@@ -88,6 +89,14 @@ exports.createReservation = async (req, res) => {
 
     // The tenant pays the reservation fee by scanning the landlady's uploaded
     // GCash/Maya QR and uploading the receipt in Pay Now.
+    notifyAdmin({
+      type: "reservation",
+      title: "New room reservation",
+      message: `${await tenantDisplayName(tenantId)} reserved Room ${unit.unitNumber} (${referenceNumber}).`,
+      link: "/admin/dashboard#reservations",
+      refId: referenceNumber,
+    });
+
     return res.status(201).json({
       message: `Unit ${unit.unitNumber} has been successfully locked. Pay the reservation fee via the landlady's GCash/Maya QR and upload your receipt in Pay Now.`,
       unit: {

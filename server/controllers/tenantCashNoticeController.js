@@ -4,6 +4,7 @@ const Billing = require("../models/Billing");
 const Payment = require("../models/Payment");
 const PAYMENT_TYPES = require("../config/paymentTypes");
 const logActivity = require("../utils/logActivity");
+const { notifyAdmin, tenantDisplayName } = require("../utils/notifyAdmin");
 
 exports.createCashNotice = async (req, res) => {
   try {
@@ -65,6 +66,13 @@ exports.createCashNotice = async (req, res) => {
       action: "payment.submitted",
       description: `Tenant submitted a cash payment notice of PHP ${payment.amount.toFixed(2)}.`,
       target: `Payment ${payment.referenceNumber}`,
+    });
+    notifyAdmin({
+      type: "cash_notice",
+      title: "Cash payment notice",
+      message: `${await tenantDisplayName(tenantId)} will pay ₱${payment.amount.toFixed(2)} in cash (${referenceNumber}).`,
+      link: "/admin/transactions",
+      refId: referenceNumber,
     });
     return res.status(201).json({
       message: "Cash payment notice successfully sent. Please hand over the cash to the landlady.",

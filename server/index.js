@@ -82,6 +82,7 @@ app.use("/api/landlady/calendar", require("./routes/landladyCalendar"));
 app.use("/api/landlady/tenants", landladyTenantRecords); // L-017 (after L-008 so its GET / stays the list)
 app.use("/api/landlady/reminders", landladyReminders); // L-016
 app.use("/api/landlady/reservations", landladyReservations); // L-018
+app.use("/api/landlady/notifications", require("./routes/adminNotifications"));
 app.use("/api/landlady", require("./routes/landladyPaymentQr"));
 app.use("/api/landlady", require("./routes/landladyBillReview"));
 app.use("/api/landlady", require("./routes/landladyApplianceFees"));

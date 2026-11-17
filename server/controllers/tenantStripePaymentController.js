@@ -5,6 +5,7 @@ const Payment = require("../models/Payment");
 const Tenant = require("../models/Tenant");
 const PAYMENT_TYPES = require("../config/paymentTypes");
 const logActivity = require("../utils/logActivity");
+const { notifyAdmin, tenantDisplayName } = require("../utils/notifyAdmin");
 const stripeUtil = require("../utils/stripe");
 const { isEnabled } = require("../config/featureFlags");
 
@@ -198,6 +199,14 @@ exports.confirmPayment = async (req, res) => {
       action: "payment.approved.stripe",
       description: `Payment ${payment.referenceNumber} for ₱${payment.amount} auto-approved via Stripe.`,
       target: `Payment ${payment.referenceNumber}`,
+    });
+
+    notifyAdmin({
+      type: "payment",
+      title: "Card payment received",
+      message: `${await tenantDisplayName(payment.tenant)} paid ₱${Number(payment.amount).toFixed(2)} by card (${payment.referenceNumber}).`,
+      link: "/admin/transactions",
+      refId: payment.referenceNumber,
     });
 
     return res.status(200).json({

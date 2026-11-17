@@ -5,6 +5,7 @@ const Billing = require("../models/Billing");
 const Payment = require("../models/Payment");
 const PAYMENT_TYPES = require("../config/paymentTypes");
 const logActivity = require("../utils/logActivity");
+const { notifyAdmin, tenantDisplayName } = require("../utils/notifyAdmin");
 const ocrSpace = require("../utils/ocrSpace");
 const cloudinaryUtil = require("../utils/cloudinary");
 const { isEnabled } = require("../config/featureFlags");
@@ -184,6 +185,14 @@ exports.createPayment = async (req, res) => {
       action: "payment.submitted",
       description: `Tenant submitted a ${payment.method} ${payment.type} payment for ${payment.amount}.`,
       target: `Payment ${payment.referenceNumber}`,
+    });
+
+    notifyAdmin({
+      type: "payment",
+      title: "Payment waiting for approval",
+      message: `${await tenantDisplayName(tenantId)} uploaded a ${payment.method} payment of ₱${payment.amount.toFixed(2)} (${payment.referenceNumber}).`,
+      link: "/admin/transactions",
+      refId: payment.referenceNumber,
     });
 
     return res.status(201).json({

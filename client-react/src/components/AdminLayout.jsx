@@ -62,6 +62,7 @@ export default function AdminLayout() {
   const location = useLocation();
   const [admin, setAdmin] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
 
   // /api/landlady/me is the source of truth for role + areas: a demoted or
   // deactivated admin loses the sidebar (and the page) on the next load.
@@ -81,6 +82,27 @@ export default function AdminLayout() {
 
   const isOwner = admin?.role === 'owner';
   const permissions = admin?.permissions || [];
+
+  // Bell badge: refresh on every navigation and once a minute while the tab is open.
+  useEffect(() => {
+    let cancelled = false;
+    const load = () =>
+      apiFetch('/api/landlady/notifications')
+        .then((data) => {
+          if (!cancelled) setUnread(data.unreadCount || 0);
+        })
+        .catch(() => {
+          /* badge is cosmetic: a failed poll leaves the last count */
+        });
+    load();
+    const timer = setInterval(load, 60000);
+    window.addEventListener('focus', load);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener('focus', load);
+    };
+  }, [location.pathname]);
 
   // Tenants admins also get Rooms: they need the unit list to assign a room.
   const hasArea = (area) =>
@@ -191,12 +213,17 @@ export default function AdminLayout() {
           </div>
 
           <div className="top-header-right">
-            <button type="button" className="header-icon-btn" aria-label="Notifications" title="Notifications">
+            <Link
+              to="/admin/notifications"
+              className="header-icon-btn"
+              aria-label="Notifications"
+              title="Notifications"
+            >
               <svg className="header-bell-icon" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z" />
               </svg>
-              <span className="notif-badge" hidden>0</span>
-            </button>
+              {unread > 0 && <span className="notif-badge">{unread > 9 ? '9+' : unread}</span>}
+            </Link>
 
             <Link to="/admin/users" className="header-profile-chip" title="User Management">
               <div className="header-avatar-circle">
