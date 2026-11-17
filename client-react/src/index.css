@@ -5,6 +5,14 @@ body,
   padding: 0;
 }
 
+/* Auth pages put `display:flex` on <body> (as the old HTML did), which turns
+   #root into a shrink-to-fit flex item and leaves the right side blank on wide
+   screens. Make the mount point fill the viewport. */
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
