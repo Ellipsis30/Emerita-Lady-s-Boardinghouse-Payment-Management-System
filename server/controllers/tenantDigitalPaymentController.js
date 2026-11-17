@@ -48,12 +48,14 @@ exports.ocrPreview = async (req, res) => {
       filePath: req.file.path || null,
       buffer: req.file.buffer || null,
       fileName: req.file.originalname || null,
+      mimeType: req.file.mimetype || null,
     });
     // Discard the preview file from disk if disk mode was used
     discardFile(req.file);
     return res.status(200).json({
       referenceNumber: result.referenceNumber,
       amount: result.amount,
+      rawText: result.rawText,
     });
   } catch (err) {
     discardFile(req.file);
@@ -101,6 +103,9 @@ exports.createPayment = async (req, res) => {
         ocrResult = await ocrSpace.scanReceipt({
           imageUrl: req.file.cloudinaryUrl || null,     // prefer Cloudinary URL (no re-upload needed)
           filePath: req.file.path || null,              // fallback to local disk path
+          buffer: req.file.buffer || null,
+          fileName: req.file.originalname || null,
+          mimeType: req.file.mimetype || null,
         });
         ocrReferenceNumber = ocrResult.referenceNumber;
         ocrAmount = ocrResult.amount;

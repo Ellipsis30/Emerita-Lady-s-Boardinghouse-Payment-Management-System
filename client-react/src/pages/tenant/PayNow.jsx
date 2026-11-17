@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../../api/client.js';
 import { useToast } from '../../components/Toast.jsx';
@@ -6,6 +6,114 @@ import { useToast } from '../../components/Toast.jsx';
 const DEFAULT_TYPES = {
   rent: { label: 'Monthly Rent Payment', amount: 1800 },
   reservation: { label: 'Room Reservation Fee', amount: 500 },
+};
+
+const isPhoneNumber = (val) => {
+  if (!val) return false;
+  const d = String(val).replace(/\D/g, '');
+  return /^09\d{9}$/.test(d) || /^9\d{9}$/.test(d) || /^639\d{9}$/.test(d) || /^0639\d{9}$/.test(d) || /^0[2-8]\d{7,8}$/.test(d);
+};
+
+const extractReferenceFromRaw = (rawText) => {
+  if (!rawText || typeof rawText !== 'string') return null;
+
+  // Pre-scrub sender/recipient mobile phone numbers so they never get captured
+  const scrubbed = rawText
+    .replace(/(?:sent\s+to|transferred\s+to|transfer\s+to|paid\s+to|mobile|phone|contact|user|account|recipient|sender)\s*(?:no|num(?:ber)?)?\.?\s*[:.-]?\s*(?:\+?63|0)?9\d{2}[\s.-]?\d{3,4}[\s.-]?\d{4}/gi, ' ')
+    .replace(/(?:\+?63|0)?9\d{2}[\s.-]\d{3,4}[\s.-]\d{4}\b/g, ' ')
+    .replace(/\b(?:\+?63|0)?9\d{9}\b/g, ' ');
+
+  const normalized = scrubbed.replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').trim();
+  const singleLine = normalized.replace(/\n+/g, ' ');
+
+  let referenceNumber = null;
+
+  // Comprehensive label prefix:
+  // Matches: Ref, Reference, Claim Ref, Claim Reference, Trans, Transaction, Txn,
+  // Confirmation, InstaPay Ref, InstaPay Trace, Trace, RRN, Sequence, Seq, Approval, Receipt, Order
+  // Followed by optional: No, ID, 1D, lD, Number, Num, #, Code, Ref, etc.
+  // Also skips in-between OCR artifacts like 'Copy', 'Tap to copy', '[ ]', etc.
+  const labelPrefix = /(?:^|\b)(?:(?:claim\s+)?ref(?:erence)?(?:\.|\b)|trans(?:action)?|txn|confirmation|instapay(?:\s*(?:ref|trace|no))?|trace|rrn|sequence|seq|approval|receipt)\s*(?:id|1d|ld|no|#|code|num(?:ber)?|ref)?\.?(?:\s*(?:copy|tap\s+to\s+copy|\[.*?\]|[口ど]))?[\s.:#-]+/i;
+
+  const regexGlobal = new RegExp(labelPrefix.source, 'gi');
+  let match;
+  while ((match = regexGlobal.exec(singleLine)) !== null) {
+    const afterLabel = singleLine.substring(match.index + match[0].length).trim();
+
+    // 1. UUID (36 chars: 8-4-4-4-12 hex string, common in Maya)
+    const uuidM = afterLabel.match(/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/i);
+    if (uuidM) {
+      referenceNumber = uuidM[1];
+      break;
+    }
+
+    // 2. Hyphenated alphanumeric or numeric (e.g. PAY-20261020-2F9E14, 9A3B-4C5D-6E7F, 1234-5678-9012, TRX-12345)
+    const hyphenM = afterLabel.match(/^([A-Za-z0-9]{2,8}(?:-[A-Za-z0-9]{2,8}){1,5})/i);
+    if (hyphenM) {
+      const cand = hyphenM[1];
+      const digitsOnly = cand.replace(/\D/g, '');
+      if (!isPhoneNumber(digitsOnly)) {
+        referenceNumber = cand;
+        break;
+      }
+    }
+
+    // 3. Spaced numeric chunks (e.g. GCash/Maya 0021 547 896321, 1002 9384 8192)
+    const spacedNumM = afterLabel.match(/^(\d{3,6}(?:\s+\d{3,6}){1,3})(?=\s+[A-Za-z]|\s*$|\s*[:.-])/);
+    if (spacedNumM) {
+      const cand = spacedNumM[1].replace(/\s+/g, '');
+      if (cand.length >= 6 && !isPhoneNumber(cand)) {
+        referenceNumber = cand;
+        break;
+      }
+    }
+
+    // 4. Spaced alphanumeric chunks (e.g. 9A3B 4C5D 6E7F)
+    const spacedAlphaM = afterLabel.match(/^([A-Za-z0-9]{3,6}(?:\s+[A-Za-z0-9]{3,6}){1,3})(?=\s+(?:amount|total|paid|date|status|php|₱)|\s*$)/i);
+    if (spacedAlphaM) {
+      const cand = spacedAlphaM[1].replace(/\s+/g, '');
+      if (cand.length >= 6 && /[A-Za-z]/.test(cand) && /[0-9]/.test(cand) && !isPhoneNumber(cand)) {
+        referenceNumber = cand;
+        break;
+      }
+    }
+
+    // 5. Continuous single token (alphanumeric or numeric, 6-36 chars)
+    const tokenM = afterLabel.match(/^([A-Za-z0-9-]{6,36})/);
+    if (tokenM) {
+      const cand = tokenM[1].trim();
+      if (!isPhoneNumber(cand) && !/^(amount|details|payment|success|emerita|boardinghouse|express|receipt|status|pending|successful)$/i.test(cand)) {
+        referenceNumber = cand;
+        break;
+      }
+    }
+  }
+
+  // Fallbacks: Unlabeled Standalone Patterns
+  if (!referenceNumber) {
+    const uuidStandalone = singleLine.match(/\b([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\b/i);
+    if (uuidStandalone) referenceNumber = uuidStandalone[1];
+  }
+
+  if (!referenceNumber) {
+    const payM = singleLine.match(/\b(PAY-\d{8}-[A-Za-z0-9]{6})\b/i);
+    if (payM) referenceNumber = payM[1];
+  }
+
+  if (!referenceNumber) {
+    const caM = singleLine.match(/\b(CA\d{10,14}[A-Za-z0-9]?)\b/i);
+    if (caM) referenceNumber = caM[1];
+  }
+
+  if (!referenceNumber) {
+    const gcashM = singleLine.match(/\b(\d{4}\s+\d{3}\s+\d{6})\b/) || singleLine.match(/\b(\d{4}\s+\d{4}\s+\d{5})\b/) || singleLine.match(/\b(\d{13})\b/);
+    if (gcashM) {
+      const cand = gcashM[1].replace(/\s+/g, '');
+      if (!isPhoneNumber(cand)) referenceNumber = cand;
+    }
+  }
+
+  return referenceNumber;
 };
 
 const pesoFull = (amount) => `₱${Number(amount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
@@ -44,7 +152,7 @@ export default function PayNow() {
   const [submitted, setSubmitted] = useState(false);
   const [dragover, setDragover] = useState(false);
 
-  const [ocrBadge, setOcrBadge] = useState('');
+  const [ocrBadge, setOcrBadge] = useState(null); // { tone: 'ok'|'warn'|'info', message: string }
   const [ocrScanning, setOcrScanning] = useState(false);
 
   const [cashRemarks, setCashRemarks] = useState('');
@@ -143,26 +251,56 @@ export default function PayNow() {
     }
 
     setFileError('');
-    setOcrBadge('');
+    setOcrBadge(null);
     setFile(chosen);
     setPreviewUrl(chosen.type.startsWith('image/') ? URL.createObjectURL(chosen) : pdfThumb);
 
     // OCR auto-fill is optional: a failed scan must not block the upload.
-    if (chosen.type.startsWith('image/') && !reference.trim()) {
+    if (chosen.type.startsWith('image/')) {
       setOcrScanning(true);
       const form = new FormData();
       form.append('receipt', chosen);
       apiFetch('/api/tenant/digital-payment/ocr-preview', { method: 'POST', body: form })
         .then((scan) => {
-          if (!scan?.referenceNumber) return;
-          setReference((prev) => prev.trim() || scan.referenceNumber);
-          setOcrBadge(
-            `🔍 Reference number "${scan.referenceNumber}" auto-read from your receipt.${
-              scan.amount ? ` Detected amount: ${pesoFull(scan.amount)}.` : ''
-            } You may edit this.`
-          );
+          // Resolve best reference: check if backend reference is valid (and not a phone number),
+          // otherwise extract directly from the OCR rawText (supports mixed alphanumeric IDs like 9A3B-4C5D-6E7F, PAY-..., etc.)
+          let bestRef = scan?.referenceNumber;
+          if (!bestRef || isPhoneNumber(bestRef)) {
+            bestRef = extractReferenceFromRaw(scan?.rawText);
+          }
+
+          if (bestRef && !isPhoneNumber(bestRef)) {
+            setReference(bestRef);
+            setRefError('');
+            setOcrBadge({
+              tone: 'ok',
+              message: `Reference No. "${bestRef}" auto-read from receipt.${
+                scan?.amount ? ` Detected amount: ${pesoFull(scan.amount)}.` : ''
+              } You may edit this if needed.`,
+            });
+          } else if (scan?.referenceNumber && isPhoneNumber(scan.referenceNumber)) {
+            setOcrBadge({
+              tone: 'info',
+              message: 'Detected sender/recipient mobile number instead of reference number. Please type your reference number below.',
+            });
+          } else if (scan?.reason || scan?.error) {
+            setOcrBadge({
+              tone: 'warn',
+              message: scan.reason || scan.error || 'Could not scan image automatically.',
+            });
+          } else {
+            setOcrBadge({
+              tone: 'info',
+              message: 'No reference number detected in this screenshot. Please type your reference number below.',
+            });
+          }
         })
-        .catch(() => {})
+        .catch(() => {
+          setOcrBadge({
+            tone: 'info',
+            message: 'Could not auto-read receipt. Please type your reference number below.',
+          });
+        })
         .finally(() => setOcrScanning(false));
     }
   };
@@ -170,6 +308,7 @@ export default function PayNow() {
   const removeFile = () => {
     setFile(null);
     setPreviewUrl('');
+    setOcrBadge(null);
     if (inputRef.current) inputRef.current.value = '';
   };
 
@@ -456,11 +595,25 @@ export default function PayNow() {
           </div>
 
           <div className="pay-card-section">
-            <div className="pay-step-header"><span className="pay-step-num">4</span><span>Transaction Reference Number</span></div>
-            <label className="profile-label" htmlFor="pay-reference-input">Reference number provided by your payment provider</label>
+            <div className="pay-step-header"><span className="pay-step-num">4</span><span>Transaction Reference No.</span></div>
+            <label className="profile-label" htmlFor="pay-reference-input">Reference No. / Reference ID provided by your payment provider</label>
             {ocrBadge && (
-              <div style={{ marginBottom: 6, padding: '6px 10px', background: '#eff6ff', border: '1px solid #c7d2fe', borderRadius: 6, fontSize: 11, color: '#3730a3', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span>🔍</span><span>{ocrBadge}</span>
+              <div
+                style={{
+                  marginBottom: 6,
+                  padding: '6px 10px',
+                  background: ocrBadge.tone === 'ok' ? '#ecfdf5' : ocrBadge.tone === 'warn' ? '#fffbeb' : '#f8fafc',
+                  border: `1px solid ${ocrBadge.tone === 'ok' ? '#a7f3d0' : ocrBadge.tone === 'warn' ? '#fde68a' : '#cbd5e1'}`,
+                  borderRadius: 6,
+                  fontSize: 11,
+                  color: ocrBadge.tone === 'ok' ? '#065f46' : ocrBadge.tone === 'warn' ? '#92400e' : '#475569',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <span>{ocrBadge.tone === 'ok' ? '✅' : ocrBadge.tone === 'warn' ? '⚠️' : 'ℹ️'}</span>
+                <span>{ocrBadge.message}</span>
               </div>
             )}
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -468,7 +621,7 @@ export default function PayNow() {
                 type="text"
                 id="pay-reference-input"
                 className="profile-input"
-                placeholder="e.g. 102938475829 — or upload screenshot to auto-fill"
+                placeholder="e.g. 0021 547 896321 or PAY-20261020-2F9E14 — or upload screenshot to auto-fill"
                 maxLength={80}
                 autoComplete="off"
                 style={{ flex: 1 }}
