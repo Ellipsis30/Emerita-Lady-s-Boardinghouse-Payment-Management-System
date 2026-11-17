@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthShell from '../../components/AuthShell.jsx';
 import { useAuth } from '../../auth/AuthContext.jsx';
+import { RECAPTCHA_SITE_KEY } from '../../lib/recaptcha.js';
 import '../../styles/tenant/login.css';
 
 const emailRgx = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
@@ -89,7 +90,7 @@ export default function Login() {
         const status = await res.json();
         if (cancelled) return;
         setRecaptchaEnabled(status.enabled === true);
-        setRecaptchaSiteKey(status.siteKey || '');
+        setRecaptchaSiteKey(status.siteKey || RECAPTCHA_SITE_KEY);
         setRecaptchaReady(true);
       } catch (err) {
         if (cancelled) return;

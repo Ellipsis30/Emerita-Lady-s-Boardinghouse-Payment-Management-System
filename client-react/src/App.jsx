@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './auth/ProtectedRoute.jsx';
+import Landing from './pages/Landing.jsx';
 import TenantLayout from './components/TenantLayout.jsx';
 import Login from './pages/tenant/Login.jsx';
 import Register from './pages/tenant/Register.jsx';
@@ -21,11 +22,19 @@ import AdminForgotPassword from './pages/admin/ForgotPassword.jsx';
 import AdminVerifyResetCode from './pages/admin/VerifyResetCode.jsx';
 import AdminResetPassword from './pages/admin/ResetPassword.jsx';
 import AdminDashboard from './pages/admin/Dashboard.jsx';
+import AdminTenants from './pages/admin/Tenants.jsx';
+import AdminUsers from './pages/admin/Users.jsx';
+import AdminRooms from './pages/admin/Rooms.jsx';
+import AdminBillReview from './pages/admin/BillReview.jsx';
+import AdminReports from './pages/admin/Reports.jsx';
+import AdminAuditLog from './pages/admin/AuditLog.jsx';
+import AdminTransactions from './pages/admin/Transactions.jsx';
+import AdminTechnicalSettings from './pages/admin/TechnicalSettings.jsx';
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<Landing />} />
 
       {/* Tenant auth */}
       <Route path="/login" element={<Login />} />
@@ -60,7 +69,15 @@ export default function App() {
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/tenants" element={<AdminTenants />} />
+          <Route path="/admin/users" element={<AdminUsers />} />
+          <Route path="/admin/rooms" element={<AdminRooms />} />
           <Route path="/admin/billing-settings" element={<Navigate to="/admin/bill-review" replace />} />
+          <Route path="/admin/bill-review" element={<AdminBillReview />} />
+          <Route path="/admin/reports" element={<AdminReports />} />
+          <Route path="/admin/audit-log" element={<AdminAuditLog />} />
+          <Route path="/admin/transactions" element={<AdminTransactions />} />
+          <Route path="/admin/technical-settings" element={<AdminTechnicalSettings />} />
         </Route>
       </Route>
 

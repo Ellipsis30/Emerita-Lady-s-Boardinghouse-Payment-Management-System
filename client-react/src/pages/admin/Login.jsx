@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import AuthShell from '../../components/AuthShell.jsx';
 import { Alert, FieldError, MailIcon, PasswordToggle } from '../../components/FormBits.jsx';
 import { useAuth } from '../../auth/AuthContext.jsx';
+import { RECAPTCHA_SITE_KEY } from '../../lib/recaptcha.js';
 import '../../styles/tenant/login.css';
 import '../../styles/admin/auth.css';
 
@@ -41,7 +42,7 @@ export default function AdminLogin() {
         const status = await res.json();
         if (cancelled) return;
         setRecaptchaEnabled(status.enabled === true);
-        setRecaptchaSiteKey(status.siteKey || '');
+        setRecaptchaSiteKey(status.siteKey || RECAPTCHA_SITE_KEY);
         setRecaptchaReady(true);
       } catch (err) {
         if (cancelled) return;

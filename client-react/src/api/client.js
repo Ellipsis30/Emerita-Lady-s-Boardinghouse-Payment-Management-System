@@ -19,7 +19,7 @@ export function getAdminToken() {
 
 function portalFor(path) {
   if (path.startsWith('/api/tenant')) return 'tenant';
-  if (path.startsWith('/api/landlady')) return 'admin';
+  if (path.startsWith('/api/landlady') || path.startsWith('/api/admin')) return 'admin';
   return null;
 }
 
