@@ -56,13 +56,16 @@ function Pagination({ page, pages, total, onChange }) {
   );
 }
 
-function QrSettingsModal({ onClose, showAlert }) {
+function QrSettingsModal({ onClose, onSaved }) {
   const [settings, setSettings] = useState(null);
   const [form, setForm] = useState({ gcashAccountName: '', gcashAccountNumber: '', mayaAccountName: '', mayaAccountNumber: '', instructions: '' });
   const [gcashFile, setGcashFile] = useState(null);
   const [mayaFile, setMayaFile] = useState(null);
   const [preview, setPreview] = useState({ gcash: '', maya: '' });
   const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState(null);
+  // Remounts the file inputs so the old file name is cleared after a save.
+  const [fileKey, setFileKey] = useState(0);
 
   useEffect(() => {
     apiFetch('/api/landlady/payment-qr')
@@ -104,10 +107,17 @@ function QrSettingsModal({ onClose, showAlert }) {
       if (mayaFile) body.append('mayaQr', mayaFile);
 
       const data = await apiFetch('/api/landlady/payment-qr', { method: 'POST', body });
-      showAlert(data.message || 'QR settings saved! Tenants can now scan your QR codes.', true);
-      onClose();
+      // Stay open with the saved image in view: the page alert sits behind the
+      // modal backdrop, so the confirmation has to live in here.
+      if (data.settings) setSettings(data.settings);
+      setPreview({ gcash: '', maya: '' });
+      setGcashFile(null);
+      setMayaFile(null);
+      setFileKey((key) => key + 1);
+      setStatus({ ok: true, message: data.message || 'QR settings saved and deployed to tenants.' });
+      onSaved?.(data.settings || null);
     } catch (err) {
-      showAlert(err.message || 'Failed to save QR settings.');
+      setStatus({ ok: false, message: err.message || 'Failed to save QR settings.' });
     } finally {
       setSaving(false);
     }
@@ -121,6 +131,12 @@ function QrSettingsModal({ onClose, showAlert }) {
       <div className="modal-card">
         <div className="modal-title">📱 Manage GCash / Maya QR Codes</div>
         <div className="modal-sub">Upload QR codes so tenants can scan and pay directly from their phones.</div>
+
+        {status && (
+          <div className={`qr-status-msg${status.ok ? ' ok' : ''}`} role="status">
+            {status.message}
+          </div>
+        )}
 
         <form onSubmit={submit}>
           <div className="modal-section">
@@ -147,7 +163,7 @@ function QrSettingsModal({ onClose, showAlert }) {
             </div>
             <div className="form-group" style={{ marginTop: 10 }}>
               <label>GCash QR Code Image</label>
-              <input type="file" accept="image/*" onChange={pickFile('gcash')} />
+              <input key={`gcash-${fileKey}`} type="file" accept="image/*" onChange={pickFile('gcash')} />
               {gcashSrc && <img className="qr-preview" src={gcashSrc} alt="GCash QR preview" />}
             </div>
           </div>
@@ -176,7 +192,7 @@ function QrSettingsModal({ onClose, showAlert }) {
             </div>
             <div className="form-group" style={{ marginTop: 10 }}>
               <label>Maya QR Code Image</label>
-              <input type="file" accept="image/*" onChange={pickFile('maya')} />
+              <input key={`maya-${fileKey}`} type="file" accept="image/*" onChange={pickFile('maya')} />
               {mayaSrc && <img className="qr-preview" src={mayaSrc} alt="Maya QR preview" />}
             </div>
           </div>
@@ -193,7 +209,7 @@ function QrSettingsModal({ onClose, showAlert }) {
           </div>
 
           <div className="modal-footer">
-            <button type="button" className="btn-outline" onClick={onClose}>Cancel</button>
+            <button type="button" className="btn-outline" onClick={onClose}>Close</button>
             <button type="submit" className="btn-primary" disabled={saving}>
               {saving ? 'Saving…' : '💾 Save QR Settings'}
             </button>
@@ -212,7 +228,16 @@ export default function AdminTransactions() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [qrOpen, setQrOpen] = useState(false);
+  const [qr, setQr] = useState(null);
   const requestId = useRef(0);
+
+  const loadQr = useCallback(() => {
+    apiFetch('/api/landlady/payment-qr')
+      .then((data) => setQr(data.settings || data))
+      .catch(() => {
+        /* indicator only: the modal loads the same data again */
+      });
+  }, []);
 
   const load = useCallback(
     async (nextPage = 1) => {
@@ -242,7 +267,8 @@ export default function AdminTransactions() {
     apiFetch('/api/landlady/tenants')
       .then((result) => setTenants(result.tenants || []))
       .catch(() => {});
-  }, []);
+    loadQr();
+  }, [loadQr]);
 
   useEffect(() => {
     load(1);
@@ -272,7 +298,15 @@ export default function AdminTransactions() {
             holding fee lock records.
           </p>
         </div>
-        <div>
+        <div className="qr-tools">
+          <span className={`qr-badge${qr?.gcashQrUrl ? ' on' : ''}`} title={qr?.gcashQrUrl ? 'GCash QR uploaded' : 'No GCash QR uploaded yet'}>
+            {qr?.gcashQrUrl ? <img src={qr.gcashQrUrl} alt="GCash QR" /> : <span className="qr-none">–</span>}
+            GCash
+          </span>
+          <span className={`qr-badge${qr?.mayaQrUrl ? ' on' : ''}`} title={qr?.mayaQrUrl ? 'Maya QR uploaded' : 'No Maya QR uploaded yet'}>
+            {qr?.mayaQrUrl ? <img src={qr.mayaQrUrl} alt="Maya QR" /> : <span className="qr-none">–</span>}
+            Maya
+          </span>
           <button type="button" className="btn-qr" onClick={() => setQrOpen(true)}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="3" width="7" height="7" />
@@ -481,7 +515,12 @@ export default function AdminTransactions() {
         </div>
       </div>
 
-      {qrOpen && <QrSettingsModal onClose={() => setQrOpen(false)} showAlert={showAlert} />}
+      {qrOpen && (
+        <QrSettingsModal
+          onClose={() => setQrOpen(false)}
+          onSaved={(settings) => (settings ? setQr(settings) : loadQr())}
+        />
+      )}
     </div>
   );
 }

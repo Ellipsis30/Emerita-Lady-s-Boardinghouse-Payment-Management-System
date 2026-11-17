@@ -320,7 +320,40 @@ resize: vertical; min-height: 70px;
 }
 
 .admin-transactions .qr-preview {
-width: 100px; height: 100px; object-fit: contain; border: 1px solid var(--a-line); border-radius: 8px; margin-top: 6px; display: none;
+width: 100px; height: 100px; object-fit: contain; border: 1px solid var(--a-line); border-radius: 8px; margin-top: 6px; display: block; background: #fff;
+}
+
+.admin-transactions .qr-status-msg {
+padding: 10px 12px; margin-bottom: 16px; border-radius: 8px; font-size: 13px;
+      background: var(--a-red-lt); border: 1px solid #f3c9cd; color: var(--a-red);
+}
+
+.admin-transactions .qr-status-msg.ok {
+background: var(--a-green-light); border-color: #bfe6d2; color: var(--a-green);
+}
+
+.admin-transactions .qr-tools {
+display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px;
+}
+
+.admin-transactions .qr-badge {
+display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 4px;
+      border: 1px solid var(--a-line); border-radius: 999px; background: var(--a-paper);
+      font-size: 11px; font-weight: 700; color: var(--a-muted);
+}
+
+.admin-transactions .qr-badge.on {
+color: var(--a-green); border-color: #bfe6d2; background: var(--a-green-light);
+}
+
+.admin-transactions .qr-badge img,
+.admin-transactions .qr-badge .qr-none {
+width: 24px; height: 24px; border-radius: 50%; object-fit: contain;
+      border: 1px solid var(--a-line); background: #fff;
+}
+
+.admin-transactions .qr-badge .qr-none {
+display: inline-flex; align-items: center; justify-content: center; background: var(--a-ground);
 }
 
 .admin-transactions .modal-footer {
