@@ -96,6 +96,30 @@ function Gallery() {
   );
 }
 
+// Leaflet comes from a CDN, so one shared promise per page load: a StrictMode
+// remount must not download it twice or start two maps on one container.
+let leafletPromise = null;
+function loadLeafletOnce() {
+  if (window.L) return Promise.resolve();
+  if (!leafletPromise) {
+    leafletPromise = new Promise((resolve, reject) => {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(css);
+      const script = document.createElement('script');
+      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.onload = resolve;
+      script.onerror = () => {
+        leafletPromise = null;
+        reject(new Error('leaflet unavailable'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return leafletPromise;
+}
+
 export default function Landing() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -151,9 +175,10 @@ export default function Landing() {
     if (!container) return undefined;
 
     let mapInstance = null;
-    let leafletLoading = false;
+    let cancelled = false;
 
     const showMapUnavailable = () => {
+      if (cancelled) return;
       if (mapInstance) {
         mapInstance.remove();
         mapInstance = null;
@@ -171,7 +196,9 @@ export default function Landing() {
     const location = [8.15639, 125.1263078]; // from the Google Maps link (@lat,lng)
 
     const startMap = () => {
+      if (cancelled) return;
       if (!window.L) return showMapUnavailable();
+      if (mapInstance) mapInstance.remove();
       container.textContent = '';
       container.style.display = 'block';
       mapInstance = window.L.map(container, { scrollWheelZoom: false }).setView(location, 17);
@@ -183,42 +210,19 @@ export default function Landing() {
       mapInstance.on('click', () => mapInstance.scrollWheelZoom.enable()); // avoids hijacking page scroll
     };
 
-    const loadLeaflet = () => {
-      if (leafletLoading) return;
-      leafletLoading = true;
-      if (window.L) {
-        leafletLoading = false;
-        return startMap();
-      }
-      const css = document.createElement('link');
-      css.rel = 'stylesheet';
-      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-      document.head.appendChild(css);
-      const script = document.createElement('script');
-      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-      script.onload = () => {
-        leafletLoading = false;
-        startMap();
-      };
-      script.onerror = () => {
-        leafletLoading = false;
-        showMapUnavailable();
-      };
-      document.head.appendChild(script);
-    };
-
     // Re-check when the user comes back to this tab, so turning the flag ON
     // (or OFF) in Technical Settings applies without a manual page reload.
     const syncMap = () => {
       fetch('/api/public/feature-flags')
         .then((res) => (res.ok ? res.json() : Promise.reject(new Error('flags unavailable'))))
         .then((flags) => {
+          if (cancelled) return;
           tileUrl = flags.openstreetmapTileUrl || defaultTileUrl;
           if (flags.openstreetmap) {
-            if (!mapInstance && !leafletLoading) loadLeaflet();
-          } else {
-            showMapUnavailable();
+            return loadLeafletOnce().then(startMap).catch(showMapUnavailable);
           }
+          showMapUnavailable();
+          return undefined;
         })
         .catch(showMapUnavailable);
     };
@@ -228,6 +232,7 @@ export default function Landing() {
     window.addEventListener('focus', syncMap);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
+      cancelled = true;
       window.removeEventListener('focus', syncMap);
       document.removeEventListener('visibilitychange', onVisibility);
       if (mapInstance) mapInstance.remove();
