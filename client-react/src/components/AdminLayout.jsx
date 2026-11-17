@@ -198,7 +198,7 @@ export default function AdminLayout() {
               <span className="notif-badge" hidden>0</span>
             </button>
 
-            <Link to="/admin/bill-review" className="header-profile-chip" title="View Account Profile">
+            <Link to="/admin/users" className="header-profile-chip" title="User Management">
               <div className="header-avatar-circle">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="8" r="4" />
