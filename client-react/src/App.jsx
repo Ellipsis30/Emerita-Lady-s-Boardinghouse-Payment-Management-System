@@ -17,7 +17,6 @@ import Reservation from './pages/tenant/Reservation.jsx';
 import Notifications from './pages/tenant/Notifications.jsx';
 import Profile from './pages/tenant/Profile.jsx';
 import AdminLayout from './components/AdminLayout.jsx';
-import AdminLogin from './pages/admin/Login.jsx';
 import AdminForgotPassword from './pages/admin/ForgotPassword.jsx';
 import AdminVerifyResetCode from './pages/admin/VerifyResetCode.jsx';
 import AdminResetPassword from './pages/admin/ResetPassword.jsx';
@@ -44,8 +43,8 @@ export default function App() {
       <Route path="/verify-reset-code" element={<VerifyResetCode />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* Admin auth */}
-      <Route path="/admin/login" element={<AdminLogin />} />
+      {/* Admin auth — sign-in is the single /login form; these two stay for links */}
+      <Route path="/admin/login" element={<Navigate to="/login" replace />} />
       <Route path="/admin/forgot-password" element={<AdminForgotPassword />} />
       <Route path="/admin/verify-reset-code" element={<AdminVerifyResetCode />} />
       <Route path="/admin/reset-password" element={<AdminResetPassword />} />

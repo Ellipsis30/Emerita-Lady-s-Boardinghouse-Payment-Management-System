@@ -54,7 +54,7 @@ const FieldError = ({ id, message }) =>
 
 export default function Login() {
   const navigate = useNavigate();
-  const { loginTenant } = useAuth();
+  const { loginTenant, loginAdmin } = useAuth();
   const [searchParams] = useSearchParams();
   const registeredEmail = searchParams.get('registered');
 
@@ -251,13 +251,21 @@ export default function Login() {
     setSubmitting(true);
     setAlert(null);
     try {
-      const res = await fetch('/api/tenant/auth/login', {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: value, password, recaptchaToken }),
+        body: JSON.stringify({ email: value, password, recaptchaToken }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'Login failed');
+
+      // Admin accounts get a token straight away; tenants continue to the OTP step.
+      if (data.portal === 'admin') {
+        loginAdmin(data.token, data.landlady);
+        setAlert({ type: 'success', message: `${data.message || 'Login successful!'} Redirecting to admin dashboard…` });
+        setTimeout(() => navigate('/admin/dashboard', { replace: true }), 800);
+        return;
+      }
 
       if (data.cutoffNotice && data.cutoffNotice.show) {
         localStorage.setItem('tenant_cutoff_notice', JSON.stringify(data.cutoffNotice));
@@ -280,7 +288,7 @@ export default function Login() {
     <AuthShell>
       <div className="header">
         <h2>Welcome back!</h2>
-        <p>Log in to access your tenant account</p>
+        <p>Log in to your account</p>
       </div>
 
       <Alert alert={alert} />
@@ -403,6 +411,7 @@ export default function Login() {
       <div className="footer-links">
         <span>New here? <Link to="/register">Register here</Link></span>
         <Link to="/verify-code" className="verify-link">Have a verification code already? Verify here</Link>
+        <span>Admin account? <Link to="/admin/forgot-password">Reset password</Link></span>
       </div>
     </AuthShell>
   );

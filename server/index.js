@@ -61,6 +61,7 @@ app.get("/api/public/feature-flags", (req, res) => {
 // Rate limiter: ONLY on sensitive auth endpoints (login, password reset) — NOT on dashboard management APIs
 app.use("/api/tenant/auth", authRateLimiter);
 app.use([
+  "/api/auth/login",
   "/api/landlady/login",
   "/api/landlady/forgot-password",
   "/api/landlady/verify-reset-code",
@@ -97,6 +98,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/tenant/auth", tenantAuthRouter);
 app.use("/api/tenant/auth", passwordResetRouter);
+app.use("/api/auth", require("./routes/unifiedAuth"));
 app.use("/api/tenant/alerts", require("./routes/tenantAlerts"));
 app.use("/api/tenant/billing", tenantBillingRoutes);
 app.use("/api/tenant/notifications", tenantNotificationRoutes);

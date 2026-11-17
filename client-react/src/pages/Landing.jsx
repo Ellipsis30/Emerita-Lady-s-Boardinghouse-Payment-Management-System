@@ -563,7 +563,7 @@ export default function Landing() {
         <div className="container footer-inner">
           <span>© 2026 Emerita Ladies’ Boarding House</span>
           <span>Developed by Axtech Team</span>
-          <Link to="/login">Tenant login</Link>
+          <Link to="/login">Login</Link>
         </div>
       </footer>
     </div>

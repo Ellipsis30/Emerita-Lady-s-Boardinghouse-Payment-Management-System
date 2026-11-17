@@ -67,7 +67,7 @@ export default function AdminResetPassword() {
       setAlert({ type: 'success', message: data.message || 'Password updated successfully! Redirecting to login...' });
       sessionStorage.removeItem('reset_verified_code');
       setDone(true);
-      setTimeout(() => navigate('/admin/login', { replace: true }), 1500);
+      setTimeout(() => navigate('/login', { replace: true }), 1500);
     } catch (err) {
       setAlert({ type: 'error', message: err.message || 'Network error. Please make sure the server is running.' });
       setSubmitting(false);
@@ -126,7 +126,7 @@ export default function AdminResetPassword() {
       )}
 
       <div className="footer-links">
-        <BackLink to="/admin/login">Back to Login</BackLink>
+        <BackLink to="/login">Back to Login</BackLink>
         <Link to="/admin/forgot-password" className="code-link">Need to request a new code? Click here</Link>
       </div>
     </AuthShell>

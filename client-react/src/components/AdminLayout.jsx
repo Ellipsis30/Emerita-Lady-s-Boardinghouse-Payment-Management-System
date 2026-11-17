@@ -115,7 +115,7 @@ export default function AdminLayout() {
       /* the local session is cleared either way */
     }
     logoutAdmin();
-    navigate('/admin/login', { replace: true });
+    navigate('/login', { replace: true });
   };
 
   const isActive = (link) => {

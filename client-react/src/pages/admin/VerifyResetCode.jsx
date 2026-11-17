@@ -91,7 +91,7 @@ export default function AdminVerifyResetCode() {
 
       <div className="footer-links">
         <BackLink to="/admin/forgot-password">Request a different code</BackLink>
-        <Link to="/admin/login" className="code-link">Return to Login</Link>
+        <Link to="/login" className="code-link">Return to Login</Link>
       </div>
     </AuthShell>
   );

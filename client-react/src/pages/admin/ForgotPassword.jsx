@@ -95,7 +95,7 @@ export default function AdminForgotPassword() {
       </form>
 
       <div className="footer-links">
-        <BackLink to="/admin/login">Back to Login</BackLink>
+        <BackLink to="/login">Back to Login</BackLink>
         <Link to="/admin/verify-reset-code" className="code-link">Already have a verification code? Click here</Link>
       </div>
     </AuthShell>
