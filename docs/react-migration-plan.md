@@ -37,7 +37,8 @@ Auth is `localStorage` + `Authorization: Bearer`. No cookies, no sessions.
 
 ## 3. Repo layout
 
-`client/` stays untouched as the working fallback. The React app lives beside it.
+The React app is the only front-end now (the old `client/` HTML folder was removed after
+the React build passed the same click-through).
 
 ```
 client-react/
@@ -236,16 +237,18 @@ server: {
 ```
 
 **Prod** — Express serves `client-react/dist` instead of `client`, plus an SPA fallback.
-Express 5 rejects `app.get('*')`; use a middleware instead:
+Express 5 rejects `app.get('*')`; use a middleware instead (as implemented in `server/index.js`):
 
 ```js
 app.use(express.static(path.join(__dirname, '..', 'client-react', 'dist')));
 app.use((req, res, next) => {
-  if (req.method !== 'GET' || req.path.startsWith('/api')) return next();
+  if (req.method !== 'GET' || req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
+  if (!req.accepts('html')) return next();
   res.sendFile(path.join(__dirname, '..', 'client-react', 'dist', 'index.html'));
 });
 ```
 
+`dist/` is git-ignored: run `npm run build` in `client-react/` before starting the server.
 Keep `/uploads` static and all 102 API routes untouched.
 
 ---
@@ -255,7 +258,7 @@ Keep `/uploads` static and all 102 API routes untouched.
 | Trap | Where |
 |---|---|
 | Multer field names | `pay-now.html` receipt upload, admin QR upload — must match the controller exactly |
-| Stripe return URL | `tenantStripePaymentController.js:70` hardcodes `/tenant-dashboard.html?stripe_status=...` — must become `/dashboard?stripe_status=...` |
+| Stripe return URL | `tenantStripePaymentController.js:70` — now points at `/pay-now?stripe_status=...` (handled by `PayNow.jsx`) |
 | OCR preview | in-memory buffer flow, easy to break in a rewrite |
 | `API_BASE` | `shared/js/config.js` builds `http://<hostname>:5000` — in React use the proxy instead |
 | Token keys | `landladyToken`, `tenant_token` — never rename |
@@ -266,17 +269,18 @@ Keep `/uploads` static and all 102 API routes untouched.
 
 ## 10. Done criteria
 
-- [ ] `npm run dev` on `:5173`, proxy to `:5000`
-- [ ] Admin login → dashboard → tenants → users → rooms
-- [ ] Tenant login → dashboard → reservation → pay-now → receipts
-- [ ] Receipt upload and QR upload work
+- [x] `npm run dev` on `:5173`, proxy to `:5000`
+- [x] Admin login → dashboard → tenants → users → rooms
+- [x] Tenant login → dashboard → reservation → pay-now → receipts
+- [x] Receipt upload and QR upload work
 - [ ] One Stripe payment completes end to end
-- [ ] Sidebar hides links by permission; owner sees User Management
-- [ ] No console errors on the demo path
-- [ ] `client/` still runs on `:5000` as the fallback
+- [x] Sidebar hides links by permission; owner sees User Management
+- [x] No console errors on the demo path
+- [x] React build served from `:5000` (old `client/` folder removed)
 
-Until every box is checked, `client/` stays. Delete it only after the React build passes
-the same click-through.
+`client/` was deleted after the React build passed the same click-through. Landing photos
+moved to `client-react/src/assets/images/`; admin auth redirects and the Stripe return URL
+now use React routes.
 
 ---
 

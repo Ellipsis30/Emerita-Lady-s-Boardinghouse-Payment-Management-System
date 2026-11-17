@@ -1,19 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import heroImg from '../../../client/landing/assets/images/hero.png';
-import heroMainImg from '../../../client/landing/assets/images/hero.1.png';
-import heroSmallImg from '../../../client/landing/assets/images/small photo.png';
-import galleryBigImg from '../../../client/landing/assets/images/1.5.png';
-import gallery1Img from '../../../client/landing/assets/images/1.1.png';
-import gallery2Img from '../../../client/landing/assets/images/1.2.png';
-import gallery3Img from '../../../client/landing/assets/images/1.7.png';
-import gallery4Img from '../../../client/landing/assets/images/1.8.png';
-import room1Img from '../../../client/landing/assets/images/1.3.png';
-import room2Img from '../../../client/landing/assets/images/1.10.png';
+import heroImg from '../assets/images/hero.png';
+import heroMainImg from '../assets/images/hero.1.png';
+import heroSmallImg from '../assets/images/small photo.png';
+import galleryBigImg from '../assets/images/1.5.png';
+import gallery1Img from '../assets/images/1.1.png';
+import gallery2Img from '../assets/images/1.2.png';
+import gallery3Img from '../assets/images/1.7.png';
+import gallery4Img from '../assets/images/1.8.png';
+import room1Img from '../assets/images/1.3.png';
+import room2Img from '../assets/images/1.10.png';
 import '../styles/landing.css';
-
-// Photos stay in client/landing/assets until the old client/ folder is retired;
-// move them to client-react/public/landing when that happens.
 
 const ICONS = [
   ['i-check', <polyline points="20 6 9 17 4 12" key="i-check" />],

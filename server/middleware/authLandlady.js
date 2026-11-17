@@ -14,15 +14,15 @@ function redirectToAdminPage(req, res) {
   if (!acceptsHtml || !isDirectNav) return false;
 
   if (req.baseUrl.includes("/transactions") || req.path.includes("/transactions")) {
-    return res.redirect("/admin/transactions.html");
+    return res.redirect("/admin/transactions");
   }
   if (req.baseUrl.includes("/reports") || req.path.includes("/reports")) {
-    return res.redirect("/admin/reports.html");
+    return res.redirect("/admin/reports");
   }
   if (req.baseUrl.includes("/audit-log") || req.path.includes("/audit-log")) {
-    return res.redirect("/admin/audit-log.html");
+    return res.redirect("/admin/audit-log");
   }
-  return res.redirect("/admin/dashboard.html");
+  return res.redirect("/admin/dashboard");
 }
 
 async function authLandlady(req, res, next) {

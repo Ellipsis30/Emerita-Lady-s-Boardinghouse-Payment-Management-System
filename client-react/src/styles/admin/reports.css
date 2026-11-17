@@ -157,7 +157,7 @@ background: #eee !important;
 display: block !important;
 }
 
-.admin-reports @page {
+@page {
 margin: 14mm;
 }
 }

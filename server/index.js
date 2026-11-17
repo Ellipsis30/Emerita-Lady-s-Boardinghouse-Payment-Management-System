@@ -35,7 +35,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 const path = require("path");
-app.use(express.static(path.join(__dirname, "..", "client")));
+app.use(express.static(path.join(__dirname, "..", "client-react", "dist")));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.get("/api/public/recaptcha-status", (req, res) => {
@@ -120,6 +120,14 @@ app.use("/api/landlady/reports",    require("./routes/landladyReports"));
 
 // -- L-020: Audit Log Viewer -------------------------------------------------
 app.use("/api/landlady/audit-log",  require("./routes/landladyAuditLog"));
+
+// ── SPA fallback: React Router owns every non-API GET ─────────────────────────
+const spaIndex = path.join(__dirname, "..", "client-react", "dist", "index.html");
+app.use((req, res, next) => {
+  if (req.method !== "GET" || req.path.startsWith("/api") || req.path.startsWith("/uploads")) return next();
+  if (!req.accepts("html")) return next();
+  res.sendFile(spaIndex);
+});
 
 // ── Database + Server ─────────────────────────────────────────────────────────
 mongoose

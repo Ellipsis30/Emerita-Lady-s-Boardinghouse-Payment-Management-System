@@ -67,8 +67,8 @@ exports.createCheckoutSession = async (req, res) => {
     const protocol = req.headers["x-forwarded-proto"] || (req.secure ? "https" : "http");
     const baseUrl = `${protocol}://${hostHeader}`;
 
-    const successUrl = `${baseUrl}/tenant-dashboard.html?stripe_status=success&ref=${encodeURIComponent(referenceNumber)}&session_id={CHECKOUT_SESSION_ID}`;
-    const cancelUrl = `${baseUrl}/tenant-dashboard.html?stripe_status=cancelled`;
+    const successUrl = `${baseUrl}/pay-now?stripe_status=success&ref=${encodeURIComponent(referenceNumber)}&session_id={CHECKOUT_SESSION_ID}`;
+    const cancelUrl = `${baseUrl}/pay-now?stripe_status=cancelled`;
 
     // Create Checkout Session with Stripe
     const session = await stripeUtil.createCheckoutSession({
