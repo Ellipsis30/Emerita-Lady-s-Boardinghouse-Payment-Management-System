@@ -569,3 +569,28 @@ padding: 0 16px;
 padding: 18px 16px 36px;
 }
 }
+
+/* Printing an admin page drops the sidebar, header and footer so the page
+   content fills the sheet. */
+@media print {
+.admin-layout {
+display: block;
+    min-height: 0;
+    background: #fff;
+}
+
+.admin-layout .app-sidebar,
+  .admin-layout .top-header,
+  .admin-layout .app-footer {
+display: none !important;
+}
+
+.admin-layout .main-wrapper {
+min-height: 0;
+    background: #fff;
+}
+
+.admin-layout main.app-main {
+padding: 0;
+}
+}

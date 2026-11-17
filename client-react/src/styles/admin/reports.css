@@ -120,41 +120,81 @@ align-items: start; flex-direction: column;
 }
 
 @media print {
-.admin-reports .app-sidebar,
-.admin-reports .top-header,
-.admin-reports .app-footer,
+.admin-reports {
+color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
 .admin-reports .filters,
-.admin-reports #alert-box,
-.admin-reports .page-actions {
+  .admin-reports .page-actions,
+  .admin-reports .alert {
 display: none !important;
-}
-
-.admin-reports .main-wrapper {
-min-height: 0; background: #fff;
-}
-
-.admin-reports main.app-main {
-padding: 0;
-}
-
-.admin-reports .page-heading {
-margin-bottom: 18px;
-}
-
-.admin-reports .section {
-break-inside: avoid;
-}
-
-.admin-reports .metric {
-border-bottom-color: #999;
-}
-
-.admin-reports .data-table th {
-background: #eee !important;
 }
 
 .admin-reports .print-only {
 display: block !important;
+}
+
+.admin-reports .print-masthead {
+display: flex !important;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 10px;
+    margin-bottom: 18px;
+    border-bottom: 3px solid var(--a-purple);
+}
+
+.admin-reports .print-brand {
+font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    color: var(--a-purple);
+}
+
+.admin-reports .print-doc {
+margin-top: 3px;
+    font-size: 12px;
+    color: var(--a-muted);
+}
+
+.admin-reports .print-meta {
+text-align: right;
+    font-size: 11px;
+    line-height: 1.55;
+    color: var(--a-muted);
+}
+
+.admin-reports .page-heading {
+margin-bottom: 16px;
+}
+
+.admin-reports .section {
+break-inside: avoid;
+    border-top-color: #d8cdec;
+}
+
+.admin-reports .metric {
+border-bottom-color: var(--a-purple);
+}
+
+.admin-reports .metric.primary {
+border-bottom-width: 3px;
+}
+
+.admin-reports .data-table {
+border: 1px solid #d8cdec;
+}
+
+.admin-reports .data-table th {
+background: var(--a-lavender) !important;
+    color: var(--a-purple);
+    border-bottom-color: #d8cdec;
+}
+
+.admin-reports .data-table td {
+border-bottom-color: #ece4f7;
 }
 
 @page {

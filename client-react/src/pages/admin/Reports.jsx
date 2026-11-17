@@ -78,9 +78,16 @@ export default function AdminReports() {
         </div>
       </div>
 
-      <p className="note print-only" id="print-generated">
-        {report ? `Generated ${new Date().toLocaleString('en-PH')}` : ''}
-      </p>
+      <header className="print-only print-masthead">
+        <div>
+          <div className="print-brand">EMERITA LADIES' BOARDING HOUSE</div>
+          <div className="print-doc">Admin Portal &middot; Financial and Operational Report</div>
+        </div>
+        <div className="print-meta">
+          <div>{report ? `${report.period.from} to ${report.period.to}` : ''}</div>
+          <div>{report ? `Generated ${new Date().toLocaleString('en-PH')}` : ''}</div>
+        </div>
+      </header>
 
       <form
         className="filters"

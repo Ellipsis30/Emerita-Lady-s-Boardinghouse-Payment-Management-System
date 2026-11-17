@@ -562,14 +562,16 @@ body {
   color: var(--indigo);
 }
 @media print {
-  body * {
+  /* Scoped to the tenant layout: Vite bundles every stylesheet into one file,
+     so an unscoped `body *` here would also blank the admin pages. */
+  .tenant-layout * {
     visibility: hidden !important;
   }
-  .page-card,
-  .page-card * {
+  .tenant-layout .page-card,
+  .tenant-layout .page-card * {
     visibility: visible !important;
   }
-  .page-card {
+  .tenant-layout .page-card {
     position: absolute;
     left: 0;
     top: 0;
