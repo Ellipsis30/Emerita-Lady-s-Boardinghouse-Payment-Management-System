@@ -262,7 +262,7 @@ Keep `/uploads` static and all 102 API routes untouched.
 | OCR preview | in-memory buffer flow, easy to break in a rewrite |
 | `API_BASE` | `shared/js/config.js` builds `http://<hostname>:5000` — in React use the proxy instead |
 | Token keys | `landladyToken`, `tenant_token` — never rename |
-| Permission sidebar | 5-of-6 rule + owner-only User Management must survive |
+| Permission sidebar | 5-area rule + owner-only User Management must survive |
 | Google Calendar sync | `syncTenantBillToGoogleCalendar` opens a popup — needs a real user gesture in React |
 
 ---

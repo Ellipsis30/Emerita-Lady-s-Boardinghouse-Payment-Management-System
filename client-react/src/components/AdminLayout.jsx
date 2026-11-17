@@ -21,7 +21,7 @@ const GROUPS = [
         icon: <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H4a1 1 0 0 1-1-1v-9.5z" /> },
       { page: 'tenants', to: '/admin/tenants', label: 'Tenants', title: 'Tenants', area: 'tenants',
         icon: <><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></> },
-      { page: 'rooms', to: '/admin/rooms', label: 'Rooms', title: 'Rooms', area: 'tenants',
+      { page: 'rooms', to: '/admin/rooms', label: 'Rooms', title: 'Rooms', area: 'rooms',
         icon: <><path d="M4 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17" /><path d="M15 9h4a1 1 0 0 1 1 1v11" /><path d="M2 21h20" /><circle cx="11" cy="12" r="1" /></> },
     ],
   },
@@ -82,10 +82,14 @@ export default function AdminLayout() {
   const isOwner = admin?.role === 'owner';
   const permissions = admin?.permissions || [];
 
+  // Tenants admins also get Rooms: they need the unit list to assign a room.
+  const hasArea = (area) =>
+    isOwner || permissions.includes(area) || (area === 'rooms' && permissions.includes('tenants'));
+
   // User Management is owner-only; everything else follows the area list.
   const visible = (link) => {
     if (link.area === 'users') return isOwner;
-    if (link.area && !isOwner && !permissions.includes(link.area)) return false;
+    if (link.area && !hasArea(link.area)) return false;
     return true;
   };
 
@@ -98,10 +102,10 @@ export default function AdminLayout() {
     if (!admin) return;
     const path = location.pathname;
     if (path === '/admin/users' && !isOwner) navigate('/admin/dashboard', { replace: true });
-    if (path === '/admin/rooms' && !isOwner && !permissions.includes('tenants')) {
+    if (path === '/admin/rooms' && !hasArea('rooms')) {
       navigate('/admin/dashboard', { replace: true });
     }
-  }, [admin, isOwner, permissions, location.pathname, navigate]);
+  }, [admin, hasArea, location.pathname, navigate]);
 
   useEffect(() => {
     setSidebarOpen(false);

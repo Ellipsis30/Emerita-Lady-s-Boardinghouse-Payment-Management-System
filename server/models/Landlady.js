@@ -51,7 +51,7 @@ const landladySchema = new mongoose.Schema(
     permissions: [
       {
         type: String,
-        enum: ["tenants", "billing", "payments", "reports", "audit", "system"],
+        enum: ["tenants", "rooms", "billing", "payments", "reports", "audit", "system"],
       },
     ],
     // Tenant account created when this admin was demoted.

@@ -5,12 +5,13 @@
 // One owner account manages admins. Each admin is given a
 // checklist of areas; the owner can change it at any time.
 //
-// Instructor rule: an admin must keep at least 5 of the 6
-// areas. Fewer than 5 ticked demotes the account to a tenant.
+// Instructor rule: an admin must keep at least 5 areas.
+// Fewer than 5 ticked demotes the account to a tenant.
 // ============================================================
 
 const AREAS = [
-  { key: "tenants",  label: "Tenants",         description: "Tenant records, units, reservations." },
+  { key: "tenants",  label: "Tenants",         description: "Tenant records and reservations." },
+  { key: "rooms",    label: "Rooms",           description: "Room inventory and room assignments." },
   { key: "billing",  label: "Billing",         description: "Tenant Bills, billing settings, appliance fees, approve/send." },
   { key: "payments", label: "Payments",        description: "Record Payment, transactions, receipts, QR settings." },
   { key: "reports",  label: "Reports",         description: "Financial and operational reports." },
@@ -36,7 +37,7 @@ function isAdminPermissions(list) {
 // null means "no mapping" and is denied (fail closed).
 const AREA_RULES = [
   ["/api/landlady/tenants", "tenants"],
-  ["/api/landlady/units", "tenants"],
+  ["/api/landlady/units", "rooms"],
   ["/api/landlady/reservations", "tenants"],
   ["/api/landlady/transactions", "payments"],
   ["/api/landlady/manual-payments", "payments"],
@@ -71,7 +72,10 @@ function canAccess(landlady, area) {
   if (!area) return true;
   if (landlady.role === "owner") return true;
   if (area === "users") return false;
-  return (landlady.permissions || []).includes(area);
+  const permissions = landlady.permissions || [];
+  // Tenants admins still read the unit list to assign a room.
+  if (area === "rooms" && permissions.includes("tenants")) return true;
+  return permissions.includes(area);
 }
 
 module.exports = {
