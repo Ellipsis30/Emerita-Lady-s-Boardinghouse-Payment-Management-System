@@ -15,17 +15,17 @@ const NAV = [
     icon: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></> },
   { to: '/pay-now', page: 'pay-now', label: 'Pay Now', title: 'Pay Now (Digital / QR)',
     icon: <><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><line x1="6" y1="12" x2="6.01" y2="12" /><line x1="18" y1="12" x2="18.01" y2="12" /></> },
-  { to: '/receipts', page: 'receipts', label: 'Receipt History', title: 'Receipt History',
-    icon: <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z" /> },
   { to: '/unit-lease', page: 'lease', label: 'Unit & Lease', title: 'Unit & Lease',
     icon: <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H4a1 1 0 0 1-1-1v-9.5z" /> },
+  { to: '/receipts', page: 'receipts', label: 'Receipt History', title: 'Receipt History',
+    icon: <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2z" /> },
   { to: '/reservation', page: 'reservation', label: 'Room Reservation', title: 'Room Reservation',
     icon: <><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></> },
-  { to: '/notifications', page: 'notifications', label: 'Notifications', title: 'Notifications',
+  { to: '/notifications', page: 'notifications', label: 'Notification', title: 'Notifications',
     icon: <><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></> },
 ];
 
-const PROFILE_NAV = { to: '/profile', page: 'profile', label: 'Tenant Profile', title: 'Tenant Profile',
+const PROFILE_NAV = { to: '/profile', page: 'profile', label: 'Profile', title: 'Profile',
   icon: <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></> };
 
 const Icon = ({ children }) => (
@@ -46,7 +46,8 @@ export default function TenantLayout() {
   }, [location.pathname]);
 
   const current = [...NAV, PROFILE_NAV].find((item) => item.to === location.pathname);
-  const pageTitle = current ? current.title : 'Tenant Portal';
+  const isDashboard = location.pathname === '/dashboard';
+  const pageTitle = isDashboard ? 'Welcome!' : current ? current.title : 'Tenant Portal';
   const displayName = tenantUser?.name || 'Tenant';
   const initials = displayName.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
 
@@ -131,7 +132,7 @@ export default function TenantLayout() {
                 <line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" />
               </svg>
             </button>
-            <span className="header-page-title">{pageTitle}</span>
+            <span className={`header-page-title${isDashboard ? ' is-welcome' : ''}`}>{pageTitle}</span>
           </div>
 
           <div className="tenant-header-right">

@@ -1,1 +1,358 @@
-:root { --dashboard-purple: #754aba; --dashboard-ink: #2e1065; --dashboard-surface: #f4effc; }
+/* Tenant dashboard — layout from the wireframe, Apple-flavoured surface details:
+   soft lavender panel, white tiles, quiet borders, 1px hover lift. */
+
+.tenant-dashboard {
+  --dash-radius: 18px;
+  --dash-line: #e9e1f7;
+  --dash-ink: #241a3d;
+  --dash-muted: #7b6f97;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ── Account + billing overview ── */
+.tenant-dashboard .overview-panel {
+  background: linear-gradient(160deg, #f7f2fe 0%, #eee6fb 100%);
+  border: 1px solid #e8def8;
+  border-radius: var(--dash-radius);
+  padding: 22px 24px 24px;
+  box-shadow: 0 1px 2px rgba(46, 16, 101, 0.04);
+}
+
+.tenant-dashboard .overview-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 44px;
+  margin-bottom: 18px;
+}
+
+.tenant-dashboard .overview-field {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.tenant-dashboard .overview-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5b4b7d;
+}
+
+.tenant-dashboard .overview-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--dash-ink);
+}
+
+.tenant-dashboard .overview-id {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.tenant-dashboard .overview-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tenant-dashboard .stat-tile {
+  background: #fff;
+  border-radius: 16px;
+  padding: 18px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 116px;
+  box-shadow: 0 1px 2px rgba(46, 16, 101, 0.05), 0 8px 20px rgba(46, 16, 101, 0.04);
+}
+
+.tenant-dashboard .stat-tile-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dash-muted);
+}
+
+.tenant-dashboard .stat-tile-value {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--dash-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.tenant-dashboard .stat-tile-date {
+  font-size: 19px;
+  letter-spacing: -0.01em;
+}
+
+.tenant-dashboard .stat-tile-note {
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--dash-muted);
+}
+
+.tenant-dashboard .stat-tile.green .stat-tile-value { color: #0f9d63; }
+.tenant-dashboard .stat-tile.indigo .stat-tile-value { color: var(--purple); }
+.tenant-dashboard .stat-tile.red .stat-tile-value { color: #d33b4b; }
+
+.tenant-dashboard .stat-tile-link {
+  color: var(--purple);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tenant-dashboard .stat-tile-link:hover { text-decoration: underline; }
+
+/* ── Card grid ── */
+.tenant-dashboard .dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.tenant-dashboard .dash-side {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 18px;
+}
+
+.tenant-dashboard .dash-card {
+  background: #fff;
+  border: 1px solid var(--dash-line);
+  border-radius: var(--dash-radius);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: 0 1px 2px rgba(46, 16, 101, 0.04);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+a.tenant-dashboard .dash-card:hover,
+.tenant-dashboard a.dash-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(46, 16, 101, 0.09);
+  border-color: #dccbf5;
+}
+
+.tenant-dashboard a.dash-card:active { transform: scale(0.995); }
+
+.tenant-dashboard .dash-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.tenant-dashboard .dash-card-head h2 {
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--dash-ink);
+  margin: 0;
+}
+
+.tenant-dashboard .dash-link {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--purple);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tenant-dashboard a.dash-card:hover .dash-link,
+.tenant-dashboard .dash-link:hover { text-decoration: underline; }
+
+/* ── QR payment card ── */
+.tenant-dashboard .qr-card { gap: 18px; }
+
+.tenant-dashboard .qr-stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  min-height: 220px;
+  background: #faf7ff;
+  border: 1px solid #eee5fb;
+  border-radius: 14px;
+}
+
+.tenant-dashboard .qr-stage img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+  padding: 10px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(46, 16, 101, 0.1);
+}
+
+.tenant-dashboard .qr-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #8b80a6;
+  font-size: 13px;
+}
+
+.tenant-dashboard .qr-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tenant-dashboard .qr-account {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tenant-dashboard .qr-account-name {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--dash-ink);
+}
+
+.tenant-dashboard .qr-account-number {
+  font-size: 13px;
+  color: #6f6588;
+  font-variant-numeric: tabular-nums;
+}
+
+.tenant-dashboard .qr-meta p {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #6f6588;
+  margin: 0;
+}
+
+/* ── Receipt history ── */
+.tenant-dashboard .receipt-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+
+.tenant-dashboard .receipt-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.tenant-dashboard .receipt-list a:hover {
+  background: #faf7ff;
+  border-color: #eee5fb;
+}
+
+.tenant-dashboard .receipt-ref {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--dash-ink);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tenant-dashboard .receipt-date {
+  font-size: 12px;
+  color: var(--dash-muted);
+}
+
+.tenant-dashboard .receipt-amt {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--purple);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Unit & lease ── */
+.tenant-dashboard .lease-unit {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.tenant-dashboard .lease-room {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--dash-ink);
+}
+
+.tenant-dashboard .lease-type {
+  font-size: 12.5px;
+  color: var(--dash-muted);
+}
+
+.tenant-dashboard .lease-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.tenant-dashboard .lease-facts dt {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8b80a6;
+  margin-bottom: 3px;
+}
+
+.tenant-dashboard .lease-facts dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2b1b4d;
+  font-variant-numeric: tabular-nums;
+}
+
+.tenant-dashboard .dash-empty {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--dash-muted);
+  margin: auto 0;
+}
+
+@media (max-width: 900px) {
+  .tenant-dashboard .dash-grid { grid-template-columns: 1fr; }
+  .tenant-dashboard .dash-side { grid-template-rows: auto auto; }
+}
+
+@media (max-width: 700px) {
+  .tenant-dashboard .overview-panel { padding: 18px; }
+  .tenant-dashboard .overview-stats { grid-template-columns: 1fr; }
+  .tenant-dashboard .stat-tile { min-height: 0; }
+  .tenant-dashboard .lease-facts { grid-template-columns: 1fr 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tenant-dashboard .dash-card { transition: none; }
+  .tenant-dashboard a.dash-card:hover { transform: none; }
+}

@@ -1,70 +1,25 @@
 ﻿import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../../api/client.js';
+import { useAuth } from '../../auth/AuthContext.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { fmtDate, peso } from '../../lib/format.js';
+import '../../styles/tenant/dashboard.css';
 
-const CARDS = [
-  {
-    to: '/billing-statement',
-    icon: '📊',
-    iconStyle: { background: '#e0e7ff', color: 'var(--indigo)' },
-    title: 'Billing & Breakdown',
-    desc: 'Detailed monthly rent breakdown, utility charges, grace period & dynamic penalties.',
-    left: 'Current Cycle',
-    right: 'Open Breakdown ↗',
-    featured: true,
-  },
-  {
-    to: '/receipts',
-    icon: '🧾',
-    iconStyle: { background: '#ecfdf5', color: '#059669' },
-    title: 'Receipt History',
-    desc: 'Filter by month/year, paginate receipts, and inspect approved payment proofs.',
-    left: 'Approved Records',
-    right: 'View Receipts ↗',
-  },
-  {
-    to: '/unit-lease',
-    icon: '🏠',
-    iconStyle: { background: '#ede9fe', color: '#7c3aed' },
-    title: 'Unit & Lease',
-    desc: 'Assigned room specifications, stay dates, remaining days & contract parameters.',
-    left: 'Active Contract',
-    right: 'View Unit ↗',
-  },
-  {
-    to: '/reservation',
-    icon: '🔒',
-    iconStyle: { background: '#ffe4e6', color: '#e11d48' },
-    title: 'Room Reservation',
-    desc: 'Select available rooms, lock units, and submit reservation deposit fees.',
-    left: 'Pre-tenancy',
-    right: 'Reserve Room ↗',
-  },
-  {
-    to: '/pay-now',
-    icon: '📲',
-    iconStyle: { background: '#ccfbf1', color: '#0d9488' },
-    title: 'QR Code Payment',
-    desc: 'Auto-generate secure payment QR codes for fast GCash & Maya transfers.',
-    left: 'Instant Digital Pay',
-    right: 'Pay via QR ↗',
-  },
-  {
-    to: '/profile',
-    icon: '👤',
-    iconStyle: { background: '#e0f2fe', color: '#0284c7' },
-    title: 'Tenant Profile',
-    desc: 'Manage account information, registered email address, and security password.',
-    left: 'Account Credentials',
-    right: 'Edit Profile ↗',
-  },
-];
+const shortDate = (iso) => {
+  const date = iso ? new Date(iso) : null;
+  return date && !Number.isNaN(date.getTime())
+    ? date.toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })
+    : '—';
+};
 
 export default function Dashboard() {
+  const { tenantUser } = useAuth();
   const [cutoff, setCutoff] = useState(null);
   const [due, setDue] = useState(null);
+  const [lease, setLease] = useState(null);
+  const [receipts, setReceipts] = useState(null);
+  const [qr, setQr] = useState(null);
   const [dismissed, setDismissed] = useState(() => sessionStorage.getItem('dismissed_due_alert') === 'true');
   const showToast = useToast();
   const navigate = useNavigate();
@@ -95,6 +50,18 @@ export default function Dashboard() {
       })
       .catch(() => {});
 
+    apiFetch('/api/tenant/lease')
+      .then((data) => !cancelled && setLease(data || null))
+      .catch(() => !cancelled && setLease(null));
+
+    apiFetch('/api/tenant/receipts/recent')
+      .then((data) => !cancelled && setReceipts(data?.receipts || []))
+      .catch(() => !cancelled && setReceipts([]));
+
+    apiFetch('/api/tenant/payment/qr/landlady-settings')
+      .then((data) => !cancelled && setQr(data?.settings || null))
+      .catch(() => !cancelled && setQr(null));
+
     return () => {
       cancelled = true;
     };
@@ -115,32 +82,36 @@ export default function Dashboard() {
   const isCritical = due?.urgency === 'critical' || due?.daysLeft === 0;
   const urgencyClass = isOverdue ? 'overdue' : isCritical ? 'critical' : 'approaching';
 
-  let days = { text: '—', cls: '' };
-  let amount = '—';
+  // Tenant ID shown on the card is derived from the account id.
+  // shortcut: derived display id, add a real tenant number when the office needs one.
+  const tenantId = tenantUser?.id ? `T-${String(tenantUser.id).slice(-6).toUpperCase()}` : '—';
+  const displayName = tenantUser?.name || 'Tenant';
+
+  const paid = Boolean(due?.isPaid);
+  const source = cutoffActive ? cutoff : due;
+  let daysText = '—';
+  let daysNote = 'No bill on file';
+  let daysClass = '';
+  let amountText = '—';
   let dueDateText = '—';
 
-  if (cutoffActive) {
-    days =
-      cutoff.daysLeft == null
-        ? { text: '—', cls: '' }
-        : { text: cutoff.daysLeft < 0 ? `${Math.abs(cutoff.daysLeft)} overdue` : String(cutoff.daysLeft), cls: cutoff.daysLeft < 0 || cutoff.daysLeft <= 1 ? 'red' : 'indigo' };
-    amount = cutoff.amountDue != null ? peso(cutoff.amountDue) : '—';
-    dueDateText = cutoff.dueDate ? fmtDate(cutoff.dueDate) : cutoff.cutOffDate ? fmtDate(cutoff.cutOffDate) : '—';
-  } else if (due) {
-    if (due.isPaid) {
-      days = { text: '✓ Paid', cls: 'green' };
-      amount = '₱0.00';
-    } else if (due.daysLeft == null) {
-      days = { text: '—', cls: '' };
-      amount = due.amountDue != null ? peso(due.amountDue) : '—';
+  if (paid) {
+    daysText = 'Paid';
+    daysNote = 'Nothing due right now';
+    daysClass = 'green';
+    amountText = '₱0.00';
+    dueDateText = due?.dueDate ? fmtDate(due.dueDate) : '—';
+  } else if (source) {
+    const left = source.daysLeft;
+    if (left != null) {
+      daysText = String(Math.abs(left));
+      daysNote = left < 0 ? 'days overdue' : left === 0 ? 'due today' : 'days before due';
+      daysClass = left < 0 || left <= 1 ? 'red' : left <= 3 ? 'indigo' : 'green';
     } else {
-      days = {
-        text: due.daysLeft < 0 ? `${Math.abs(due.daysLeft)} overdue` : String(due.daysLeft),
-        cls: due.daysLeft < 0 || due.daysLeft <= 1 ? 'red' : due.daysLeft <= 3 ? 'indigo' : 'green',
-      };
-      amount = due.amountDue != null ? peso(due.amountDue) : '—';
+      daysNote = source.amountDue > 0 ? 'Waiting for a due date' : 'Nothing due right now';
     }
-    dueDateText = due.dueDate ? fmtDate(due.dueDate) : '—';
+    amountText = source.amountDue != null ? peso(source.amountDue) : '—';
+    dueDateText = source.dueDate ? fmtDate(source.dueDate) : source.cutOffDate ? fmtDate(source.cutOffDate) : '—';
   }
 
   const dismissAlert = () => {
@@ -148,8 +119,12 @@ export default function Dashboard() {
     setDismissed(true);
   };
 
+  const gcashQr = qr?.gcashQrUrl ? qr.gcashQrUrl : qr?.mayaQrUrl ? qr.mayaQrUrl : '';
+  const gcashAccount = qr?.gcashAccountName || 'Emerita M.';
+  const gcashNumber = qr?.gcashAccountNumber || '';
+
   return (
-    <>
+    <div className="tenant-dashboard">
       {cutoffActive && (
         <div className="cutoff-banner" role="alert">
           <div className="alert-icon">
@@ -213,49 +188,128 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="stats-strip">
-        <div className="stat-box">
-          <div className="stat-meta">
-            <div className="stat-label">Days Until Due</div>
-            <div className={`stat-value ${days.cls}`}>{days.text}</div>
+      <section className="overview-panel" aria-label="Account and billing overview">
+        <div className="overview-fields">
+          <div className="overview-field">
+            <span className="overview-label">Name</span>
+            <span className="overview-value">{displayName}</span>
           </div>
-          <div className="stat-icon" style={{ background: '#e0e7ff', color: 'var(--indigo)' }}>⏱</div>
-        </div>
-        <div className="stat-box">
-          <div className="stat-meta">
-            <div className="stat-label">Amount Due</div>
-            <div className="stat-value">{amount}</div>
+          <div className="overview-field">
+            <span className="overview-label">Tenant ID</span>
+            <span className="overview-value overview-id">{tenantId}</span>
           </div>
-          <div className="stat-icon" style={{ background: '#ecfdf5', color: 'var(--green)' }}>₱</div>
         </div>
-        <div className="stat-box">
-          <div className="stat-meta">
-            <div className="stat-label">Due Date</div>
-            <div className="stat-value" style={{ fontSize: 16 }}>{dueDateText}</div>
-          </div>
-          <div className="stat-icon" style={{ background: '#fef3c7', color: 'var(--amber)' }}>📅</div>
-        </div>
-      </div>
 
-      <div className="summary-header">
-        <span className="section-label">Dashboard Summary</span>
-        <span className="summary-hint">Click any section to view &amp; interact ↗</span>
-      </div>
+        <div className="overview-stats">
+          <div className={`stat-tile${daysClass ? ` ${daysClass}` : ''}`}>
+            <span className="stat-tile-label">Days before due</span>
+            <span className="stat-tile-value">{daysText}</span>
+            <span className="stat-tile-note">{daysNote}</span>
+          </div>
+          <div className="stat-tile">
+            <span className="stat-tile-label">Amount due</span>
+            <span className="stat-tile-value">{amountText}</span>
+            <span className="stat-tile-note">{paid ? 'Settled for this cycle' : 'Current billing cycle'}</span>
+          </div>
+          <div className="stat-tile">
+            <span className="stat-tile-label">Due date</span>
+            <span className="stat-tile-value stat-tile-date">{dueDateText}</span>
+            <span className="stat-tile-note">
+              <Link className="stat-tile-link" to="/billing-statement">View statement →</Link>
+            </span>
+          </div>
+        </div>
+      </section>
 
-      <div className="summary-grid">
-        {CARDS.map((card) => (
-          <Link key={card.to} to={card.to} className={`summary-card${card.featured ? ' featured' : ''}`}>
-            <div className="card-top">
-              <div className="card-icon" style={card.iconStyle}>{card.icon}</div>
+      <div className="dash-grid">
+        <Link to="/pay-now" className="dash-card qr-card">
+          <div className="dash-card-head">
+            <h2>QR Code Payment</h2>
+            <span className="dash-link">Pay now →</span>
+          </div>
+
+          <div className="qr-stage">
+            {gcashQr ? (
+              <img src={gcashQr} alt="Landlady GCash QR code" />
+            ) : (
+              <div className="qr-empty">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" />
+                  <rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" />
+                </svg>
+                <span>QR code not uploaded yet</span>
+              </div>
+            )}
+          </div>
+
+          <div className="qr-meta">
+            <div className="qr-account">
+              <span className="qr-account-name">{gcashAccount}</span>
+              {gcashNumber && <span className="qr-account-number">{gcashNumber}</span>}
             </div>
-            <div>
-              <div className="card-title">{card.title}</div>
-              <div className="card-desc">{card.desc}</div>
+            <p>Scan with GCash or Maya, then upload your receipt in Pay Now for approval.</p>
+          </div>
+        </Link>
+
+        <div className="dash-side">
+          <section className="dash-card receipts-card" aria-labelledby="dash-receipts">
+            <div className="dash-card-head">
+              <h2 id="dash-receipts">Receipt History</h2>
+              <Link className="dash-link" to="/receipts">View all →</Link>
             </div>
-            <div className="card-bottom"><span>{card.left}</span><span>{card.right}</span></div>
-          </Link>
-        ))}
+
+            {receipts === null && <p className="dash-empty">Loading receipts…</p>}
+            {receipts?.length === 0 && <p className="dash-empty">No approved receipts yet. They appear here after the landlady verifies a payment.</p>}
+
+            {receipts?.length > 0 && (
+              <ul className="receipt-list">
+                {receipts.slice(0, 3).map((receipt) => (
+                  <li key={receipt._id || receipt.referenceNumber}>
+                    <Link to="/receipts">
+                      <span className="receipt-ref">{receipt.receiptNumber || receipt.referenceNumber || 'Receipt'}</span>
+                      <span className="receipt-date">{shortDate(receipt.paymentDate || receipt.paidAt || receipt.createdAt)}</span>
+                      <span className="receipt-amt">{peso(receipt.amount)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="dash-card lease-card" aria-labelledby="dash-lease">
+            <div className="dash-card-head">
+              <h2 id="dash-lease">Unit &amp; Lease</h2>
+              <Link className="dash-link" to="/unit-lease">View →</Link>
+            </div>
+
+            {lease === null && <p className="dash-empty">Loading unit details…</p>}
+            {lease && !lease.hasLease && <p className="dash-empty">No unit assigned yet. Reserve a room to get started.</p>}
+
+            {lease?.hasLease && (
+              <>
+                <div className="lease-unit">
+                  <span className="lease-room">Room {lease.unit?.unitNumber || '—'}</span>
+                  <span className="lease-type">{lease.unit?.roomType || 'Boarding room'}</span>
+                </div>
+                <dl className="lease-facts">
+                  <div>
+                    <dt>Monthly rent</dt>
+                    <dd>{peso(lease.parameters?.monthlyRent || lease.unit?.monthlyRent)}</dd>
+                  </div>
+                  <div>
+                    <dt>Lease ends</dt>
+                    <dd>{shortDate(lease.stayDates?.endDate)}</dd>
+                  </div>
+                  <div>
+                    <dt>Days remaining</dt>
+                    <dd>{lease.stayDates?.daysRemaining ?? '—'}</dd>
+                  </div>
+                </dl>
+              </>
+            )}
+          </section>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
