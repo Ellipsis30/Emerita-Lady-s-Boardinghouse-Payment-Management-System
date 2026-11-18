@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiFetch } from '../../api/client.js';
 import { useToast } from '../../components/Toast.jsx';
+import '../../styles/tenant/paynow.css';
 
 const DEFAULT_TYPES = {
   rent: { label: 'Monthly Rent Payment', amount: 1800 },
@@ -120,15 +121,75 @@ const pesoFull = (amount) => `₱${Number(amount || 0).toLocaleString('en-PH', {
 const pdfThumb =
   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="%23b91c1c" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><text x="7" y="17" font-size="6" font-family="sans-serif" font-weight="bold" fill="%23b91c1c">PDF</text></svg>';
 
-const feedbackStyle = (tone) => ({
-  display: 'block',
-  padding: '12px 14px',
-  borderRadius: 7,
-  fontSize: 13,
-  background: tone === 'ok' ? '#ecfdf5' : '#fef2f2',
-  color: tone === 'ok' ? '#065f46' : '#991b1b',
-  border: `1px solid ${tone === 'ok' ? '#a7f3d0' : '#fecaca'}`,
-});
+// Minimalist line icons, same weight as the tenant nav.
+const iconProps = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.7,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': 'true',
+};
+
+const QrIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+    <path d="M14 14h3v3h-3z" />
+    <path d="M20 14v.01M20 20v.01M17 20v.01" />
+  </svg>
+);
+
+const CardIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <rect x="2" y="5" width="20" height="14" rx="2.5" />
+    <line x1="2" y1="10" x2="22" y2="10" />
+  </svg>
+);
+
+const CashIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <rect x="2" y="6" width="20" height="12" rx="2.5" />
+    <circle cx="12" cy="12" r="2.5" />
+    <path d="M6 12h.01M18 12h.01" />
+  </svg>
+);
+
+const UploadIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <path d="M12 16V4" />
+    <path d="m7 9 5-5 5 5" />
+    <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+  </svg>
+);
+
+const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <path d="m4 12 5 5L20 6" />
+  </svg>
+);
+
+const InfoIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
+  </svg>
+);
+
+const AlertIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <path d="M12 3 2.5 20h19L12 3Z" />
+    <path d="M12 9v5M12 17h.01" />
+  </svg>
+);
+
+const CloseIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </svg>
+);
 
 export default function PayNow() {
   const navigate = useNavigate();
@@ -205,7 +266,7 @@ export default function PayNow() {
         body: { referenceNumber: ref, sessionId },
       })
         .then(() => {
-          showToast('🎉 Card payment approved! Bill marked as PAID.', 5000);
+          showToast('Card payment approved. Your bill is marked as paid.', 5000);
           navigate(`/dashboard?payment=success&ref=${encodeURIComponent(ref)}`, { replace: true });
         })
         .catch((err) => showToast(err.message || 'Payment confirmation failed.'));
@@ -225,7 +286,7 @@ export default function PayNow() {
         const enabled = data?.enabled !== false;
         setStripeEnabled(enabled);
         setStripeFeedback(
-          enabled ? '' : '⚠️ Card payments temporarily disabled. The landlady administrator has switched off the Stripe gateway.'
+          enabled ? '' : 'Card payments are temporarily disabled. The landlady has switched off the Stripe gateway.'
         );
       })
       .catch(() => {});
@@ -344,40 +405,26 @@ export default function PayNow() {
         tone: 'ok',
         node: (
           <>
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-              <span style={{ fontSize: 24 }}>🎉</span>
-              <div>
-                <strong style={{ fontSize: 14 }}>Transaction Completed &amp; Proof Submitted!</strong>
-                <div style={{ marginTop: 4, fontSize: 12, lineHeight: 1.4 }}>
-                  {data.message || 'Your receipt has been submitted for Landlady verification.'}
-                </div>
-                <div style={{ marginTop: 6, fontSize: 11, color: '#047857' }}>
-                  Status: <strong>Pending Verification</strong> · Reference: <strong>{data.payment?.referenceNumber || reference}</strong>
-                </div>
-                {data.storage?.mode === 'cloudinary' && (
-                  <div style={{ marginTop: 4, fontSize: 11, color: '#047857' }}>☁️ Receipt uploaded to <strong>Cloudinary</strong> cloud storage.</div>
-                )}
-                {data.ocr?.extracted && data.ocr?.referenceNumber && (
-                  <div style={{ marginTop: 4, fontSize: 11, color: '#1d4ed8' }}>
-                    🔍 Reference number <strong>{data.ocr.referenceNumber}</strong> was automatically extracted from your receipt screenshot via OCR.
-                  </div>
-                )}
-              </div>
-            </div>
-            <div style={{ marginTop: 14, textAlign: 'right' }}>
-              <button
-                type="button"
-                className="btn-primary"
-                style={{ padding: '6px 16px', fontSize: 12, background: '#059669', border: 'none' }}
-                onClick={() => navigate('/dashboard')}
-              >
-                ✓ Done (Back to Dashboard)
-              </button>
-            </div>
+            <strong>Proof submitted</strong>
+            <p>{data.message || 'Your receipt is waiting for the landlady to verify it.'}</p>
+            <p className="paynow-feedback-meta">
+              Status: pending verification · Reference: {data.payment?.referenceNumber || reference}
+            </p>
+            {data.storage?.mode === 'cloudinary' && (
+              <p className="paynow-feedback-meta">Receipt saved to secure cloud storage.</p>
+            )}
+            {data.ocr?.extracted && data.ocr?.referenceNumber && (
+              <p className="paynow-feedback-meta">
+                Reference {data.ocr.referenceNumber} was read automatically from your receipt.
+              </p>
+            )}
+            <button type="button" className="paynow-link-btn" onClick={() => navigate('/dashboard')}>
+              Back to dashboard
+            </button>
           </>
         ),
       });
-      showToast('✓ Payment proof submitted! Transaction completed.');
+      showToast('Payment proof submitted.');
       removeFile();
       setReference('');
       setSubmitted(true);
@@ -408,13 +455,15 @@ export default function PayNow() {
         tone: 'ok',
         node: (
           <>
-            <strong>✓ Cash Notice Submitted!</strong> {data.message || 'The landlady has been notified.'}
-            <br />
-            <small>Reference: <strong>{data.referenceNumber || 'Pending'}</strong> · Status: Pending Approval</small>
+            <strong>Cash notice sent</strong>
+            <p>{data.message || 'The landlady has been notified.'}</p>
+            <p className="paynow-feedback-meta">
+              Reference: {data.referenceNumber || 'Pending'} · Status: pending approval
+            </p>
           </>
         ),
       });
-      showToast('✓ Cash notice submitted.');
+      showToast('Cash notice submitted.');
     } catch (err) {
       setCashFeedback({ tone: 'err', node: err.message || 'Failed to submit cash notice.' });
     } finally {
@@ -447,278 +496,352 @@ export default function PayNow() {
   const gcash = settings || {};
 
   return (
-    <div className="page-card" style={{ maxWidth: 720 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text)' }}>Pay Now</h1>
-          <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>Scan QR to pay and submit proof, or schedule cash handover</p>
+    <div className="paynow-page">
+      <header className="paynow-head">
+        <div className="paynow-head-text">
+          <h1>Pay Now</h1>
+          <p>Scan the QR, upload your receipt, and send the reference number.</p>
         </div>
-        <div className="filter-tabs">
-          <button type="button" className={`filter-tab${payMethod === 'qr' ? ' active' : ''}`} onClick={() => setPayMethod('qr')}>📲 Digital / QR</button>
-          <button type="button" className={`filter-tab${payMethod === 'stripe' ? ' active' : ''}`} style={{ borderColor: '#c7d2fe', color: '#4338ca', fontWeight: 600 }} onClick={() => setPayMethod('stripe')}>💳 Card (Stripe)</button>
-          <button type="button" className={`filter-tab${payMethod === 'cash' ? ' active' : ''}`} onClick={() => setPayMethod('cash')}>💵 Cash Notice</button>
+        <div className="paynow-tabs" role="tablist" aria-label="Payment method">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={payMethod === 'qr'}
+            className={payMethod === 'qr' ? 'active' : ''}
+            onClick={() => setPayMethod('qr')}
+          >
+            <QrIcon /> QR / E-Wallet
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={payMethod === 'stripe'}
+            className={payMethod === 'stripe' ? 'active' : ''}
+            onClick={() => setPayMethod('stripe')}
+          >
+            <CardIcon /> Card
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={payMethod === 'cash'}
+            className={payMethod === 'cash' ? 'active' : ''}
+            onClick={() => setPayMethod('cash')}
+          >
+            <CashIcon /> Cash
+          </button>
         </div>
-      </div>
+      </header>
 
       {payMethod === 'qr' && (
-        <div className="payment-stepper">
-          <div className="pay-card-section">
-            <div className="pay-step-header" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="pay-step-num">1</span>
-                <span>Choose Payment QR / E-Wallet</span>
-              </div>
-              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                <button type="button" className={`filter-tab${qrSource === 'gcash' ? ' active' : ''}`} style={{ color: '#0284c7' }} onClick={() => setQrSource('gcash')}>💙 GCash QR</button>
-                <button type="button" className={`filter-tab${qrSource === 'maya' ? ' active' : ''}`} style={{ color: '#059669' }} onClick={() => setQrSource('maya')}>💚 Maya QR</button>
+        <div className="paynow-grid">
+          <section className="paynow-card" aria-labelledby="paynow-pick-title">
+            <div className="paynow-card-head">
+              <span className="paynow-step">1</span>
+              <div>
+                <h2 id="paynow-pick-title">Choose how to pay</h2>
+                <p>Scan the landlady's QR in your e-wallet app.</p>
               </div>
             </div>
 
-            {qrSource === 'gcash' ? (
-              <div className="qr-hero-box">
-                {gcash.gcashQrUrl ? (
-                  <img
-                    src={gcash.gcashQrUrl}
-                    alt="Landlady GCash QR"
-                    style={{ width: 190, height: 190, borderRadius: 10, boxShadow: '0 4px 14px rgba(0,0,0,0.08)', background: '#fff', padding: 8, border: '1.5px solid #bae6fd', objectFit: 'contain' }}
-                  />
-                ) : (
-                  <div style={{ color: 'var(--muted)', fontSize: 13, padding: '24px 10px' }}>
-                    No GCash QR uploaded yet. Please ask your landlady.
-                  </div>
-                )}
-                <div style={{ fontSize: 14, fontWeight: 800, color: '#0369a1', marginTop: 8 }}>
-                  Account Name: {gcash.gcashAccountName || 'Emerita M.'}
-                </div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', marginTop: 3, fontFamily: 'monospace' }}>
-                  GCash: {gcash.gcashAccountNumber || '—'}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 6, maxWidth: 340, lineHeight: 1.4 }}>
-                  {gcash.instructions || ''}
-                </div>
-              </div>
-            ) : (
-              <div className="qr-hero-box">
-                {gcash.mayaQrUrl ? (
-                  <img
-                    src={gcash.mayaQrUrl}
-                    alt="Landlady Maya QR"
-                    style={{ width: 190, height: 190, borderRadius: 10, boxShadow: '0 4px 14px rgba(0,0,0,0.08)', background: '#fff', padding: 8, border: '1.5px solid #a7f3d0', objectFit: 'contain' }}
-                  />
-                ) : (
-                  <div style={{ color: 'var(--muted)', fontSize: 13, padding: '24px 10px' }}>
-                    No Maya QR uploaded yet. Please ask your landlady.
-                  </div>
-                )}
-                <div style={{ fontSize: 14, fontWeight: 800, color: '#047857', marginTop: 8 }}>
-                  Account Name: {gcash.mayaAccountName || 'Emerita M.'}
-                </div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', marginTop: 3, fontFamily: 'monospace' }}>
-                  Maya: {gcash.mayaAccountNumber || '—'}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 6, maxWidth: 340, lineHeight: 1.4 }}>
-                  {gcash.instructions || ''}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="pay-card-section">
-            <div className="pay-step-header"><span className="pay-step-num">2</span><span>Payment Type &amp; Fixed Amount</span></div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <div>
-                <label className="profile-label" htmlFor="qr-payment-type">Payment Type</label>
-                <select id="qr-payment-type" className="profile-input" value={type} onChange={(e) => setType(e.target.value)}>
-                  <option value="rent">Monthly Rent Payment</option>
-                  <option value="reservation">Room Reservation Fee</option>
-                </select>
-              </div>
-              <div>
-                <label className="profile-label" htmlFor="qr-payment-amount">Amount to Pay</label>
-                <input
-                  type="text"
-                  id="qr-payment-amount"
-                  className="profile-input"
-                  value={`PHP ${amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`}
-                  readOnly
-                  disabled
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="pay-card-section">
-            <div className="pay-step-header"><span className="pay-step-num">3</span><span>Upload Payment Receipt</span></div>
-            <label
-              className={`upload-zone${dragover ? ' dragover' : ''}`}
-              htmlFor="pay-receipt-file-input"
-              style={{ cursor: 'pointer' }}
-              onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); setDragover(true); }}
-              onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setDragover(true); }}
-              onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setDragover(false); }}
-              onDrop={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setDragover(false);
-                chooseFile(e.dataTransfer?.files?.[0]);
-              }}
-            >
-              <div style={{ fontSize: 24, marginBottom: 4 }}>📎</div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>
-                {file ? `✓ Receipt Attached: ${file.name} (Click to change)` : 'Click to select payment receipt (JPG, PNG, PDF)'}
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>Maximum file size: 5 MB</div>
-            </label>
-            <input
-              type="file"
-              id="pay-receipt-file-input"
-              ref={inputRef}
-              accept=".jpg,.jpeg,.png,.pdf"
-              style={{ display: 'none' }}
-              onChange={(e) => chooseFile(e.target.files?.[0])}
-            />
-            {fileError && (
-              <div className="field-error-msg" style={{ display: 'block' }}>{fileError}</div>
-            )}
-            {file && (
-              <div className="receipt-preview-wrap" style={{ display: 'flex' }}>
-                <img className="receipt-preview-img" src={previewUrl} alt="Proof preview" />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {file.name}
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--muted)' }}>{`${(file.size / 1024).toFixed(0)} KB`}</div>
-                </div>
-                <button type="button" className="btn-outline" style={{ padding: '4px 8px', fontSize: 11 }} onClick={removeFile}>✕ Remove</button>
-              </div>
-            )}
-          </div>
-
-          <div className="pay-card-section">
-            <div className="pay-step-header"><span className="pay-step-num">4</span><span>Transaction Reference No.</span></div>
-            <label className="profile-label" htmlFor="pay-reference-input">Reference No. / Reference ID provided by your payment provider</label>
-            {ocrBadge && (
-              <div
-                style={{
-                  marginBottom: 6,
-                  padding: '6px 10px',
-                  background: ocrBadge.tone === 'ok' ? '#ecfdf5' : ocrBadge.tone === 'warn' ? '#fffbeb' : '#f8fafc',
-                  border: `1px solid ${ocrBadge.tone === 'ok' ? '#a7f3d0' : ocrBadge.tone === 'warn' ? '#fde68a' : '#cbd5e1'}`,
-                  borderRadius: 6,
-                  fontSize: 11,
-                  color: ocrBadge.tone === 'ok' ? '#065f46' : ocrBadge.tone === 'warn' ? '#92400e' : '#475569',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
+            <div className="paynow-segmented" role="tablist" aria-label="E-wallet">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={qrSource === 'gcash'}
+                className={qrSource === 'gcash' ? 'active' : ''}
+                onClick={() => setQrSource('gcash')}
               >
-                <span>{ocrBadge.tone === 'ok' ? '✅' : ocrBadge.tone === 'warn' ? '⚠️' : 'ℹ️'}</span>
-                <span>{ocrBadge.message}</span>
-              </div>
-            )}
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input
-                type="text"
-                id="pay-reference-input"
-                className="profile-input"
-                placeholder="e.g. 0021 547 896321 or PAY-20261020-2F9E14 — or upload screenshot to auto-fill"
-                maxLength={80}
-                autoComplete="off"
-                style={{ flex: 1 }}
-                value={reference}
-                onChange={(e) => {
-                  setReference(e.target.value);
-                  setRefError('');
-                }}
-              />
-              {ocrScanning && (
-                <div style={{ fontSize: 11, color: 'var(--muted)', whiteSpace: 'nowrap', padding: '4px 8px' }}>🔍 Scanning…</div>
+                GCash
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={qrSource === 'maya'}
+                className={qrSource === 'maya' ? 'active' : ''}
+                onClick={() => setQrSource('maya')}
+              >
+                Maya
+              </button>
+            </div>
+
+            <div className="paynow-qr">
+              {qrSource === 'gcash' ? (
+                gcash.gcashQrUrl ? (
+                  <img src={gcash.gcashQrUrl} alt="Landlady GCash QR code" />
+                ) : (
+                  <div className="paynow-qr-empty">
+                    <QrIcon />
+                    <span>No GCash QR uploaded yet. Please ask your landlady.</span>
+                  </div>
+                )
+              ) : gcash.mayaQrUrl ? (
+                <img src={gcash.mayaQrUrl} alt="Landlady Maya QR code" />
+              ) : (
+                <div className="paynow-qr-empty">
+                  <QrIcon />
+                  <span>No Maya QR uploaded yet. Please ask your landlady.</span>
+                </div>
               )}
             </div>
-            {refError && <div className="field-error-msg" style={{ display: 'block' }}>{refError}</div>}
+
+            <div className="paynow-account">
+              <div>
+                <span className="paynow-account-label">Account name</span>
+                <span className="paynow-account-value">
+                  {qrSource === 'gcash' ? gcash.gcashAccountName || 'Emerita M.' : gcash.mayaAccountName || 'Emerita M.'}
+                </span>
+              </div>
+              <div>
+                <span className="paynow-account-label">{qrSource === 'gcash' ? 'GCash number' : 'Maya number'}</span>
+                <span className="paynow-account-value paynow-mono">
+                  {qrSource === 'gcash' ? gcash.gcashAccountNumber || '—' : gcash.mayaAccountNumber || '—'}
+                </span>
+              </div>
+            </div>
+
+            {gcash.instructions && <p className="paynow-instructions">{gcash.instructions}</p>}
+
+            <div className="paynow-type">
+              <div className="paynow-field">
+                <label htmlFor="qr-payment-type">Payment type</label>
+                <select id="qr-payment-type" className="paynow-input" value={type} onChange={(e) => setType(e.target.value)}>
+                  <option value="rent">Monthly rent payment</option>
+                  <option value="reservation">Room reservation fee</option>
+                </select>
+              </div>
+              <div className="paynow-amount">
+                <span className="paynow-account-label">Amount</span>
+                <strong>{pesoFull(amount)}</strong>
+              </div>
+            </div>
+          </section>
+
+          <div className="paynow-side">
+            <section className="paynow-card paynow-upload" aria-labelledby="paynow-upload-title">
+              <div className="paynow-card-head">
+                <span className="paynow-step">2</span>
+                <div>
+                  <h2 id="paynow-upload-title">Upload receipt</h2>
+                  <p>JPG, PNG or PDF — up to 5 MB.</p>
+                </div>
+              </div>
+
+              <label
+                className={`paynow-drop${file ? ' has-file' : ''}${dragover ? ' dragover' : ''}`}
+                htmlFor="pay-receipt-file-input"
+                onDragEnter={(e) => { e.preventDefault(); e.stopPropagation(); setDragover(true); }}
+                onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setDragover(true); }}
+                onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setDragover(false); }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setDragover(false);
+                  chooseFile(e.dataTransfer?.files?.[0]);
+                }}
+              >
+                {file ? (
+                  <>
+                    <img className="paynow-thumb" src={previewUrl} alt="Receipt preview" />
+                    <span className="paynow-file-meta">
+                      <span className="paynow-file-name">{file.name}</span>
+                      <span className="paynow-file-size">{`${(file.size / 1024).toFixed(0)} KB · click to change`}</span>
+                    </span>
+                    <button
+                      type="button"
+                      className="paynow-file-remove"
+                      aria-label="Remove receipt"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        removeFile();
+                      }}
+                    >
+                      <CloseIcon />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="paynow-drop-icon"><UploadIcon /></span>
+                    <span className="paynow-drop-title">Drop your receipt here</span>
+                    <span className="paynow-drop-hint">or click to browse your files</span>
+                  </>
+                )}
+              </label>
+              <input
+                type="file"
+                id="pay-receipt-file-input"
+                ref={inputRef}
+                accept=".jpg,.jpeg,.png,.pdf"
+                style={{ display: 'none' }}
+                onChange={(e) => chooseFile(e.target.files?.[0])}
+              />
+
+              {fileError && <p className="paynow-error">{fileError}</p>}
+            </section>
+
+            <section className="paynow-card paynow-ref" aria-labelledby="paynow-ref-title">
+              <div className="paynow-card-head">
+                <span className="paynow-step">3</span>
+                <div>
+                  <h2 id="paynow-ref-title">Transaction reference</h2>
+                  <p>Copy it from your e-wallet receipt.</p>
+                </div>
+              </div>
+
+              {ocrBadge && (
+                <div className={`paynow-note ${ocrBadge.tone}`}>
+                  <span className="paynow-note-icon">
+                    {ocrBadge.tone === 'ok' ? <CheckIcon /> : ocrBadge.tone === 'warn' ? <AlertIcon /> : <InfoIcon />}
+                  </span>
+                  <span>{ocrBadge.message}</span>
+                </div>
+              )}
+
+              <div className="paynow-field">
+                <label htmlFor="pay-reference-input">Reference number</label>
+                <input
+                  type="text"
+                  id="pay-reference-input"
+                  className={`paynow-input${refError ? ' invalid' : ''}`}
+                  placeholder="e.g. 0021 547 896321"
+                  maxLength={80}
+                  autoComplete="off"
+                  value={reference}
+                  onChange={(e) => {
+                    setReference(e.target.value);
+                    setRefError('');
+                  }}
+                />
+              </div>
+
+              {ocrScanning && <p className="paynow-scan">Reading the receipt…</p>}
+              {refError && <p className="paynow-error">{refError}</p>}
+
+              {feedback && (
+                <div className={`paynow-feedback ${feedback.tone}`} role="status">
+                  <span className="paynow-feedback-icon">
+                    {feedback.tone === 'ok' ? <CheckIcon /> : <AlertIcon />}
+                  </span>
+                  <div>{feedback.node}</div>
+                </div>
+              )}
+
+              {!submitted && (
+                <button type="button" className="paynow-submit" onClick={submitProof} disabled={submitting}>
+                  {submitting ? 'Submitting proof…' : 'Submit payment proof'}
+                </button>
+              )}
+            </section>
           </div>
-
-          {feedback && <div style={feedbackStyle(feedback.tone)}>{feedback.node}</div>}
-
-          {submitted ? (
-            <button type="button" className="btn-primary" disabled>✓ Proof Submitted</button>
-          ) : (
-            <button type="button" className="btn-primary" onClick={submitProof} disabled={submitting}>
-              {submitting ? 'Submitting Proof…' : '🚀 Submit Payment Proof'}
-            </button>
-          )}
         </div>
       )}
 
       {payMethod === 'cash' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 16 }}>
-          <div className="pay-card-section">
-            <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>💵 In-Person Cash Payment</div>
-            <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.5 }}>
-              You may hand over cash directly to the landlady. Once you submit this notice, your payment will be marked pending landlady verification. No digital receipt upload is required.
+        <div className="paynow-single">
+          <section className="paynow-card" aria-labelledby="paynow-cash-title">
+            <div className="paynow-card-head">
+              <span className="paynow-step">1</span>
+              <div>
+                <h2 id="paynow-cash-title">Pay in person</h2>
+                <p>Hand the cash to the landlady at the boarding house.</p>
+              </div>
             </div>
-          </div>
-          <div className="pay-card-section">
-            <label className="profile-label" htmlFor="cash-remarks">Optional Note / Handover Time</label>
-            <input
-              type="text"
-              id="cash-remarks"
-              className="profile-input"
-              placeholder="e.g. Will pay cash at the office on due date"
-              maxLength={160}
-              value={cashRemarks}
-              onChange={(e) => setCashRemarks(e.target.value)}
-            />
-          </div>
-          {cashFeedback && <div style={feedbackStyle(cashFeedback.tone)}>{cashFeedback.node}</div>}
-          <button type="button" className="btn-primary" onClick={submitCash} disabled={cashBusy}>
-            {cashBusy ? 'Submitting…' : 'Submit Cash Payment Notice'}
-          </button>
+
+            <div className="paynow-amount-block">
+              <span className="paynow-account-label">Amount due</span>
+              <strong>{pesoFull(statement?.totalDue || 0)}</strong>
+            </div>
+
+            <ul className="paynow-list">
+              <li>Give the exact amount to the landlady.</li>
+              <li>She marks the payment as received.</li>
+              <li>Your bill updates automatically.</li>
+            </ul>
+          </section>
+
+          <section className="paynow-card" aria-labelledby="paynow-cash-note-title">
+            <div className="paynow-card-head">
+              <span className="paynow-step">2</span>
+              <div>
+                <h2 id="paynow-cash-note-title">Add a note and send</h2>
+                <p>Optional — say when you plan to hand it over. The landlady is notified right away.</p>
+              </div>
+            </div>
+            <div className="paynow-field">
+              <label htmlFor="cash-remarks">Note</label>
+              <input
+                type="text"
+                id="cash-remarks"
+                className="paynow-input"
+                placeholder="e.g. Paying cash at the office on the due date"
+                maxLength={160}
+                value={cashRemarks}
+                onChange={(e) => setCashRemarks(e.target.value)}
+              />
+            </div>
+
+            {cashFeedback && (
+              <div className={`paynow-feedback ${cashFeedback.tone}`} role="status">
+                <span className="paynow-feedback-icon">
+                  {cashFeedback.tone === 'ok' ? <CheckIcon /> : <AlertIcon />}
+                </span>
+                <div>{cashFeedback.node}</div>
+              </div>
+            )}
+
+            <button type="button" className="paynow-submit" onClick={submitCash} disabled={cashBusy}>
+              {cashBusy ? 'Submitting…' : 'Submit cash notice'}
+            </button>
+          </section>
         </div>
       )}
 
       {payMethod === 'stripe' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginTop: 16 }}>
-          <div className="pay-card-section" style={{ background: '#f8fafc', border: '1.5px solid #c7d2fe', borderRadius: 10, padding: 18 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-              <span style={{ fontSize: 26 }}>💳</span>
+        <div className="paynow-single">
+          <section className="paynow-card" aria-labelledby="paynow-card-title">
+            <div className="paynow-card-head">
+              <span className="paynow-step">1</span>
               <div>
-                <div style={{ fontSize: 15, fontWeight: 800, color: '#1e1b4b' }}>Automated Card Checkout (Stripe)</div>
-                <div style={{ fontSize: 12, color: 'var(--muted)' }}>Pay securely using Visa, Mastercard, or debit card</div>
+                <h2 id="paynow-card-title">Pay by card</h2>
+                <p>Visa, Mastercard or debit card, handled by Stripe.</p>
               </div>
             </div>
-            <div style={{ margin: '12px 0', padding: 12, background: '#fff', borderRadius: 8, border: '1px solid var(--border)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: 13 }}>
-                <span style={{ color: 'var(--muted)' }}>Payment For:</span>
-                <strong>{type === 'reservation' ? 'Room Reservation Deposit' : 'Monthly Room Rent'}</strong>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 15 }}>
-                <span style={{ fontWeight: 700 }}>Total Amount:</span>
-                <strong style={{ color: 'var(--indigo)', fontSize: 18 }}>{pesoFull(amount)}</strong>
+
+            <div className="paynow-amount-block">
+              <span className="paynow-account-label">Amount due</span>
+              <strong>{pesoFull(amount)}</strong>
+            </div>
+
+            <ul className="paynow-list">
+              <li>You are redirected to Stripe's secure checkout.</li>
+              <li>Your bill is marked paid as soon as the card clears.</li>
+              <li>No receipt upload or manual verification needed.</li>
+            </ul>
+          </section>
+
+          <section className="paynow-card">
+            <div className="paynow-card-head">
+              <span className="paynow-step">2</span>
+              <div>
+                <h2>Ready to pay</h2>
+                <p>You will come back here after checkout.</p>
               </div>
             </div>
-            <div style={{ fontSize: 12, color: '#047857', background: '#ecfdf5', padding: '8px 12px', borderRadius: 6, border: '1px solid #a7f3d0', marginBottom: 14, lineHeight: 1.4 }}>
-              ✨ <strong>Instant &amp; Automated:</strong> Your bill will be automatically marked as <strong>PAID</strong> in real time. No receipt screenshot upload or manual verification required!
-            </div>
+
             {stripeFeedback && (
-              <div
-                style={{
-                  display: 'block',
-                  padding: '12px 14px',
-                  borderRadius: 7,
-                  fontSize: 13,
-                  marginBottom: 10,
-                  background: stripeEnabled ? '#fef2f2' : '#fff7ed',
-                  color: stripeEnabled ? '#991b1b' : '#c2410c',
-                }}
-              >
-                {stripeFeedback}
+              <div className={`paynow-feedback ${stripeEnabled ? 'err' : 'warn'}`} role="status">
+                <span className="paynow-feedback-icon">
+                  <AlertIcon />
+                </span>
+                <div>{stripeFeedback}</div>
               </div>
             )}
-            <button type="button" className="btn-primary" onClick={startStripe} disabled={!stripeEnabled || stripeBusy}>
-              <span>{stripeBusy ? 'Redirecting to Stripe…' : 'Pay with Stripe Checkout ↗'}</span>
+
+            <button type="button" className="paynow-submit" onClick={startStripe} disabled={!stripeEnabled || stripeBusy}>
+              {stripeBusy ? 'Opening Stripe…' : 'Pay with card'}
             </button>
-          </div>
+          </section>
         </div>
       )}
     </div>

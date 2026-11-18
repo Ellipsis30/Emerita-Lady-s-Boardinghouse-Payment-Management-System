@@ -1,0 +1,638 @@
+/* Tenant Pay Now — wireframe layout: one tall selection card on the left,
+   upload and reference stacked on the right. Quiet lavender borders, 18px
+   cards, line icons only. Sized with vh clamps so it fits one screen. */
+
+.paynow-page {
+  --pay-radius: 18px;
+  --pay-line: #ece5f8;
+  --pay-ink: #241a3d;
+  --pay-muted: #7b6f97;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: clamp(12px, 1.6vh, 18px);
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  color: var(--pay-ink);
+}
+
+/* ── Header + method tabs ── */
+.paynow-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 2px 2px 0;
+}
+
+.paynow-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.paynow-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--pay-muted);
+}
+
+.paynow-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 13px;
+  background: #efe8f9;
+}
+
+.paynow-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #6f5f8e;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.paynow-tabs button svg { width: 15px; height: 15px; }
+
+.paynow-tabs button:hover { color: var(--purple); }
+
+.paynow-tabs button.active {
+  background: #fff;
+  color: var(--purple);
+  box-shadow: 0 1px 3px rgba(46, 16, 101, 0.14);
+}
+
+/* ── Two-column shell ── */
+.paynow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(12px, 1.6vh, 18px);
+  flex: 1;
+  min-height: 0;
+}
+
+.paynow-side {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(12px, 1.6vh, 18px);
+  min-height: 0;
+}
+
+/* Cash / card: one calm centered column instead of a half-empty grid. */
+.paynow-single {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(12px, 1.6vh, 18px);
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.paynow-single .paynow-card { flex: none; }
+.paynow-single .paynow-submit { margin-top: 14px; }
+.paynow-single .paynow-feedback { margin: 12px 0 0; }
+
+.paynow-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: clamp(16px, 2vh, 22px) clamp(18px, 2vw, 24px);
+  border: 1px solid var(--pay-line);
+  border-radius: var(--pay-radius);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(46, 16, 101, 0.04);
+}
+
+.paynow-upload { flex: 1; }
+.paynow-ref { flex: none; }
+
+/* ── Card headings ── */
+.paynow-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-bottom: clamp(10px, 1.4vh, 15px);
+}
+
+.paynow-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f2ecfb;
+  color: var(--purple);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.paynow-card-head h2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.paynow-card-head p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--pay-muted);
+}
+
+/* ── GCash / Maya switch ── */
+.paynow-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: clamp(10px, 1.4vh, 14px);
+  border-radius: 12px;
+  background: #f6f2fc;
+}
+
+.paynow-segmented button {
+  height: 32px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--pay-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.paynow-segmented button:hover { color: var(--purple); }
+
+.paynow-segmented button.active {
+  background: #fff;
+  color: var(--purple);
+  box-shadow: 0 1px 3px rgba(46, 16, 101, 0.12);
+}
+
+/* ── QR field ── */
+.paynow-qr {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  padding: clamp(8px, 1.4vh, 14px);
+  border: 1px solid #f1eafb;
+  border-radius: 14px;
+  background: #faf8fe;
+}
+
+.paynow-qr img {
+  width: clamp(150px, 25vh, 230px);
+  height: clamp(150px, 25vh, 230px);
+  padding: 8px;
+  border: 1px solid #eee7f9;
+  border-radius: 12px;
+  background: #fff;
+  object-fit: contain;
+}
+
+.paynow-qr-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--pay-muted);
+}
+
+.paynow-qr-empty svg {
+  width: 26px;
+  height: 26px;
+  color: #b9a9d6;
+}
+
+/* ── Account + amount ── */
+.paynow-account {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 32px;
+  margin-top: clamp(10px, 1.4vh, 14px);
+  padding-top: clamp(10px, 1.4vh, 14px);
+  border-top: 1px solid #f3eefa;
+}
+
+.paynow-account > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.paynow-account-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8b80a6;
+}
+
+.paynow-account-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pay-ink);
+}
+
+.paynow-mono {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  letter-spacing: 0.02em;
+}
+
+.paynow-instructions {
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--pay-muted);
+}
+
+.paynow-type {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+  margin-top: clamp(10px, 1.4vh, 14px);
+}
+
+.paynow-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  padding-bottom: 6px;
+  white-space: nowrap;
+}
+
+.paynow-amount strong {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--purple);
+  font-variant-numeric: tabular-nums;
+}
+
+.paynow-amount-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px 16px;
+  border: 1px solid #f1eafb;
+  border-radius: 14px;
+  background: #faf8fe;
+}
+
+.paynow-amount-block strong {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--purple);
+  font-variant-numeric: tabular-nums;
+}
+
+.paynow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: clamp(12px, 1.8vh, 18px) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--pay-muted);
+}
+
+.paynow-list li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.paynow-list li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #c9b6e8;
+}
+
+/* ── Fields ── */
+.paynow-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.paynow-field label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8b80a6;
+}
+
+.paynow-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #e4dcf3;
+  border-radius: 11px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pay-ink);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+select.paynow-input {
+  appearance: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237b6f97' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 32px;
+}
+
+.paynow-input:focus {
+  outline: none;
+  border-color: #b79be6;
+  box-shadow: 0 0 0 3px rgba(117, 74, 186, 0.14);
+}
+
+.paynow-input.invalid {
+  border-color: #e7a7b4;
+}
+
+.paynow-error {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #a01f3a;
+}
+
+.paynow-scan {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--pay-muted);
+}
+
+/* ── Upload dropzone ── */
+.paynow-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 1;
+  min-height: 88px;
+  padding: 14px;
+  border: 1.5px dashed #ddd2f0;
+  border-radius: 14px;
+  background: #fcfaff;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.paynow-drop:hover,
+.paynow-drop.dragover {
+  border-color: #b79be6;
+  background: #faf6ff;
+}
+
+.paynow-drop-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 2px;
+  border-radius: 50%;
+  background: #f3ecfc;
+  color: var(--purple);
+}
+
+.paynow-drop-icon svg { width: 17px; height: 17px; }
+
+.paynow-drop-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--pay-ink);
+}
+
+.paynow-drop-hint {
+  font-size: 11px;
+  color: var(--pay-muted);
+}
+
+.paynow-drop.has-file {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px;
+  text-align: left;
+}
+
+.paynow-thumb {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid #eee7f9;
+  border-radius: 9px;
+  background: #fff;
+  object-fit: cover;
+}
+
+.paynow-file-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.paynow-file-name {
+  font-size: 12px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.paynow-file-size {
+  font-size: 11px;
+  color: var(--pay-muted);
+}
+
+.paynow-file-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: #f5f1fb;
+  color: #6b5b8a;
+  cursor: pointer;
+}
+
+.paynow-file-remove:hover { background: #ece4f8; }
+.paynow-file-remove svg { width: 13px; height: 13px; }
+
+/* ── OCR hint + feedback ── */
+.paynow-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.paynow-note-icon {
+  display: flex;
+  flex: none;
+  margin-top: 1px;
+}
+
+.paynow-note svg { width: 14px; height: 14px; }
+
+.paynow-note.ok { background: #eefaf3; color: #0b6b46; }
+.paynow-note.warn { background: #fff8e8; color: #8a5a00; }
+.paynow-note.info { background: #f6f2fc; color: #5b4b7d; }
+
+.paynow-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-bottom: 10px;
+  padding: 11px 13px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.paynow-feedback-icon {
+  display: flex;
+  flex: none;
+  margin-top: 1px;
+}
+
+.paynow-feedback svg { width: 15px; height: 15px; }
+
+.paynow-feedback strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.paynow-feedback p { margin: 4px 0 0; }
+
+.paynow-feedback-meta {
+  font-size: 11.5px;
+  opacity: 0.82;
+}
+
+.paynow-feedback.ok { background: #eefaf3; border-color: #cdeedd; color: #0b6b46; }
+.paynow-feedback.err { background: #fef3f4; border-color: #f6d4da; color: #a01f3a; }
+.paynow-feedback.warn { background: #fff8e8; border-color: #f2e0b8; color: #8a5a00; }
+
+.paynow-link-btn {
+  margin-top: 9px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ── Primary action ── */
+.paynow-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  margin-top: auto;
+  border: none;
+  border-radius: 12px;
+  background: var(--purple);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(117, 74, 186, 0.24);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.paynow-ref .paynow-submit { margin-top: 12px; }
+
+.paynow-submit:hover { background: #633ca3; }
+.paynow-submit:active { transform: scale(0.985); }
+
+.paynow-submit:disabled {
+  opacity: 0.55;
+  cursor: default;
+  box-shadow: none;
+}
+
+/* ── Responsive: stack and let the page scroll on narrow screens ── */
+@media (max-width: 980px) {
+  .paynow-page { flex: none; }
+  .paynow-grid { grid-template-columns: 1fr; flex: none; }
+  .paynow-side { min-height: auto; }
+  .paynow-upload { flex: none; }
+  .paynow-single { flex: none; justify-content: flex-start; }
+  .paynow-drop { min-height: 120px; }
+  .paynow-qr { min-height: 220px; }
+}
+
+@media (max-width: 600px) {
+  .paynow-tabs { width: 100%; }
+  .paynow-tabs button { flex: 1; justify-content: center; padding: 0 8px; }
+  .paynow-type { grid-template-columns: 1fr; }
+  .paynow-amount { align-items: flex-start; padding-bottom: 0; }
+}
