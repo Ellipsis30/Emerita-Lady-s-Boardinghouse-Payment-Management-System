@@ -84,10 +84,9 @@ export default function TenantLayout() {
         aria-label="Tenant Sidebar Navigation"
       >
         <Link to="/dashboard" className="sidebar-brand" title="Emerita Tenant Portal">
-          <div className="sidebar-brand-logo">E</div>
           <div className="sidebar-brand-info">
-            <div className="sidebar-brand-name">Emerita Ladies'<br />Boarding House</div>
-            <div className="sidebar-brand-badge">TENANT PORTAL</div>
+            <div className="sidebar-brand-name">Emerita Ladies' Boarding House</div>
+            <div className="sidebar-brand-badge">Tenant Portal</div>
           </div>
         </Link>
 

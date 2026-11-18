@@ -8,6 +8,7 @@ const TYPE_LABELS = {
   reservation: 'Reservation',
   payment: 'Payment',
   cash_notice: 'Cash notice',
+  bill_report: 'Bill report',
 };
 
 const when = (value) => {
@@ -66,8 +67,8 @@ export default function AdminNotifications() {
         <div>
           <h1>Notifications</h1>
           <p className="subheading">
-            Reservations, payments, and cash notices sent by tenants. Click one to open the page it
-            belongs to.
+            Reservations, payments, cash notices, and bill reports sent by tenants. Click one to
+            open the page it belongs to.
           </p>
         </div>
         <button

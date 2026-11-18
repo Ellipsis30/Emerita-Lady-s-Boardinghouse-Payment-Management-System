@@ -4,6 +4,7 @@ const Tenant = require("../models/Tenant");
 const Unit = require("../models/Unit");
 const Lease = require("../models/Lease");
 const PAYMENT_TYPES = require("../config/paymentTypes");
+const { notifyAdmin } = require("../utils/notifyAdmin");
 
 // Same penalty logic as T-010 (tenantBilling.js): calculated every time, never stored
 function calcPenalty(bill, now = new Date()) {
@@ -106,5 +107,47 @@ exports.getStatement = async (req, res) => {
   } catch (err) {
     console.error("[STATEMENT ERROR]", err);
     return res.status(500).json({ message: "Server error. Please try again later." });
+  }
+};
+
+// POST /api/tenant/statement/report
+// Tenant flags a charge that looks wrong; it lands in the admin notification bell.
+exports.reportBill = async (req, res) => {
+  try {
+    const item = typeof req.body?.item === "string" ? req.body.item.trim().slice(0, 80) : "";
+    const message = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+
+    if (message.length < 5) {
+      return res.status(400).json({ message: "Describe what looks wrong with this charge." });
+    }
+    if (message.length > 500) {
+      return res.status(400).json({ message: "Keep the report under 500 characters." });
+    }
+
+    const [tenant, bill] = await Promise.all([
+      Tenant.findById(req.tenant.id).select("firstName lastName").lean(),
+      Billing.findOne({ tenant: req.tenant.id, reviewStatus: "sent" })
+        .sort({ dueDate: -1 })
+        .select("billingMonth")
+        .lean(),
+    ]);
+
+    const name = tenant ? `${tenant.firstName || ""} ${tenant.lastName || ""}`.trim() : "";
+    const period = bill?.billingMonth
+      ? new Date(bill.billingMonth).toLocaleDateString("en-PH", { month: "long", year: "numeric" })
+      : "Current bill";
+
+    await notifyAdmin({
+      type: "bill_report",
+      title: `Bill report — ${item || "charge"} (${period})`,
+      message: `${name || "A tenant"} reported: ${message}`,
+      link: "/admin/bill-review",
+      refId: bill ? String(bill._id) : null,
+    });
+
+    return res.status(201).json({ message: "Report sent to the landlady." });
+  } catch (err) {
+    console.error("[BILL REPORT ERROR]", err);
+    return res.status(500).json({ message: "Could not send the report. Please try again." });
   }
 };

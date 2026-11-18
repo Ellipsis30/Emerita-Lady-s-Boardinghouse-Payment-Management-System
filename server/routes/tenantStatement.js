@@ -5,5 +5,6 @@ const tenantStatementController = require("../controllers/tenantStatementControl
 const router = express.Router();
 
 router.get("/", authTenant, tenantStatementController.getStatement);
+router.post("/report", authTenant, tenantStatementController.reportBill);
 
 module.exports = router;

@@ -139,6 +139,11 @@
   color: var(--a-amber);
 }
 
+.admin-notifications .notif-type.bill_report {
+  background: #fde8ef;
+  color: #b4125a;
+}
+
 .admin-notifications .notif-body {
   display: flex;
   flex-direction: column;
