@@ -109,7 +109,6 @@ export default function BillingStatement() {
       <header className="billing-head">
         <div>
           <h1>Current Billing Statement</h1>
-          <p>Every charge for this cycle, itemized and ready to settle.</p>
         </div>
         {data && (
           <button type="button" className="bill-report-btn" onClick={openReport}>

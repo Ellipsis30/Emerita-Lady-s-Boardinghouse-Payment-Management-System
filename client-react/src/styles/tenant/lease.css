@@ -1,0 +1,469 @@
+/* Tenant Unit & Lease — summary panel, two detail cards, then the terms.
+   Same quiet lavender borders and 18px cards as the rest of the portal. */
+
+.lease-page {
+  --lease-radius: 18px;
+  --lease-line: #ece5f8;
+  --lease-ink: #241a3d;
+  --lease-muted: #7b6f97;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: clamp(12px, 1.6vh, 18px);
+  width: 100%;
+  max-width: 1020px;
+  margin: 0 auto;
+  color: var(--lease-ink);
+}
+
+/* ── Header ── */
+.lease-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 2px 2px 0;
+}
+
+.lease-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.lease-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--lease-muted);
+}
+
+.lease-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lease-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: #eefaf3;
+  color: #0b6b46;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.lease-status.pending {
+  background: #fff8e8;
+  color: #8a5a00;
+}
+
+.lease-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.lease-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 15px;
+  border: 1px solid #e4dcf3;
+  border-radius: 11px;
+  background: #fff;
+  color: #6b3fb8;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.lease-download svg { width: 15px; height: 15px; }
+.lease-download:hover { background: #faf7ff; border-color: #d5c6ee; }
+.lease-download:active { transform: scale(0.97); }
+
+/* ── Summary panel ── */
+.lease-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 40px;
+  flex-wrap: wrap;
+  padding: clamp(16px, 2vh, 22px) 24px;
+  border: 1px solid #e8def8;
+  border-radius: var(--lease-radius);
+  background: linear-gradient(160deg, #f7f2fe 0%, #eee6fb 100%);
+}
+
+.lease-hero-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.lease-hero-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8b80a6;
+}
+
+.lease-hero-unit {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.lease-hero-sub {
+  font-size: 12.5px;
+  color: var(--lease-muted);
+}
+
+.lease-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 36px;
+}
+
+.lease-hero-stats > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.lease-hero-stats strong {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.lease-hero-days { color: var(--purple); }
+
+/* ── Detail cards ── */
+.lease-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vh, 18px);
+}
+
+.lease-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: clamp(16px, 2vh, 20px) clamp(18px, 2vw, 22px);
+  border: 1px solid var(--lease-line);
+  border-radius: var(--lease-radius);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(46, 16, 101, 0.04);
+}
+
+.lease-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-bottom: 8px;
+}
+
+.lease-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f4eefc;
+  color: var(--purple);
+}
+
+.lease-icon svg { width: 17px; height: 17px; }
+
+.lease-card-head h2 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.lease-card-head p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--lease-muted);
+}
+
+.lease-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.lease-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid #f5f0fc;
+}
+
+.lease-rows > div:last-child { border-bottom: none; }
+
+.lease-rows dt {
+  font-size: 12.5px;
+  color: var(--lease-muted);
+}
+
+.lease-rows dd {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lease-accent { color: var(--purple); }
+
+.lease-room-note {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #f5f0fc;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--lease-muted);
+}
+
+/* ── Contract progress ── */
+.lease-progress { margin-top: auto; padding-top: 12px; }
+
+.lease-progress-track {
+  height: 5px;
+  border-radius: 99px;
+  background: #f1eafb;
+  overflow: hidden;
+}
+
+.lease-progress-track span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--purple);
+}
+
+.lease-progress-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: #9a8fb5;
+}
+
+/* ── Terms ── */
+.lease-terms {
+  flex: 1;
+  min-height: 0;
+}
+
+.lease-terms-head {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.lease-terms-download {
+  flex: none;
+  margin-left: auto;
+}
+
+.lease-terms-note {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid #f5f0fc;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #9a8fb5;
+}
+
+.lease-terms-text {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding-right: 4px;
+  overflow-y: auto;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #5b4b7d;
+  white-space: pre-line;
+}
+
+/* ── Empty / loading ── */
+.lease-loading {
+  align-items: center;
+  justify-content: center;
+  min-height: 160px;
+  color: var(--lease-muted);
+  font-size: 13px;
+}
+
+.lease-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 6px;
+  padding: 40px 24px;
+  border: 1px solid var(--lease-line);
+  border-radius: var(--lease-radius);
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 1px 2px rgba(46, 16, 101, 0.04);
+}
+
+.lease-empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: #f4eefc;
+  color: var(--purple);
+}
+
+.lease-empty-icon svg { width: 22px; height: 22px; }
+
+.lease-empty h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.lease-empty p {
+  margin: 0;
+  max-width: 380px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--lease-muted);
+}
+
+/* ── Print-only contract pieces ── */
+.lease-print-head,
+.lease-signatures { display: none; }
+
+.lease-sign-line {
+  display: block;
+  width: 180px;
+  height: 1px;
+  margin-bottom: 6px;
+  background: #8b80a6;
+}
+
+.lease-signatures > div {
+  display: flex;
+  flex-direction: column;
+  font-size: 11px;
+  color: #6b5b8a;
+}
+
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .lease-page { flex: none; }
+  .lease-grid { grid-template-columns: 1fr; }
+  .lease-terms-text { overflow: visible; }
+}
+
+@media (max-width: 600px) {
+  .lease-hero { align-items: flex-start; }
+  .lease-hero-stats { gap: 12px 24px; }
+}
+
+/* ── Print ── */
+@media print {
+  .tenant-layout .lease-page,
+  .tenant-layout .lease-page * {
+    visibility: visible !important;
+  }
+
+  .tenant-layout .lease-page {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: none;
+    padding: 18px 22px;
+    gap: 12px;
+    color: #111;
+  }
+
+  .lease-head,
+  .lease-loading,
+  .lease-empty,
+  .lease-download,
+  .lease-terms-note {
+    display: none !important;
+  }
+
+  .lease-print-head {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #ddd;
+  }
+
+  .lease-print-head strong {
+    font-size: 17px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .lease-print-head span {
+    font-size: 11.5px;
+    color: #555;
+  }
+
+  .lease-signatures {
+    display: flex;
+    justify-content: space-between;
+    gap: 40px;
+    padding-top: 26px;
+  }
+
+  .lease-hero,
+  .lease-card {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .lease-hero {
+    background: #f7f2fe !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .lease-terms,
+  .lease-terms-text {
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+    max-height: none;
+  }
+}

@@ -191,13 +191,10 @@ export default function Dashboard() {
       <section className="overview-panel" aria-label="Account and billing overview">
         <div className="overview-fields">
           <div className="overview-field">
-            <span className="overview-label">Name</span>
+            <span className="overview-label">Name:</span>
             <span className="overview-value">{displayName}</span>
           </div>
-          <div className="overview-field">
-            <span className="overview-label">Tenant ID</span>
-            <span className="overview-value overview-id">{tenantId}</span>
-          </div>
+          
         </div>
 
         <div className="overview-stats">
