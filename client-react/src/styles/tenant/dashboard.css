@@ -8,7 +8,9 @@
   --dash-muted: #7b6f97;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  flex: 1;
+  min-height: 0;
+  gap: clamp(12px, 1.6vh, 18px);
 }
 
 /* ── Account + billing overview ── */
@@ -16,7 +18,7 @@
   background: linear-gradient(160deg, #f7f2fe 0%, #eee6fb 100%);
   border: 1px solid #e8def8;
   border-radius: var(--dash-radius);
-  padding: 22px 24px 24px;
+  padding: clamp(16px, 2vh, 22px) 24px clamp(14px, 1.8vh, 24px);
   box-shadow: 0 1px 2px rgba(46, 16, 101, 0.04);
 }
 
@@ -24,7 +26,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 44px;
-  margin-bottom: 18px;
+  margin-bottom: clamp(10px, 1.4vh, 18px);
 }
 
 .tenant-dashboard .overview-field {
@@ -59,11 +61,11 @@
 .tenant-dashboard .stat-tile {
   background: #fff;
   border-radius: 16px;
-  padding: 18px 20px 16px;
+  padding: clamp(12px, 1.6vh, 18px) 20px clamp(10px, 1.4vh, 16px);
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  min-height: 116px;
+  gap: 4px;
+  min-height: clamp(88px, 11vh, 116px);
   box-shadow: 0 1px 2px rgba(46, 16, 101, 0.05), 0 8px 20px rgba(46, 16, 101, 0.04);
 }
 
@@ -76,7 +78,7 @@
 }
 
 .tenant-dashboard .stat-tile-value {
-  font-size: 30px;
+  font-size: clamp(24px, 3.2vh, 30px);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.03em;
@@ -85,7 +87,7 @@
 }
 
 .tenant-dashboard .stat-tile-date {
-  font-size: 19px;
+  font-size: clamp(16px, 2.2vh, 19px);
   letter-spacing: -0.01em;
 }
 
@@ -111,24 +113,28 @@
 .tenant-dashboard .dash-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  gap: 18px;
+  gap: clamp(12px, 1.6vh, 18px);
   align-items: stretch;
+  flex: 1;
+  min-height: 0;
 }
 
 .tenant-dashboard .dash-side {
   display: grid;
   grid-template-rows: 1fr 1fr;
-  gap: 18px;
+  gap: clamp(12px, 1.6vh, 18px);
+  min-height: 0;
 }
 
 .tenant-dashboard .dash-card {
   background: #fff;
   border: 1px solid var(--dash-line);
   border-radius: var(--dash-radius);
-  padding: 20px 22px;
+  padding: clamp(14px, 1.8vh, 20px) clamp(16px, 1.5vw, 22px);
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
   text-decoration: none;
   color: inherit;
   box-shadow: 0 1px 2px rgba(46, 16, 101, 0.04);
@@ -149,7 +155,7 @@ a.tenant-dashboard .dash-card:hover,
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: clamp(10px, 1.4vh, 16px);
 }
 
 .tenant-dashboard .dash-card-head h2 {
@@ -172,15 +178,15 @@ a.tenant-dashboard .dash-card:hover,
 .tenant-dashboard .dash-link:hover { text-decoration: underline; }
 
 /* ── QR payment card ── */
-.tenant-dashboard .qr-card { gap: 18px; }
+.tenant-dashboard .qr-card { gap: clamp(10px, 1.4vh, 18px); }
 
 .tenant-dashboard .qr-stage {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
-  min-height: 220px;
+  padding: clamp(10px, 1.4vh, 18px);
+  min-height: 120px;
   background: #faf7ff;
   border: 1px solid #eee5fb;
   border-radius: 14px;
@@ -190,7 +196,7 @@ a.tenant-dashboard .dash-card:hover,
   display: block;
   width: auto;
   max-width: 100%;
-  max-height: 340px;
+  max-height: min(340px, 100%);
   object-fit: contain;
   padding: 10px;
   border-radius: 10px;
@@ -244,7 +250,7 @@ a.tenant-dashboard .dash-card:hover,
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   margin: 0;
   padding: 0;
 }
@@ -254,7 +260,7 @@ a.tenant-dashboard .dash-card:hover,
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
-  padding: 9px 10px;
+  padding: clamp(6px, 0.9vh, 9px) 10px;
   border: 1px solid transparent;
   border-radius: 11px;
   text-decoration: none;
@@ -294,7 +300,7 @@ a.tenant-dashboard .dash-card:hover,
   align-items: baseline;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 14px;
+  margin-bottom: clamp(8px, 1.2vh, 14px);
 }
 
 .tenant-dashboard .lease-room {
@@ -340,8 +346,8 @@ a.tenant-dashboard .dash-card:hover,
   margin: auto 0;
 }
 
-@media (max-width: 900px) {
-  .tenant-dashboard .dash-grid { grid-template-columns: 1fr; }
+@media (max-width: 820px) {
+  .tenant-dashboard .dash-grid { grid-template-columns: 1fr; flex: 0 0 auto; }
   .tenant-dashboard .dash-side { grid-template-rows: auto auto; }
 }
 
