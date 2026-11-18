@@ -89,7 +89,7 @@ width: var(--a-sidebar-width);
   box-shadow: 4px 0 20px rgba(117, 74, 186, 0.08);
 }
 
-.sidebar-brand {
+.admin-layout .sidebar-brand {
 display: flex;
   align-items: center;
   gap: 12px;
@@ -99,7 +99,7 @@ display: flex;
   flex-shrink: 0;
 }
 
-.sidebar-brand-logo {
+.admin-layout .sidebar-brand-logo {
 width: 44px;
   height: 44px;
   min-width: 44px;
@@ -115,14 +115,14 @@ width: 44px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
-.sidebar-brand-info {
+.admin-layout .sidebar-brand-info {
 display: flex;
   flex-direction: column;
   gap: 3px;
   line-height: 1.2;
 }
 
-.sidebar-brand-name {
+.admin-layout .sidebar-brand-name {
 font-size: 12px;
   font-weight: 800;
   color: #ffffff;
@@ -130,7 +130,7 @@ font-size: 12px;
   text-transform: uppercase;
 }
 
-.sidebar-brand-badge {
+.admin-layout .sidebar-brand-badge {
 font-size: 11px;
   font-weight: 800;
   color: var(--a-admin-gold);
@@ -161,13 +161,13 @@ background: rgba(255, 255, 255, 0.2);
   border-radius: 10px;
 }
 
-.sidebar-group {
+.admin-layout .sidebar-group {
 display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.sidebar-group-title {
+.admin-layout .sidebar-group-title {
 font-size: 10.5px;
   font-weight: 700;
   color: var(--a-sidebar-muted);
@@ -176,13 +176,13 @@ font-size: 10.5px;
   padding: 8px 12px 4px;
 }
 
-.sidebar-menu {
+.admin-layout .sidebar-menu {
 display: flex;
   flex-direction: column;
   gap: 3px;
 }
 
-.sidebar-link, .dash-tab {
+.admin-layout .sidebar-link, .dash-tab {
 display: flex;
   align-items: center;
   gap: 12px;
@@ -205,17 +205,17 @@ display: flex;
   will-change: transform, background-color;
 }
 
-.sidebar-link:hover, .dash-tab:hover {
+.admin-layout .sidebar-link:hover, .dash-tab:hover {
 background-color: var(--a-sidebar-hover);
   color: #ffffff;
   transform: translateX(2px);
 }
 
-.sidebar-link:active, .dash-tab:active {
+.admin-layout .sidebar-link:active, .dash-tab:active {
 transform: scale(0.98);
 }
 
-.sidebar-link.active, .dash-tab.active {
+.admin-layout .sidebar-link.active, .dash-tab.active {
 background-color: var(--a-sidebar-active-bg);
   color: var(--a-sidebar-active-text);
   font-weight: 700;
@@ -223,7 +223,7 @@ background-color: var(--a-sidebar-active-bg);
   transform: translateX(0);
 }
 
-.sidebar-icon {
+.admin-layout .sidebar-icon {
 width: 18px;
   height: 18px;
   stroke: currentColor;
@@ -231,19 +231,19 @@ width: 18px;
   transition: stroke 0.16s ease;
 }
 
-.sidebar-link.active .sidebar-icon, .dash-tab.active .sidebar-icon {
+.admin-layout .sidebar-link.active .sidebar-icon, .dash-tab.active .sidebar-icon {
 stroke: var(--a-sidebar-active-icon);
   color: var(--a-sidebar-active-icon);
 }
 
-.sidebar-link-text {
+.admin-layout .sidebar-link-text {
 flex: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.sidebar-bottom {
+.admin-layout .sidebar-bottom {
 margin-top: auto;
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.16);
@@ -313,7 +313,7 @@ display: flex;
   gap: 12px;
 }
 
-.sidebar-toggle-btn {
+.admin-layout .sidebar-toggle-btn {
 display: none;
   background: transparent;
   border: none;
@@ -323,7 +323,7 @@ display: none;
   color: var(--a-sidebar-purple);
 }
 
-.sidebar-toggle-btn svg {
+.admin-layout .sidebar-toggle-btn svg {
 width: 22px;
   height: 22px;
 }
@@ -335,7 +335,7 @@ display: flex;
   margin-left: auto;
 }
 
-.header-icon-btn {
+.admin-layout .header-icon-btn {
 background: transparent;
   border: none;
   cursor: pointer;
@@ -349,7 +349,7 @@ background: transparent;
   transition: background-color 0.15s ease;
 }
 
-.header-icon-btn:hover {
+.admin-layout .header-icon-btn:hover {
 background-color: #f3eefb;
 }
 
@@ -358,7 +358,7 @@ width: 22px;
   height: 22px;
 }
 
-.notif-badge {
+.admin-layout .notif-badge {
 position: absolute;
   top: 4px;
   right: 4px;
@@ -372,7 +372,7 @@ position: absolute;
   text-align: center;
 }
 
-.header-profile-chip {
+.admin-layout .header-profile-chip {
 display: flex;
   align-items: center;
   gap: 10px;
@@ -384,12 +384,12 @@ display: flex;
   transition: all 0.18s ease;
 }
 
-.header-profile-chip:hover {
+.admin-layout .header-profile-chip:hover {
 background-color: #faf8fd;
   border-color: #d8cde9;
 }
 
-.header-avatar-circle {
+.admin-layout .header-avatar-circle {
 width: 30px;
   height: 30px;
   border-radius: 50%;
@@ -401,12 +401,12 @@ width: 30px;
   background: #fcfaff;
 }
 
-.header-avatar-circle svg {
+.admin-layout .header-avatar-circle svg {
 width: 17px;
   height: 17px;
 }
 
-.header-user-name {
+.admin-layout .header-user-name {
 font-size: 13px;
   font-weight: 700;
   color: var(--a-ink-primary);
