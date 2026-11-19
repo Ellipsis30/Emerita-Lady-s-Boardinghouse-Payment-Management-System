@@ -6,5 +6,11 @@ const router = express.Router();
 
 router.get("/", authTenant, tenantProfileController.getProfile);
 router.patch("/", authTenant, tenantProfileController.updateProfile);
+router.patch(
+  "/avatar",
+  authTenant,
+  tenantProfileController.uploadAvatar,
+  tenantProfileController.updateAvatar
+);
 
 module.exports = router;

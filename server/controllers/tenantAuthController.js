@@ -331,7 +331,14 @@ exports.verifyOtp = async (req, res) => {
     await tenant.save();
 
     const token = jwt.sign(
-      { id: tenant._id, email: tenant.email },
+      {
+        id: tenant._id,
+        email: tenant.email,
+        firstName: tenant.firstName,
+        lastName: tenant.lastName,
+        avatar: tenant.avatar || null,
+        role: "tenant",
+      },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
@@ -356,6 +363,7 @@ exports.verifyOtp = async (req, res) => {
         firstName: tenant.firstName,
         lastName: tenant.lastName,
         email: tenant.email,
+        avatar: tenant.avatar || null,
       },
     });
   } catch (err) {

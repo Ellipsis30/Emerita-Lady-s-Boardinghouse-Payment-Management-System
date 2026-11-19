@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '../auth/AuthContext.jsx';
 import { apiFetch } from '../api/client.js';
 import { ToastProvider } from './Toast.jsx';
+import LogoutDialog from './LogoutDialog.jsx';
 import '../styles/shared/tokens.css';
 import '../styles/tenant/tenant-layout.css';
 import '../styles/tenant/dashboard.css';
@@ -40,19 +41,59 @@ export default function TenantLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [tenantUser?.avatar]);
 
   useEffect(() => {
     setSidebarOpen(false);
+  }, [location.pathname]);
+
+  // Bell dot: refresh on navigation and once a minute while the tab is open.
+  useEffect(() => {
+    let cancelled = false;
+    const load = () =>
+      apiFetch('/api/tenant/notifications')
+        .then((data) => {
+          if (cancelled) return;
+          const items = data?.notifications || [];
+          setUnread(items.filter((n) => !n.isRead).length);
+        })
+        .catch(() => {
+          /* the dot is cosmetic: a failed poll keeps the last state */
+        });
+    load();
+    const timer = setInterval(load, 60000);
+    window.addEventListener('focus', load);
+    // The notifications page marks everything read; clear the badge without waiting for the poll.
+    const clear = () => setUnread(0);
+    window.addEventListener('tenant-notifications-read', clear);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      window.removeEventListener('focus', load);
+      window.removeEventListener('tenant-notifications-read', clear);
+    };
   }, [location.pathname]);
 
   const current = [...NAV, PROFILE_NAV].find((item) => item.to === location.pathname);
   const isDashboard = location.pathname === '/dashboard';
   const pageTitle = isDashboard ? 'Welcome!' : current ? current.title : 'Tenant Portal';
   const displayName = tenantUser?.name || 'Tenant';
-  const initials = displayName.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
+  const firstInitial = (tenantUser?.firstName || '').trim().charAt(0).toUpperCase();
+  const lastName = (tenantUser?.lastName || '').trim();
+  const headerName = firstInitial && lastName ? `${firstInitial}. ${lastName}` : displayName;
+  const initials =
+    `${tenantUser?.firstName?.[0] || ''}${tenantUser?.lastName?.[0] || ''}`.toUpperCase() ||
+    displayName.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2);
 
   const handleLogout = async () => {
-    if (!window.confirm('Are you sure you want to log out?')) return;
+    setLoggingOut(true);
     // Revoke the server session; a failed call must not trap the tenant in the app.
     try {
       await apiFetch('/api/tenant/auth/logout', { method: 'POST' });
@@ -102,7 +143,7 @@ export default function TenantLayout() {
         </div>
 
         <div className="sidebar-bottom">
-          <button type="button" className="sidebar-link sidebar-logout" onClick={handleLogout} title="Log out of Tenant Portal">
+          <button type="button" className="sidebar-link sidebar-logout" onClick={() => setLogoutOpen(true)} title="Log out of Tenant Portal">
             <Icon>
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
@@ -135,16 +176,28 @@ export default function TenantLayout() {
           </div>
 
           <div className="tenant-header-right">
-            <Link to="/notifications" className="header-icon-btn" aria-label="Notifications" title="Notifications & Due Date Alerts">
+            <Link
+              to="/notifications"
+              className="header-icon-btn"
+              aria-label={unread > 0 ? `Notifications (${unread} unread)` : 'Notifications'}
+              title="Notifications & Due Date Alerts"
+            >
               <svg className="header-bell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
+              {unread > 0 && <span className="notif-badge">{unread > 9 ? '9+' : unread}</span>}
             </Link>
 
             <Link to="/profile" className="header-profile-chip" title="View Profile">
-              <div className="header-avatar-circle">{initials}</div>
-              <span className="header-user-name">{displayName}</span>
+              <div className="header-avatar-circle">
+                {tenantUser?.avatar && !avatarFailed ? (
+                  <img src={tenantUser.avatar} alt="" onError={() => setAvatarFailed(true)} />
+                ) : (
+                  initials
+                )}
+              </div>
+              <span className="header-user-name">{headerName}</span>
             </Link>
           </div>
         </header>
@@ -161,6 +214,14 @@ export default function TenantLayout() {
           </div>
         </footer>
       </div>
+
+      <LogoutDialog
+        open={logoutOpen}
+        busy={loggingOut}
+        message="You'll need to sign in again to view your bills, receipts, and lease."
+        onCancel={() => setLogoutOpen(false)}
+        onConfirm={handleLogout}
+      />
     </div>
     </ToastProvider>
   );

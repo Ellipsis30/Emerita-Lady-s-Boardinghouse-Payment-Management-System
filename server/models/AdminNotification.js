@@ -7,7 +7,7 @@ const adminNotificationSchema = new mongoose.Schema(
   {
     type: {
       type: String,
-      enum: ["reservation", "payment", "cash_notice", "bill_report"],
+      enum: ["reservation", "payment", "cash_notice", "bill_report", "reassign"],
       required: true,
     },
     title: { type: String, required: true, trim: true },

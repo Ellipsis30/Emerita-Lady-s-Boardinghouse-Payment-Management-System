@@ -335,6 +335,12 @@ body.tenant-layout,
   font-weight: 800;
 }
 .header-avatar-circle svg { width: 16px; height: 16px; }
+.header-avatar-circle img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
 
 .header-user-name {
   font-size: 13px;

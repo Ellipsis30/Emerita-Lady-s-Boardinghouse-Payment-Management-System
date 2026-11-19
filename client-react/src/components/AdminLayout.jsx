@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { apiFetch } from '../api/client.js';
+import LogoutDialog from './LogoutDialog.jsx';
 import '../styles/admin/base.css';
 import '../styles/admin/layout.css';
 
@@ -63,6 +64,8 @@ export default function AdminLayout() {
   const [admin, setAdmin] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [logoutOpen, setLogoutOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // /api/landlady/me is the source of truth for role + areas: a demoted or
   // deactivated admin loses the sidebar (and the page) on the next load.
@@ -134,7 +137,7 @@ export default function AdminLayout() {
   }, [location.pathname, location.hash]);
 
   const handleLogout = async () => {
-    if (!window.confirm('Are you sure you want to log out?')) return;
+    setLoggingOut(true);
     try {
       await apiFetch('/api/landlady/logout', { method: 'POST' });
     } catch {
@@ -185,7 +188,7 @@ export default function AdminLayout() {
         </div>
 
         <div className="sidebar-bottom">
-          <button type="button" className="sidebar-link sidebar-logout" onClick={handleLogout} title="Log out of Admin Portal">
+          <button type="button" className="sidebar-link sidebar-logout" onClick={() => setLogoutOpen(true)} title="Log out of Admin Portal">
             <Icon>
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
               <polyline points="16 17 21 12 16 7" />
@@ -250,6 +253,14 @@ export default function AdminLayout() {
           </div>
         </footer>
       </div>
+
+      <LogoutDialog
+        open={logoutOpen}
+        busy={loggingOut}
+        message="You'll need to sign in again to manage the boarding house."
+        onCancel={() => setLogoutOpen(false)}
+        onConfirm={handleLogout}
+      />
     </div>
   );
 }

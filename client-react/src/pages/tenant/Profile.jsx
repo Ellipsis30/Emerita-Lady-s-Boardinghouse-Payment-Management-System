@@ -1,215 +1,380 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { useToast } from '../../components/Toast.jsx';
 import { fmtDate } from '../../lib/format.js';
+import '../../styles/tenant/profile.css';
 
-const ALERT_STYLE = {
-  display: 'block',
-  background: '#fef2f2',
-  color: '#991b1b',
-  border: '1px solid #fecaca',
-  padding: '10px 14px',
-  borderRadius: 6,
-  fontSize: 13,
-  marginBottom: 14,
+const iconProps = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.8,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': 'true',
 };
+
+const LockIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <rect x="4" y="10" width="16" height="11" rx="2.5" />
+    <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+  </svg>
+);
+
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_NAME_LENGTH = 50;
+const NAME_PATTERN = /^[\p{L} .'-]+$/u;
+const PHONE_PATTERN = /^[0-9+\-() ]{7,20}$/;
+
+const nameError = (value, label) => {
+  if (value.length > MAX_NAME_LENGTH) return `${label} must be ${MAX_NAME_LENGTH} characters or fewer.`;
+  if (!NAME_PATTERN.test(value)) {
+    return `${label} can only contain letters, spaces, periods, hyphens, and apostrophes.`;
+  }
+  return '';
+};
+
+const initialsOf = (first, last) =>
+  `${first?.[0] || ''}${last?.[0] || ''}`.toUpperCase() || 'T';
+
+function Skeleton() {
+  return (
+    <div className="profile-page" aria-busy="true" aria-label="Loading profile">
+      <section className="profile-hero">
+        <div className="profile-avatar-block">
+          <div className="profile-avatar skeleton" />
+        </div>
+        <div className="profile-identity">
+          <div className="skeleton" style={{ width: 170, height: 22 }} />
+          <div className="skeleton" style={{ width: 210, height: 13 }} />
+        </div>
+      </section>
+
+      <section className="profile-details">
+        <div className="profile-details-head">
+          <div className="skeleton" style={{ width: 130, height: 15 }} />
+        </div>
+        <div className="profile-grid">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div className="profile-cell" key={i}>
+              <div className="skeleton" style={{ width: 80, height: 10 }} />
+              <div className="skeleton" style={{ width: 150, height: 15 }} />
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
 
 export default function Profile() {
   const { updateTenantUser } = useAuth();
   const showToast = useToast();
+  const fileInput = useRef(null);
 
   const [profile, setProfile] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', currentPassword: '' });
+  const [form, setForm] = useState({ firstName: '', lastName: '', phone: '' });
   const [alert, setAlert] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const [uploading, setUploading] = useState(false);
+  const [avatarBroken, setAvatarBroken] = useState(false);
+
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadError(false);
     apiFetch('/api/tenant/profile')
       .then((data) => {
         if (cancelled || !data) return;
         setProfile(data);
+        updateTenantUser({
+          firstName: data.firstName,
+          lastName: data.lastName,
+          avatar: data.avatar || null,
+        });
         setForm({
           firstName: data.firstName || '',
           lastName: data.lastName || '',
-          email: data.email || '',
           phone: data.phone || '',
-          currentPassword: '',
         });
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setLoadError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   const openEdit = () => {
+    setForm({
+      firstName: profile?.firstName || '',
+      lastName: profile?.lastName || '',
+      phone: profile?.phone || '',
+    });
     setAlert('');
     setEditing(true);
   };
 
   const cancelEdit = () => {
     setEditing(false);
-    setForm({
-      firstName: profile?.firstName || '',
-      lastName: profile?.lastName || '',
-      email: profile?.email || '',
-      phone: profile?.phone || '',
-      currentPassword: '',
-    });
     setAlert('');
   };
 
   const save = async () => {
     const firstName = form.firstName.trim();
     const lastName = form.lastName.trim();
-    const email = form.email.trim();
+    const phone = form.phone.trim();
 
     if (!firstName) return setAlert('First name cannot be empty.');
     if (!lastName) return setAlert('Last name cannot be empty.');
-    if (!email) return setAlert('Please enter a valid email address.');
+
+    const firstNameProblem = nameError(firstName, 'First name');
+    if (firstNameProblem) return setAlert(firstNameProblem);
+    const lastNameProblem = nameError(lastName, 'Last name');
+    if (lastNameProblem) return setAlert(lastNameProblem);
+
+    if (phone) {
+      const digits = phone.replace(/\D/g, '');
+      if (!PHONE_PATTERN.test(phone) || digits.length < 7 || digits.length > 15) {
+        return setAlert('Enter a valid phone number (7–15 digits).');
+      }
+    }
 
     setSaving(true);
     setAlert('');
     try {
       const data = await apiFetch('/api/tenant/profile', {
         method: 'PATCH',
-        body: { firstName, lastName, email, phone: form.phone.trim(), currentPassword: form.currentPassword },
+        body: { firstName, lastName, phone },
       });
-      setProfile((prev) => ({ ...prev, ...data, firstName: data.firstName || firstName, lastName: data.lastName || lastName, email: data.email || email }));
-      updateTenantUser({ firstName: data.firstName || firstName, lastName: data.lastName || lastName, email: data.email || email });
+      setProfile((prev) => ({ ...prev, ...data }));
+      updateTenantUser({ firstName: data.firstName, lastName: data.lastName });
       setEditing(false);
-      showToast('✓ Profile updated successfully.');
+      showToast('Profile updated.');
     } catch (err) {
-      setAlert(err.message || 'Update failed.');
+      setAlert(err.message || 'Update failed. Please try again.');
     } finally {
       setSaving(false);
     }
   };
 
-  const skeleton = (width) => <div className="skeleton" style={{ width, height: 18 }} />;
+  const uploadAvatar = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    if (!AVATAR_TYPES.includes(file.type)) {
+      return setAlert('Choose a JPG, PNG, or WebP image.');
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      return setAlert('That image is too large. Choose one under 2 MB.');
+    }
+
+    const body = new FormData();
+    body.append('avatar', file);
+
+    setUploading(true);
+    setAlert('');
+    try {
+      const data = await apiFetch('/api/tenant/profile/avatar', { method: 'PATCH', body });
+      setProfile((prev) => ({ ...prev, avatar: data.avatar }));
+      setAvatarBroken(false);
+      updateTenantUser({ avatar: data.avatar });
+      showToast('Avatar updated.');
+    } catch (err) {
+      setAlert(err.message || 'Could not update your avatar.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  if (loading) return <Skeleton />;
+
+  if (loadError || !profile) {
+    return (
+      <div className="profile-page">
+        <section className="profile-empty">
+          <strong>Could not load your profile</strong>
+          <p>Please check your connection and try again.</p>
+          <button type="button" className="profile-btn primary" onClick={() => setReloadKey((n) => n + 1)}>
+            Try again
+          </button>
+        </section>
+      </div>
+    );
+  }
+
+  const fullName = `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || profile.email;
+  const initials = initialsOf(profile.firstName, profile.lastName);
+  const isActive = profile.isActive !== false;
+  const showAvatar = Boolean(profile.avatar) && !avatarBroken;
 
   return (
-    <div className="page-card" style={{ maxWidth: 680 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-        <h1 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text)' }}>Tenant Information</h1>
-        {!editing && (
-          <button className="btn-outline" onClick={openEdit}>✏️ Edit Profile</button>
-        )}
-      </div>
-      <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 20 }}>
-        View and manage your account information and credentials
-      </p>
+    <div className="profile-page">
+      <section className="profile-hero">
+        <div className="profile-avatar-block">
+          <div className={`profile-avatar${uploading ? ' is-uploading' : ''}`}>
+            {showAvatar ? (
+              <img
+                src={profile.avatar}
+                alt={`${fullName}'s avatar`}
+                onError={() => setAvatarBroken(true)}
+              />
+            ) : (
+              <span>{initials}</span>
+            )}
+          </div>
+          <button
+            type="button"
+            className="profile-avatar-link"
+            onClick={() => fileInput.current?.click()}
+            disabled={uploading}
+          >
+            {uploading ? 'Uploading…' : 'Edit avatar'}
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={AVATAR_TYPES.join(',')}
+            onChange={uploadAvatar}
+            hidden
+          />
+        </div>
 
-      {!editing && (
-        <div>
-          <div className="billing-row">
-            <span className="billing-label">First Name</span>
-            <span className="billing-val">{profile ? profile.firstName || '—' : skeleton(120)}</span>
-          </div>
-          <div className="billing-row">
-            <span className="billing-label">Last Name</span>
-            <span className="billing-val">{profile ? profile.lastName || '—' : skeleton(120)}</span>
-          </div>
-          <div className="billing-row">
-            <span className="billing-label">Email Address</span>
-            <span className="billing-val">{profile ? profile.email || '—' : skeleton(180)}</span>
-          </div>
-          <div className="billing-row">
-            <span className="billing-label">Phone Number</span>
-            <span className="billing-val">{profile ? profile.phone || '—' : '—'}</span>
-          </div>
-          <div className="billing-row">
-            <span className="billing-label">Member Since</span>
-            <span className="billing-val">{profile ? (profile.memberSince ? fmtDate(profile.memberSince) : '—') : skeleton(140)}</span>
-          </div>
-          <div className="billing-row" style={{ borderBottom: 'none' }}>
-            <span className="billing-label">Account Status</span>
-            <span className="billing-val"><span className="badge paid">✓ Active</span></span>
-          </div>
+        <div className="profile-identity">
+          <span className="profile-eyebrow">Tenant account</span>
+          <h1>{fullName}</h1>
+          <p>{profile.email}</p>
+        </div>
+
+        <div className="profile-hero-actions">
+          {editing ? (
+            <>
+              <button type="button" className="profile-btn ghost" onClick={cancelEdit} disabled={saving}>
+                Cancel
+              </button>
+              <button type="button" className="profile-btn primary" onClick={save} disabled={saving}>
+                {saving ? 'Saving…' : 'Save changes'}
+              </button>
+            </>
+          ) : (
+            <button type="button" className="profile-btn primary" onClick={openEdit}>
+              Edit profile
+            </button>
+          )}
+        </div>
+      </section>
+
+      {alert && (
+        <div className="profile-alert" role="alert">
+          {alert}
         </div>
       )}
 
-      {editing && (
-        <div style={{ marginTop: 16 }}>
-          {alert && <div style={ALERT_STYLE}>{alert}</div>}
+      <section className="profile-details" aria-labelledby="profile-details-title">
+        <header className="profile-details-head">
+          <div>
+            <h2 id="profile-details-title">Account details</h2>
+            <p>Your name and contact details. Email and member since are locked.</p>
+          </div>
+        </header>
 
-          <div style={{ display: 'flex', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
-            <div className="profile-field" style={{ flex: 1, minWidth: 180, marginBottom: 0 }}>
-              <label className="profile-label" htmlFor="edit-firstname">First Name</label>
+        <div className="profile-grid">
+          <div className="profile-cell">
+            <span className="profile-cell-label" id="pf-first-label">First name</span>
+            {editing ? (
               <input
+                className="profile-cell-input"
                 type="text"
-                id="edit-firstname"
-                className="profile-input"
-                placeholder="e.g. Juan"
+                aria-labelledby="pf-first-label"
                 autoFocus
+                maxLength={MAX_NAME_LENGTH}
                 value={form.firstName}
+                disabled={saving}
                 onChange={(e) => setForm((prev) => ({ ...prev, firstName: e.target.value }))}
               />
-            </div>
-            <div className="profile-field" style={{ flex: 1, minWidth: 180, marginBottom: 0 }}>
-              <label className="profile-label" htmlFor="edit-lastname">Last Name</label>
+            ) : (
+              <span className="profile-cell-value">{profile.firstName || '—'}</span>
+            )}
+          </div>
+
+          <div className="profile-cell">
+            <span className="profile-cell-label" id="pf-last-label">Last name</span>
+            {editing ? (
               <input
+                className="profile-cell-input"
                 type="text"
-                id="edit-lastname"
-                className="profile-input"
-                placeholder="e.g. Dela Cruz"
+                aria-labelledby="pf-last-label"
+                maxLength={MAX_NAME_LENGTH}
                 value={form.lastName}
+                disabled={saving}
                 onChange={(e) => setForm((prev) => ({ ...prev, lastName: e.target.value }))}
               />
-            </div>
+            ) : (
+              <span className="profile-cell-value">{profile.lastName || '—'}</span>
+            )}
           </div>
 
-          <div className="profile-field">
-            <label className="profile-label" htmlFor="edit-email">Email Address</label>
-            <input
-              type="email"
-              id="edit-email"
-              className="profile-input"
-              placeholder="e.g. juan@gmail.com"
-              value={form.email}
-              onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
-            />
+          <div className="profile-cell">
+            <span className="profile-cell-label">
+              Email
+              <span className="profile-lock" title="Email can't be changed" aria-label="Locked">
+                <LockIcon />
+              </span>
+            </span>
+            <span className="profile-cell-value">{profile.email}</span>
           </div>
 
-          <div className="profile-field">
-            <label className="profile-label" htmlFor="edit-phone">
-              Phone Number <span style={{ color: '#94a3b8', fontWeight: 400 }}>(optional, for reminders)</span>
-            </label>
-            <input
-              type="tel"
-              id="edit-phone"
-              className="profile-input"
-              placeholder="e.g. 0917 123 4567"
-              value={form.phone}
-              onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
-            />
+          <div className="profile-cell">
+            <span className="profile-cell-label" id="pf-phone-label">Phone number</span>
+            {editing ? (
+              <input
+                className="profile-cell-input"
+                type="tel"
+                aria-labelledby="pf-phone-label"
+                placeholder="e.g. 0917 123 4567"
+                maxLength={20}
+                value={form.phone}
+                disabled={saving}
+                onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
+              />
+            ) : (
+              <span className={`profile-cell-value${profile.phone ? '' : ' is-empty'}`}>
+                {profile.phone || 'Not provided'}
+              </span>
+            )}
           </div>
 
-          <div className="profile-field">
-            <label className="profile-label" htmlFor="edit-current-pw">
-              Current Password <span style={{ color: '#94a3b8', fontWeight: 400 }}>(required only when changing email)</span>
-            </label>
-            <input
-              type="password"
-              id="edit-current-pw"
-              className="profile-input"
-              placeholder="Enter your current password"
-              value={form.currentPassword}
-              onChange={(e) => setForm((prev) => ({ ...prev, currentPassword: e.target.value }))}
-            />
+          <div className="profile-cell">
+            <span className="profile-cell-label">
+              Member since
+              <span className="profile-lock" title="Set when your account was created" aria-label="Locked">
+                <LockIcon />
+              </span>
+            </span>
+            <span className="profile-cell-value">{fmtDate(profile.memberSince)}</span>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-            <button className="btn-primary" style={{ flex: 1 }} onClick={save} disabled={saving}>
-              {saving ? 'Saving…' : 'Save Changes'}
-            </button>
-            <button className="btn-outline" style={{ flex: 1 }} onClick={cancelEdit}>Cancel</button>
+          <div className="profile-cell">
+            <span className="profile-cell-label">Account status</span>
+            <span className={`profile-status${isActive ? '' : ' inactive'}`}>
+              <span className="profile-status-dot" />
+              {isActive ? 'Active' : 'Inactive'}
+            </span>
           </div>
         </div>
-      )}
+      </section>
     </div>
   );
 }

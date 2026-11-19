@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const Billing = require("../models/Billing");
+const Notification = require("../models/Notification");
 const sendEmail = require("../utils/sendEmail");
 
 function calculatePenalty(bill, now = new Date()) {
@@ -287,6 +288,18 @@ async function approveSendBill(req, res) {
     bill.reviewStatus = "sent";
     bill.approvedAt = new Date();
     await bill.save();
+
+    const billingMonth = bill.billingMonth.toLocaleDateString("en-PH", {
+      month: "long",
+      year: "numeric",
+    });
+    Notification.create({
+      tenant: bill.tenant._id,
+      type: "billing",
+      title: "Billing statement posted",
+      message: `Your ${billingMonth} billing statement is ready. Total due: ₱${total.toFixed(2)} · Due ${bill.dueDate.toLocaleDateString("en-PH")}.`,
+      sentBy: req.landlady.id,
+    }).catch((err) => console.error("[TENANT BILL NOTICE ERROR]", err.message));
 
     try {
       await sendEmail({

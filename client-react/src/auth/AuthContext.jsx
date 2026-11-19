@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { getAdminToken, getTenantToken } from '../api/client.js';
+import { apiFetch, getAdminToken, getTenantToken } from '../api/client.js';
 
 const AuthContext = createContext(null);
 
@@ -38,7 +38,9 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('tenant_token');
     sessionStorage.removeItem('tenant_token');
     localStorage.removeItem('tenantToken');
+    sessionStorage.removeItem('tenantToken');  // fix: also clear sessionStorage key
     localStorage.removeItem('tenantUser');
+    sessionStorage.removeItem('tenantUser');   // fix: clear session copy too
     setTenantToken(null);
     setStoredTenantUser(null);
   }, []);
@@ -71,6 +73,28 @@ export function AuthProvider({ children }) {
     window.addEventListener('auth:unauthorized', onUnauthorized);
     return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
   }, [logoutTenant, logoutAdmin]);
+
+  // Keep tenantUser in sync with database (e.g. avatar, name updates) on load
+  useEffect(() => {
+    if (!tenantToken) return;
+    let cancelled = false;
+    apiFetch('/api/tenant/profile')
+      .then((data) => {
+        if (cancelled || !data) return;
+        updateTenantUser({
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email,
+          avatar: data.avatar || null,
+        });
+      })
+      .catch(() => {
+        /* ignore network/auth errors */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tenantToken, updateTenantUser]);
 
   const tenantUser = useMemo(() => {
     const payload = tenantToken ? decodeJwt(tenantToken) : null;

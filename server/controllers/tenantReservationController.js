@@ -1,10 +1,26 @@
 const crypto = require("crypto");
 const Unit = require("../models/Unit");
 const Payment = require("../models/Payment");
+const Lease = require("../models/Lease");
 const logActivity = require("../utils/logActivity");
 const { notifyAdmin, tenantDisplayName } = require("../utils/notifyAdmin");
 const PAYMENT_TYPES = require("../config/paymentTypes");
 const mongoose = require("mongoose");
+
+// A tenant is already boarding once a room is assigned, whether through a
+// lease or a unit's currentTenant. Those tenants must not pay the reservation
+// fee again — they ask for a reassignment instead.
+async function findAssignedRoom(tenantId) {
+  const lease = await Lease.findOne({
+    tenant: tenantId,
+    status: { $in: ["active", "pending"] },
+  })
+    .populate("unit")
+    .sort({ createdAt: -1 });
+
+  if (lease?.unit) return lease.unit;
+  return Unit.findOne({ currentTenant: tenantId });
+}
 
 exports.getUnits = async (req, res) => {
   try {
@@ -23,6 +39,13 @@ exports.createReservation = async (req, res) => {
 
     if (!unitId) {
       return res.status(400).json({ message: "Unit ID is required for reservation." });
+    }
+
+    const assignedRoom = await findAssignedRoom(tenantId);
+    if (assignedRoom) {
+      return res.status(400).json({
+        message: `You already have an assigned room (${assignedRoom.unitNumber}). Use "Send reassignment notice" instead of paying the reservation fee again.`,
+      });
     }
 
     // Reservation fee is strictly locked to admin config — client input is ignored
@@ -118,5 +141,49 @@ exports.createReservation = async (req, res) => {
   } catch (err) {
     console.error("[TENANT RESERVATION ERROR]", err);
     return res.status(500).json({ message: "Server error processing room reservation." });
+  }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// T-016 | POST /api/tenant/reservation/reassign-notice
+// A boarding tenant asks the landlady for a room reassignment. No payment is
+// created — this only lands in the admin notification bell.
+// ─────────────────────────────────────────────────────────────────────────────
+exports.sendReassignNotice = async (req, res) => {
+  try {
+    const tenantId = req.tenant.id;
+    const room = await findAssignedRoom(tenantId);
+
+    if (!room) {
+      return res.status(400).json({
+        message: "You do not have an assigned room yet. Pay the reservation fee to reserve one.",
+      });
+    }
+
+    const name = await tenantDisplayName(tenantId);
+    const roomLabel = room.unitNumber || "their room";
+
+    await Promise.all([
+      logActivity(req, {
+        actor: { type: "tenant", id: tenantId },
+        action: "room.reassign_requested",
+        description: `Tenant requested a room reassignment from ${roomLabel}.`,
+        target: roomLabel,
+      }),
+      notifyAdmin({
+        type: "reassign",
+        title: "Room reassignment request",
+        message: `${name} (${roomLabel}) sent a notice asking for a room reassignment.`,
+        link: "/admin/tenants",
+        refId: String(tenantId),
+      }),
+    ]);
+
+    return res.status(201).json({
+      message: "Your reassignment notice was sent to the landlady.",
+    });
+  } catch (err) {
+    console.error("[TENANT REASSIGN NOTICE ERROR]", err);
+    return res.status(500).json({ message: "Server error sending the reassignment notice." });
   }
 };

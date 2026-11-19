@@ -16,6 +16,7 @@ const mongoose = require("mongoose");
 const Payment = require("../models/Payment");
 const Tenant = require("../models/Tenant");
 const Unit = require("../models/Unit");
+const Notification = require("../models/Notification");
 const logActivity = require("../utils/logActivity");
 
 const ALL_STATUSES = ["pending", "approved", "rejected", "released"];
@@ -266,6 +267,34 @@ function reviewAction(action, { from, to, past }) {
 
       const unitResult = action === "approve" ? await lockUnit(payment) : await unlockUnit(payment);
       const populated = await populateReservation(Payment.findById(id)).lean();
+
+      // Tell the tenant what happened, so a rejected room does not just reappear.
+      const room = populated?.unit?.unitNumber ? `Room ${populated.unit.unitNumber}` : "your room";
+      const noteText = note ? ` Note from the landlady: ${note}` : "";
+      const notice = {
+        approve: {
+          title: "Reservation approved",
+          message: `Your reservation for ${room} was approved.${noteText}`,
+        },
+        reject: {
+          title: "Reservation rejected",
+          message: `Your reservation for ${room} was rejected.${noteText} The room is available again.`,
+        },
+        release: {
+          title: "Reservation released",
+          message: `Your reservation for ${room} was released.${noteText}`,
+        },
+      }[action];
+
+      if (notice && populated?.tenant) {
+        Notification.create({
+          tenant: populated.tenant._id,
+          type: "reservation",
+          title: notice.title,
+          message: notice.message,
+          sentBy: req.landlady.id,
+        }).catch((err) => console.error("[TENANT RESERVATION NOTICE ERROR]", err.message));
+      }
 
       logActivity(req, {
         actor:       { type: "landlady", id: req.landlady.id },

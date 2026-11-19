@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const Billing = require("../models/Billing");
 const Payment = require("../models/Payment");
+const Notification = require("../models/Notification");
 const logActivity = require("../utils/logActivity");
 
 exports.updatePaymentStatus = async (req, res) => {
@@ -61,6 +62,22 @@ exports.updatePaymentStatus = async (req, res) => {
             : "unpaid";
         await bill.save();
       }
+    }
+
+    if (payment.tenant) {
+      const amount = Number(payment.amount).toLocaleString("en-PH", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      Notification.create({
+        tenant: payment.tenant,
+        type: "billing",
+        title: status === "approved" ? "Payment approved" : "Payment rejected",
+        message: status === "approved"
+          ? `Your payment of ₱${amount} (${payment.referenceNumber}) was approved.`
+          : `Your payment of ₱${amount} (${payment.referenceNumber}) was rejected. Please check your receipt and try again.`,
+        sentBy: req.landlady.id,
+      }).catch((err) => console.error("[TENANT PAYMENT NOTICE ERROR]", err.message));
     }
 
     return res.status(200).json({

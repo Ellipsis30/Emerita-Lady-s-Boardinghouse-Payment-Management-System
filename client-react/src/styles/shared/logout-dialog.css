@@ -1,0 +1,107 @@
+/* Logout confirmation — native <dialog> styled like the rest of the portal.
+   Selectors include `dialog` so the admin `.admin-layout *` reset cannot
+   flatten the card's margin and padding. */
+
+dialog.logout-dialog {
+  width: min(420px, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid #ece5f8;
+  border-radius: 18px;
+  background: #fff;
+  color: #241a3d;
+  box-shadow: 0 24px 60px rgba(36, 26, 61, 0.24);
+  color-scheme: light;
+}
+
+dialog.logout-dialog::backdrop {
+  background: rgba(36, 26, 61, 0.45);
+}
+
+dialog.logout-dialog .logout-dialog-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 24px 20px;
+}
+
+dialog.logout-dialog .logout-dialog-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #f4eefc;
+  color: #754aba;
+}
+
+dialog.logout-dialog .logout-dialog-icon svg { width: 19px; height: 19px; }
+
+dialog.logout-dialog .logout-dialog-body h2 {
+  margin: 1px 0 4px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+dialog.logout-dialog .logout-dialog-body p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #7b6f97;
+}
+
+dialog.logout-dialog .logout-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  padding: 14px 24px 18px;
+  border-top: 1px solid #f5f0fc;
+}
+
+dialog.logout-dialog .logout-dialog-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 17px;
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+dialog.logout-dialog .logout-dialog-cancel {
+  border: 1px solid #e4dcf3;
+  background: #fff;
+  color: #5b4b7d;
+}
+
+dialog.logout-dialog .logout-dialog-cancel:hover:not(:disabled) {
+  border-color: #d5c6ee;
+  background: #faf7ff;
+}
+
+dialog.logout-dialog .logout-dialog-confirm {
+  border: 1px solid transparent;
+  background: #754aba;
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(117, 74, 186, 0.22);
+}
+
+dialog.logout-dialog .logout-dialog-confirm:hover:not(:disabled) { background: #633ca3; }
+dialog.logout-dialog .logout-dialog-actions button:active:not(:disabled) { transform: scale(0.98); }
+
+dialog.logout-dialog .logout-dialog-actions button:focus-visible {
+  outline: 2px solid #c9b6ea;
+  outline-offset: 2px;
+}
+
+dialog.logout-dialog .logout-dialog-actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

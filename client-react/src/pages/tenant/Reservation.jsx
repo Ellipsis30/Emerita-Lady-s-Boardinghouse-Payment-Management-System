@@ -1,28 +1,64 @@
-﻿import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../../api/client.js';
 import { useToast } from '../../components/Toast.jsx';
+import { peso } from '../../lib/format.js';
+import '../../styles/tenant/reservation.css';
 
 const FEE = 500;
+
+const iconProps = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.7,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': 'true',
+};
+
+const HomeIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H4a1 1 0 0 1-1-1v-9.5z" />
+  </svg>
+);
+
+const DoorIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <path d="M4 21V4a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v17" />
+    <path d="M2 21h20" />
+    <circle cx="15" cy="12" r="0.6" />
+  </svg>
+);
+
+const InfoIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 8h.01" />
+  </svg>
+);
+
+const CardIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <rect x="2" y="5" width="20" height="14" rx="2.5" />
+    <line x1="2" y1="10" x2="22" y2="10" />
+  </svg>
+);
 
 export default function Reservation() {
   const navigate = useNavigate();
   const showToast = useToast();
 
   const [units, setUnits] = useState(null);
+  const [lease, setLease] = useState(null);
+  const [leaseFailed, setLeaseFailed] = useState(false);
   const [unitId, setUnitId] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [result, setResult] = useState(null); // { ok, message }
-  const [locked, setLocked] = useState(null); // { referenceNumber }
-  const payViewRef = useRef(null);
-
-  const loadUnits = () =>
-    apiFetch('/api/tenant/reservation/units')
-      .then((data) => setUnits(Array.isArray(data) ? data : []))
-      .catch(() => setUnits([]));
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [noticeSent, setNoticeSent] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+
     apiFetch('/api/tenant/reservation/units')
       .then((data) => {
         if (!cancelled) setUnits(Array.isArray(data) ? data : []);
@@ -30,150 +66,237 @@ export default function Reservation() {
       .catch(() => {
         if (!cancelled) setUnits([]);
       });
+
+    apiFetch('/api/tenant/lease')
+      .then((data) => {
+        if (!cancelled) setLease(data && data.hasLease ? data : { hasLease: false });
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLease({ hasLease: false });
+          setLeaseFailed(true);
+        }
+      });
+
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const submit = async () => {
-    if (!unitId) {
-      showToast('Please select a unit to reserve.');
-      return;
-    }
+  const isBoarding = Boolean(lease?.hasLease);
+  const loading = units === null || lease === null;
+  const selectedId = unitId || units?.[0]?._id || '';
+  const selected = units?.find((u) => u._id === selectedId) || null;
 
-    setSubmitting(true);
-    setResult(null);
+  const payReservation = async () => {
+    if (isBoarding || !selectedId || busy) return;
+    setBusy('pay');
+    setError('');
     try {
       const data = await apiFetch('/api/tenant/reservation', {
         method: 'POST',
-        body: { unitId, amount: FEE, method: 'qr' },
+        body: { unitId: selectedId, amount: FEE, method: 'qr' },
       });
-      setResult({ ok: true, message: data.message });
-      showToast('✓ Unit locked! Pay via GCash/Maya and upload your receipt.');
-      setLocked({ referenceNumber: data.payment?.referenceNumber });
-      loadUnits();
-      setTimeout(() => payViewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 0);
+      showToast('Room locked. Pay the ₱500 reservation fee to confirm it.');
+      navigate(`/pay-now?type=reservation&ref=${encodeURIComponent(data.payment.referenceNumber)}`);
     } catch (err) {
-      setResult({ ok: false, message: err.message || 'Reservation failed.' });
+      setError(err.message || 'Reservation failed.');
     } finally {
-      setSubmitting(false);
+      setBusy('');
     }
   };
 
-  const noUnits = units !== null && units.length === 0;
-  const selectValue = units === null ? '' : noUnits ? '' : unitId || units[0]?._id || '';
+  const sendNotice = async () => {
+    if (!isBoarding || busy || noticeSent) return;
+    setBusy('notice');
+    setError('');
+    try {
+      const data = await apiFetch('/api/tenant/reservation/reassign-notice', { method: 'POST' });
+      setNoticeSent(true);
+      showToast(data?.message || 'Reassignment notice sent to the landlady.');
+    } catch (err) {
+      setError(err.message || 'Could not send the notice.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const currentRoom = lease?.unit?.unitNumber;
+  const statusLabel = leaseFailed ? 'Status unavailable' : isBoarding ? 'Boarding tenant' : 'New tenant';
+
+  const banner = leaseFailed
+    ? 'We could not check your tenancy status. Refresh the page and try again.'
+    : isBoarding
+      ? `You are already boarding${currentRoom ? ` in ${currentRoom}` : ''}. The ₱500 reservation fee is only for new tenants — send a reassignment notice instead.`
+      : 'You are a new tenant. Pay the ₱500 reservation fee to lock a room. Reassignment notices are only for tenants who are already boarding.';
+
+  const dueToday = isBoarding ? 0 : FEE;
+  const canPay = !loading && !leaseFailed && !isBoarding && Boolean(selectedId) && !busy;
+  const canNotice = !loading && !leaseFailed && isBoarding && !busy && !noticeSent;
 
   return (
-    <div className="page-card" style={{ maxWidth: 760 }}>
-      <h1 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text)', marginBottom: 4 }}>
-        Reserve &amp; Lock a Room
-      </h1>
-      <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 20 }}>
-        Submit a reservation fee to securely lock a boarding room prior to tenancy
-      </p>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: 200 }}>
-            <label className="profile-label" htmlFor="reserve-room-select">Select Available Unit</label>
-            <select
-              id="reserve-room-select"
-              className="profile-input"
-              value={selectValue}
-              onChange={(e) => setUnitId(e.target.value)}
-              disabled={units === null || noUnits}
-            >
-              {units === null && <option value="">Loading available units…</option>}
-              {noUnits && <option value="">No units available</option>}
-              {units?.map((u) => (
-                <option key={u._id} value={u._id}>
-                  {u.unitNumber} - {u.roomType} (₱{Number(u.monthlyRent).toLocaleString()}/mo)
-                </option>
-              ))}
-            </select>
-          </div>
-          <div style={{ flex: 1, minWidth: 160 }}>
-            <label className="profile-label" htmlFor="reserve-amount-input">Reservation Fee (Locked by Admin)</label>
-            <input
-              type="text"
-              id="reserve-amount-input"
-              className="profile-input"
-              value="PHP 500.00"
-              readOnly
-              disabled
-            />
-          </div>
+    <div className="reservation-page">
+      <header className="reservation-head">
+        <div>
+          <h1>Room Reservation</h1>
+          <p>Lock a room before you move in, or ask for a room reassignment.</p>
         </div>
+        <span className={`reservation-pill${isBoarding ? ' boarding' : ''}${leaseFailed ? ' failed' : ''}`}>
+          <span className="reservation-pill-dot" />
+          {statusLabel}
+        </span>
+      </header>
 
-        <button
-          id="btn-submit-reservation"
-          className="btn-primary"
-          onClick={submit}
-          disabled={submitting || units === null || noUnits}
-        >
-          {submitting ? 'Locking Unit…' : '🔒 Lock Unit & Submit Reservation Fee'}
-        </button>
+      <div className="reservation-banner" role="status">
+        <span className="reservation-banner-icon"><InfoIcon /></span>
+        <p>{banner}</p>
+      </div>
 
-        {result && (
-          <div
-            id="reservation-status-msg"
-            style={{
-              padding: '12px 16px',
-              borderRadius: 8,
-              fontSize: 13,
-              background: result.ok ? '#ecfdf5' : '#fef2f2',
-              color: result.ok ? '#065f46' : '#991b1b',
-              border: `1px solid ${result.ok ? '#a7f3d0' : '#fecaca'}`,
-            }}
-          >
-            {result.ok ? <><strong>✓ Unit Locked!</strong> {result.message}</> : result.message}
+      <div className="reservation-grid">
+        <section className="reservation-card reservation-rooms" aria-labelledby="reservation-rooms-title">
+          <div className="reservation-card-head">
+            <span className="reservation-icon"><HomeIcon /></span>
+            <div>
+              <h2 id="reservation-rooms-title">Available rooms</h2>
+              <p>
+                {units === null
+                  ? 'Loading rooms…'
+                  : `${units.length} room${units.length === 1 ? '' : 's'} open`}
+              </p>
+            </div>
           </div>
-        )}
 
-        {locked && (
-          <div
-            id="reservation-payment-view"
-            ref={payViewRef}
-            style={{
-              marginTop: 14,
-              padding: 20,
-              background: '#f8fafc',
-              border: '1.5px solid #e2e8f0',
-              borderRadius: 12,
-              textAlign: 'center',
-            }}
-          >
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', padding: '4px 14px', borderRadius: 20, fontSize: 12, fontWeight: 700, marginBottom: 14 }}>
-              <span>✓ Unit Locked</span> • <span>Pending Reservation Payment</span>
-            </div>
+          <div className="reservation-room-list">
+            {units === null && <p className="reservation-state">Loading available rooms…</p>}
 
-            <div style={{ fontSize: 15, color: 'var(--text)', fontWeight: 700, marginBottom: 4 }}>
-              Pay with GCash / Maya
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 14 }}>
-              Scan the landlady's uploaded QR in Pay Now, then upload your payment receipt.
-            </div>
+            {units?.length === 0 && (
+              <div className="reservation-state reservation-state-empty">
+                <span className="reservation-empty-icon"><DoorIcon /></span>
+                <strong>No rooms available right now</strong>
+                <p>Please check back later or ask the landlady about incoming vacancies.</p>
+              </div>
+            )}
 
-            <div id="reservation-ref-display" style={{ fontSize: 15, fontWeight: 800, color: 'var(--text)' }}>
-              REF: {locked.referenceNumber}
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
-              Reservation Fee: <strong style={{ color: '#059669', fontWeight: 800 }}>PHP 500.00</strong>
-            </div>
-
-            <div style={{ marginTop: 16 }}>
+            {units?.map((unit) => (
               <button
                 type="button"
-                id="btn-go-pay-now"
-                className="btn-primary"
-                style={{ background: '#005ce6', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 24px', borderRadius: 8, fontSize: 14, fontWeight: 700, width: 'auto' }}
-                onClick={() => navigate(`/pay-now?type=reservation&ref=${encodeURIComponent(locked.referenceNumber)}`)}
+                key={unit._id}
+                className={`reservation-room${unit._id === selectedId ? ' selected' : ''}`}
+                aria-pressed={unit._id === selectedId}
+                onClick={() => setUnitId(unit._id)}
               >
-                <span>Go to Pay Now →</span>
+                <span className="reservation-room-icon"><DoorIcon /></span>
+                <span className="reservation-room-main">
+                  <span className="reservation-room-name">{unit.unitNumber}</span>
+                  <span className="reservation-room-meta">
+                    {unit.roomType || 'Single'} · Floor {unit.floor || 1} · {unit.capacity || 1} occupant
+                    {(unit.capacity || 1) === 1 ? '' : 's'}
+                  </span>
+                </span>
+                <span className="reservation-room-rent">
+                  {peso(unit.monthlyRent)}
+                  <small>/mo</small>
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <p className="reservation-rooms-note">
+            Only open rooms are listed. A room disappears from this list once it is reserved.
+          </p>
+        </section>
+
+        <div className="reservation-side">
+          <section className="reservation-card reservation-desc" aria-labelledby="reservation-desc-title">
+            <div className="reservation-card-head">
+              <span className="reservation-icon"><InfoIcon /></span>
+              <div>
+                <h2 id="reservation-desc-title">Room details</h2>
+                <p>{selected ? selected.unitNumber : 'Select a room'}</p>
+              </div>
+            </div>
+
+            {selected ? (
+              <>
+                <dl className="reservation-rows">
+                  <div>
+                    <dt>Room type</dt>
+                    <dd>{selected.roomType || 'Single'}</dd>
+                  </div>
+                  <div>
+                    <dt>Floor</dt>
+                    <dd>{selected.floor || 1}</dd>
+                  </div>
+                  <div>
+                    <dt>Capacity</dt>
+                    <dd>
+                      {selected.capacity || 1} occupant{(selected.capacity || 1) === 1 ? '' : 's'}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="reservation-desc-text">
+                  {selected.description?.trim() || 'No extra description for this room yet.'}
+                </p>
+              </>
+            ) : (
+              <p className="reservation-state">Pick a room on the left to see its details.</p>
+            )}
+          </section>
+
+          <section className="reservation-card reservation-price" aria-labelledby="reservation-price-title">
+            <div className="reservation-card-head">
+              <span className="reservation-icon"><CardIcon /></span>
+              <div>
+                <h2 id="reservation-price-title">Price &amp; reservation fee</h2>
+                <p>What you pay to lock the room.</p>
+              </div>
+            </div>
+
+            <dl className="reservation-rows">
+              <div>
+                <dt>Monthly rent</dt>
+                <dd>{selected ? peso(selected.monthlyRent) : '—'}</dd>
+              </div>
+              <div>
+                <dt>Reservation fee</dt>
+                <dd>{isBoarding ? 'Waived — already boarding' : peso(FEE)}</dd>
+              </div>
+              <div className="reservation-total">
+                <dt>Due today</dt>
+                <dd>{peso(dueToday)}</dd>
+              </div>
+            </dl>
+
+            <p className="reservation-note">
+              {isBoarding
+                ? 'No fee is charged. This only sends a notice to the landlady.'
+                : 'The reservation fee is paid once to lock your room.'}
+            </p>
+
+            <div className="reservation-actions">
+              <button
+                type="button"
+                className="reservation-btn primary"
+                onClick={payReservation}
+                disabled={!canPay}
+              >
+                {busy === 'pay' ? 'Locking room…' : 'Pay reservation fee'}
+              </button>
+              <button
+                type="button"
+                className="reservation-btn ghost"
+                onClick={sendNotice}
+                disabled={!canNotice}
+              >
+                {noticeSent ? 'Notice sent' : busy === 'notice' ? 'Sending…' : 'Send reassignment notice'}
               </button>
             </div>
-          </div>
-        )}
+
+            {error && (
+              <p className="reservation-error" role="alert">{error}</p>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   );

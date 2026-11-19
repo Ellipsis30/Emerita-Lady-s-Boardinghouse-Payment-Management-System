@@ -109,6 +109,7 @@ export default function BillingStatement() {
       <header className="billing-head">
         <div>
           <h1>Current Billing Statement</h1>
+          <p>View and track your current billing  statement.</p>
         </div>
         {data && (
           <button type="button" className="bill-report-btn" onClick={openReport}>

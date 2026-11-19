@@ -430,8 +430,8 @@ input.is-valid {
   color: var(--auth-purple-hover);
 }
 
-/* Service Cut-off Notice Banner */
-.cutoff-banner,
+/* Service Cut-off Notice Banner (auth pages only; the dashboard has its own) */
+.page-container .cutoff-banner,
 #verify-cutoff-banner {
   flex-direction: column;
   gap: 3px;

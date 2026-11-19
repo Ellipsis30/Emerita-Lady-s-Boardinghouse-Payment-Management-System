@@ -26,4 +26,10 @@ router.get("/units", authTenant, tenantReservationController.getUnits);
 // ─────────────────────────────────────────────────────────────────────────────
 router.post("/", authTenant, tenantReservationController.createReservation);
 
+// ─────────────────────────────────────────────────────────────────────────────
+// T-016 | POST /api/tenant/reservation/reassign-notice
+// Boarding tenant asks the landlady to reassign their room. No fee is charged.
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/reassign-notice", authTenant, tenantReservationController.sendReassignNotice);
+
 module.exports = router;

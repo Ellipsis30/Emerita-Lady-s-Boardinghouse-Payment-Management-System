@@ -9,6 +9,7 @@ const TYPE_LABELS = {
   payment: 'Payment',
   cash_notice: 'Cash notice',
   bill_report: 'Bill report',
+  reassign: 'Reassignment',
 };
 
 const when = (value) => {

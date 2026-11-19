@@ -14,8 +14,8 @@ const notificationSchema = new mongoose.Schema(
     type: {
       type: String,
       enum: {
-        values: ["reminder", "billing", "announcement"],
-        message: "Type must be reminder, billing, or announcement",
+        values: ["reminder", "billing", "announcement", "reservation"],
+        message: "Type must be reminder, billing, announcement, or reservation",
       },
       required: [true, "Notification type is required"],
     },

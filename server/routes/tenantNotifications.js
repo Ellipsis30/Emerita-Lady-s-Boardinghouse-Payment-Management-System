@@ -9,5 +9,6 @@ const router = express.Router();
 router.use(featureFlag("tenant_notifications"));
 
 router.get("/", authTenant, tenantNotificationsController.listNotifications);
+router.post("/read-all", authTenant, tenantNotificationsController.markAllRead);
 
 module.exports = router;

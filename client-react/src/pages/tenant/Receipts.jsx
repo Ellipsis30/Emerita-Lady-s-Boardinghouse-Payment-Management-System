@@ -1,8 +1,8 @@
 ﻿import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { apiFetch } from '../../api/client.js';
 import { useToast } from '../../components/Toast.jsx';
 import { fmtDate } from '../../lib/format.js';
+import '../../styles/tenant/receipts.css';
 
 const MONTHS = [
   ['1', 'January'], ['2', 'February'], ['3', 'March'], ['4', 'April'],
@@ -14,8 +14,18 @@ const pesoFull = (amount) =>
   Number(amount || 0).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
 
 const methodInfo = (method) => {
-  const cash = (method || '').toLowerCase() === 'cash';
-  return cash ? { icon: '💵', label: 'Cash' } : { icon: '📲', label: 'GCash / Maya' };
+  const m = (method || '').toLowerCase();
+  if (m === 'cash') return { icon: 'cash', label: 'Cash' };
+  if (m === 'stripe') return { icon: 'card', label: 'Card' };
+  if (m === 'bank') return { icon: 'card', label: 'Bank transfer' };
+  return { icon: 'qr', label: 'GCash / Maya' };
+};
+
+const typeLabel = (type) => {
+  const t = (type || '').toLowerCase();
+  if (t === 'rent') return 'Monthly rent';
+  if (t === 'reservation') return 'Reservation fee';
+  return 'Payment';
 };
 
 const receiptImageSrc = (value) => {
@@ -26,6 +36,79 @@ const receiptImageSrc = (value) => {
   return '';
 };
 
+// Minimalist line icons, same weight as the tenant nav.
+const iconProps = {
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.7,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': 'true',
+};
+
+const QrIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+    <path d="M14 14h3v3h-3z" />
+    <path d="M20 14v.01M20 20v.01M17 20v.01" />
+  </svg>
+);
+
+const CardIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <rect x="2" y="5" width="20" height="14" rx="2.5" />
+    <line x1="2" y1="10" x2="22" y2="10" />
+  </svg>
+);
+
+const CashIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <rect x="2" y="6" width="20" height="12" rx="2.5" />
+    <circle cx="12" cy="12" r="2.5" />
+    <path d="M6 12h.01M18 12h.01" />
+  </svg>
+);
+
+const ReceiptIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3z" />
+    <path d="M9 8h6M9 12h6" />
+  </svg>
+);
+
+const ChevronLeftIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <polyline points="15 18 9 12 15 6" />
+  </svg>
+);
+
+const ChevronRightIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <polyline points="9 18 15 12 9 6" />
+  </svg>
+);
+
+const CheckIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <path d="m4 12 5 5L20 6" />
+  </svg>
+);
+
+const CloseIcon = () => (
+  <svg viewBox="0 0 24 24" {...iconProps}>
+    <line x1="18" y1="6" x2="6" y2="18" />
+    <line x1="6" y1="6" x2="18" y2="18" />
+  </svg>
+);
+
+const MethodIcon = ({ kind }) => {
+  if (kind === 'cash') return <CashIcon />;
+  if (kind === 'card') return <CardIcon />;
+  return <QrIcon />;
+};
+
 export default function Receipts() {
   const showToast = useToast();
   const dialogRef = useRef(null);
@@ -34,6 +117,7 @@ export default function Receipts() {
   const [applied, setApplied] = useState({ month: '', year: '' });
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [payments, setPayments] = useState(null);
   const [detail, setDetail] = useState(null);
 
@@ -51,12 +135,14 @@ export default function Receipts() {
         setPayments(data?.payments || []);
         setPage(data?.pagination?.page || 1);
         setPages(Math.max(1, data?.pagination?.pages || 1));
+        setTotal(data?.pagination?.total || 0);
       })
       .catch(() => {
         if (cancelled) return;
         setPayments([]);
         setPage(1);
         setPages(1);
+        setTotal(0);
       });
 
     return () => {
@@ -84,114 +170,152 @@ export default function Receipts() {
     setDetail(null);
   };
 
+  const hasFilters = Boolean(applied.month || applied.year);
+
   return (
     <>
-      <div className="page-card" style={{ maxWidth: 860 }} aria-labelledby="receipt-heading">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
-          <div>
-            <h1 style={{ fontSize: 20, fontWeight: 800, color: 'var(--text)' }} id="receipt-heading">Receipt History</h1>
-            <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>Approved rent payments and official transaction records</p>
+      <div className="receipts-page">
+        <section className="receipts-toolbar" aria-labelledby="receipt-heading">
+          <div className="receipts-toolbar-text">
+            <h1 id="receipt-heading">Receipt History</h1>
+            <p>Approved payments and official transaction records.</p>
           </div>
-          <Link
-            to="/pay-now"
-            className="receipt-button"
-            style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', background: 'var(--indigo)', color: '#fff', borderColor: 'var(--indigo)' }}
-          >
-            💳 Pay Bill
-          </Link>
-        </div>
 
-        <div className="receipt-filters">
-          <label>
-            Month
-            <select value={filters.month} onChange={(e) => setFilters((f) => ({ ...f, month: e.target.value }))}>
+          <div className="receipts-filters" role="group" aria-label="Filter receipts">
+            <select
+              aria-label="Filter by month"
+              value={filters.month}
+              onChange={(e) => setFilters((f) => ({ ...f, month: e.target.value }))}
+            >
               <option value="">All months</option>
               {MONTHS.map(([value, label]) => (
                 <option key={value} value={value}>{label}</option>
               ))}
             </select>
-          </label>
-          <label>
-            Year
             <input
               type="number"
               min="1900"
               max="9999"
-              placeholder="Any year"
+              inputMode="numeric"
+              aria-label="Filter by year"
+              placeholder="Year"
               value={filters.year}
               onChange={(e) => setFilters((f) => ({ ...f, year: e.target.value }))}
             />
-          </label>
-          <button
-            className="receipt-button"
-            type="button"
-            onClick={() => {
-              setPage(1);
-              setApplied(filters);
-            }}
-          >
-            Apply filters
-          </button>
-          <button
-            className="receipt-button"
-            type="button"
-            onClick={() => {
-              setFilters({ month: '', year: '' });
-              setPage(1);
-              setApplied({ month: '', year: '' });
-            }}
-          >
-            Clear
-          </button>
-        </div>
+            <button
+              className="receipts-apply"
+              type="button"
+              onClick={() => {
+                setPage(1);
+                setApplied(filters);
+              }}
+            >
+              Apply
+            </button>
+            <button
+              className="receipts-clear"
+              type="button"
+              disabled={!hasFilters && !filters.month && !filters.year}
+              onClick={() => {
+                setFilters({ month: '', year: '' });
+                setPage(1);
+                setApplied({ month: '', year: '' });
+              }}
+            >
+              Clear
+            </button>
+          </div>
+        </section>
 
-        <div id="receipt-list" aria-live="polite">
-          {payments === null && (
-            <div style={{ textAlign: 'center', padding: '30px 0', color: 'var(--muted)', fontSize: 13 }}>Loading receipts…</div>
-          )}
-          {payments !== null && payments.length === 0 && (
-            <div style={{ padding: '20px 0', color: 'var(--muted)', fontSize: 13 }}>No approved receipts yet.</div>
-          )}
-          {payments?.map((payment) => {
-            const date = payment.paymentDate || payment.paidAt || payment.createdAt;
-            const reference = payment.receiptNumber || payment.referenceNumber || 'Receipt';
-            const method = methodInfo(payment.method);
-            return (
-              <div className="receipt-row" key={payment._id || reference}>
-                <div>
-                  <div className="receipt-title">{reference}</div>
-                  <div className="receipt-meta">{fmtDate(date)} · {method.icon} {method.label} · Approved</div>
-                </div>
-                <div className="receipt-amount">{pesoFull(payment.amount)}</div>
-                <button
-                  className="receipt-button"
-                  type="button"
-                  onClick={() => openDetail(payment._id || payment.referenceNumber)}
-                >
-                  View receipt
-                </button>
+        <section className="receipts-card" aria-live="polite">
+          <div className="receipts-list">
+            {payments === null && (
+              <div className="receipts-state">Loading receipts…</div>
+            )}
+
+            {payments !== null && payments.length === 0 && (
+              <div className="receipts-state receipts-empty">
+                <span className="receipts-empty-icon"><ReceiptIcon /></span>
+                <strong>{hasFilters ? 'No receipts match these filters' : 'No receipts yet'}</strong>
+                <p>
+                  {hasFilters
+                    ? 'Try another month or year.'
+                    : 'Approved payments will appear here once the landlady verifies them.'}
+                </p>
               </div>
-            );
-          })}
-        </div>
+            )}
 
-        <div className="receipt-pagination">
-          <button className="receipt-button" type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-            Previous
-          </button>
-          <span className="receipt-page-label">Page {page} of {pages}</span>
-          <button className="receipt-button" type="button" aria-label="Next page" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
-            Next
-          </button>
-        </div>
+            {payments?.map((payment) => {
+              const date = payment.paymentDate || payment.paidAt || payment.createdAt;
+              const reference = payment.receiptNumber || payment.referenceNumber || 'Receipt';
+              const method = methodInfo(payment.method || payment.paymentMethod);
+              return (
+                <div className="receipts-row" key={payment._id || reference}>
+                  <span className="receipts-row-icon"><MethodIcon kind={method.icon} /></span>
+
+                  <div className="receipts-row-main">
+                    <span className="receipts-ref">{reference}</span>
+                    <span className="receipts-meta">
+                      {fmtDate(date)} · {typeLabel(payment.type)} · {method.label}
+                    </span>
+                  </div>
+
+                  <span className="receipts-amount">{pesoFull(payment.amount)}</span>
+
+                  <button
+                    className="receipts-view"
+                    type="button"
+                    aria-label={`View receipt ${reference}`}
+                    onClick={() => openDetail(payment._id || payment.referenceNumber)}
+                  >
+                    View
+                    <ChevronRightIcon />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="receipts-pagination">
+            <span className="receipts-count">
+              {payments === null ? 'Loading…' : `${total} receipt${total === 1 ? '' : 's'} · Page ${page} of ${pages}`}
+            </span>
+            <div className="receipts-pager">
+              <button
+                className="receipts-page-btn"
+                type="button"
+                aria-label="Previous page"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                <ChevronLeftIcon />
+              </button>
+              <button
+                className="receipts-page-btn"
+                type="button"
+                aria-label="Next page"
+                disabled={page >= pages}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                <ChevronRightIcon />
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
 
       <dialog id="receipt-dialog" ref={dialogRef} aria-labelledby="receipt-dialog-title" onClose={() => setDetail(null)}>
-        <div className="receipt-dialog-header">
-          <h2 id="receipt-dialog-title" style={{ fontSize: 15, fontWeight: 700 }}>Receipt Details</h2>
-          <button className="receipt-button" type="button" aria-label="Close receipt details" onClick={closeDetail}>✕</button>
+        <div className="rd-head">
+          <div>
+            <span className="rd-eyebrow">Receipt</span>
+            <h2 id="receipt-dialog-title">Payment details</h2>
+          </div>
+          <button className="rd-close" type="button" aria-label="Close receipt details" onClick={closeDetail}>
+            <CloseIcon />
+          </button>
         </div>
-        <div className="receipt-detail">{detail && <ReceiptDetail receipt={detail} />}</div>
+
+        {detail && <ReceiptDetail receipt={detail} />}
       </dialog>
     </>
   );
@@ -200,42 +324,58 @@ export default function Receipts() {
 function ReceiptDetail({ receipt }) {
   const billing = receipt.billing || {};
   const date = receipt.paymentDate || receipt.paidAt || receipt.createdAt || new Date();
-  const methodRaw = (receipt.paymentMethod || receipt.method || 'qr').toLowerCase();
-  const method = methodRaw === 'cash' ? '💵 In-Person Cash Payment' : '📲 GCash / Maya QR (Digital)';
+  const method = methodInfo(receipt.paymentMethod || receipt.method);
   const reference = receipt.receiptNumber || receipt.referenceNumber || 'Receipt';
   const imageSrc = receiptImageSrc(receipt.receiptImage);
 
   return (
-    <>
-      <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 10, padding: '12px 14px', marginBottom: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+    <div className="rd-body">
+      <div className="rd-status">
+        <span className="rd-status-icon"><CheckIcon /></span>
         <div>
-          <div style={{ fontSize: 11, fontWeight: 700, color: '#047857', textTransform: 'uppercase', letterSpacing: 0.5 }}>Verification Status</div>
-          <div style={{ fontSize: 15, fontWeight: 800, color: '#065f46', marginTop: 2 }}>✓ Verified &amp; Approved</div>
+          <strong>Verified &amp; approved</strong>
+          <span>Reviewed by the landlady</span>
         </div>
-        <span style={{ fontSize: 22 }}>🛡️</span>
       </div>
-      <div className="receipt-detail-row"><span>Total Amount Paid</span><strong style={{ color: 'var(--indigo)', fontSize: 15 }}>{pesoFull(receipt.amount)}</strong></div>
-      <div className="receipt-detail-row"><span>Transaction Reference</span><strong style={{ fontFamily: 'monospace', fontSize: 13, letterSpacing: 0.5 }}>{reference}</strong></div>
-      <div className="receipt-detail-row"><span>Payment Channel</span><strong>{method}</strong></div>
-      <div className="receipt-detail-row"><span>Date &amp; Time Paid</span><strong>{fmtDate(date)}</strong></div>
-      <div className="receipt-detail-row"><span>Payment For</span><strong>Monthly Room Rent</strong></div>
-      {billing.billingMonth && (
-        <div className="receipt-detail-row"><span>Billing Cycle</span><strong>{fmtDate(billing.billingMonth)}</strong></div>
-      )}
+
+      <div className="rd-amount">
+        <span>Total amount paid</span>
+        <strong>{pesoFull(receipt.amount)}</strong>
+      </div>
+
+      <dl className="rd-rows">
+        <div>
+          <dt>Reference</dt>
+          <dd className="rd-mono">{reference}</dd>
+        </div>
+        <div>
+          <dt>Payment method</dt>
+          <dd className="rd-method"><MethodIcon kind={method.icon} />{method.label}</dd>
+        </div>
+        <div>
+          <dt>Date paid</dt>
+          <dd>{fmtDate(date)}</dd>
+        </div>
+        <div>
+          <dt>Payment for</dt>
+          <dd>{typeLabel(receipt.type)}</dd>
+        </div>
+        {billing.billingMonth && (
+          <div>
+            <dt>Billing cycle</dt>
+            <dd>{fmtDate(billing.billingMonth)}</dd>
+          </div>
+        )}
+      </dl>
+
       {imageSrc ? (
-        <div style={{ paddingTop: 14 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)', marginBottom: 6, textTransform: 'uppercase' }}>Attached Payment Proof</div>
-          <img
-            src={imageSrc}
-            alt="Payment receipt image"
-            style={{ display: 'block', maxWidth: '100%', maxHeight: 280, objectFit: 'contain', borderRadius: 8, border: '1px solid var(--border)', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
-          />
+        <div className="rd-proof">
+          <span>Attached proof</span>
+          <img src={imageSrc} alt="Payment receipt" />
         </div>
       ) : (
-        <div style={{ padding: 12, background: '#f8fafc', border: '1px dashed #cbd5e1', borderRadius: 8, marginTop: 12, textAlign: 'center', fontSize: 12, color: 'var(--muted)' }}>
-          🧾 Official Digital E-Receipt Verified by Landlady
-        </div>
+        <p className="rd-no-proof">No receipt image was attached to this payment.</p>
       )}
-    </>
+    </div>
   );
 }

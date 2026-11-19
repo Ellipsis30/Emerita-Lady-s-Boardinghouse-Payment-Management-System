@@ -88,7 +88,7 @@ export default function Dashboard() {
   const displayName = tenantUser?.name || 'Tenant';
 
   const paid = Boolean(due?.isPaid);
-  const source = cutoffActive ? cutoff : due;
+  const source = due?.show && !due?.isPaid ? due : cutoffActive ? cutoff : null;
   let daysText = '—';
   let daysNote = 'No bill on file';
   let daysClass = '';
@@ -127,60 +127,60 @@ export default function Dashboard() {
     <div className="tenant-dashboard">
       {cutoffActive && (
         <div className="cutoff-banner" role="alert">
-          <div className="alert-icon">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <span className="alert-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
               <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
               <line x1="12" y1="9" x2="12" y2="13" />
               <line x1="12" y1="17" x2="12.01" y2="17" />
             </svg>
-          </div>
+          </span>
           <div className="alert-body">
-            <div className="alert-title">Unpaid bill: service cut-off notice</div>
+            <div className="alert-title">Service cut-off notice</div>
             <div className="alert-sub">
               {cutoff.cutOffDate
-                ? `Cut-off date: ${fmtDate(cutoff.cutOffDate)} · ${cutoff.daysLeft < 0 ? `${Math.abs(cutoff.daysLeft)} day(s) past cut-off` : `${cutoff.daysLeft} day(s) left`}`
+                ? `Cut-off on ${fmtDate(cutoff.cutOffDate)} · ${cutoff.daysLeft < 0 ? `${Math.abs(cutoff.daysLeft)} day(s) past cut-off` : `${cutoff.daysLeft} day(s) left`}`
                 : cutoff.message || 'Your bill remains unpaid. Please pay to avoid service cut-off.'}
-              <Link to="/billing-statement" style={{ color: '#b91c1c', fontWeight: 700, textDecoration: 'underline', marginLeft: 6 }}>
-                View Bill →
-              </Link>
             </div>
-            <div className="alert-amount">{cutoff.amountDue != null ? `Amount due: ${peso(cutoff.amountDue)}` : ''}</div>
+          </div>
+          <div className="alert-side">
+            {cutoff.amountDue != null && <span className="alert-amount">{peso(cutoff.amountDue)}</span>}
+            <Link to="/billing-statement" className="alert-link">View bill</Link>
           </div>
         </div>
       )}
 
       {alertVisible && (
         <div className={`due-alert ${urgencyClass}`} role="alert">
-          <div className="alert-icon">
+          <span className="alert-icon">
             {isOverdue || isCritical ? (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <line x1="12" y1="8" x2="12" y2="12" />
                 <line x1="12" y1="16" x2="12.01" y2="16" />
               </svg>
             ) : (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
             )}
-          </div>
+          </span>
           <div className="alert-body">
-            <div className="alert-title">{isOverdue ? '⚠ Rent Overdue!' : isCritical ? '🚨 Rent Due Today!' : '🔔 Rent Due Soon'}</div>
+            <div className="alert-title">{isOverdue ? 'Rent overdue' : isCritical ? 'Rent due today' : 'Rent due soon'}</div>
             <div className="alert-sub">
               {isOverdue
-                ? `Your rent was due on ${fmtDate(due.dueDate)} — ${Math.abs(due.daysLeft)} day(s) overdue.`
+                ? `Was due on ${fmtDate(due.dueDate)} — ${Math.abs(due.daysLeft)} day(s) overdue.`
                 : isCritical
-                  ? `Your rent is due TODAY (${fmtDate(due.dueDate)}).`
-                  : `Your rent is due in ${due.daysLeft} day(s) on ${fmtDate(due.dueDate)}.`}
-              <Link to="/billing-statement" style={{ color: 'var(--indigo)', fontWeight: 700, textDecoration: 'underline', marginLeft: 6 }}>
-                View Bill →
-              </Link>
+                  ? `Due today (${fmtDate(due.dueDate)}).`
+                  : `Due in ${due.daysLeft} day(s), on ${fmtDate(due.dueDate)}.`}
             </div>
-            <div className="alert-amount">{due.amountDue != null ? `Amount due: ${peso(due.amountDue)}` : ''}</div>
+          </div>
+          <div className="alert-side">
+            {due.amountDue != null && <span className="alert-amount">{peso(due.amountDue)}</span>}
+            <Link to="/billing-statement" className="alert-link">View bill</Link>
           </div>
           <button className="dismiss-btn" onClick={dismissAlert} aria-label="Dismiss due-date alert" type="button">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
