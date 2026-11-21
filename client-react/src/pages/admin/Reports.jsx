@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { apiFetch, getAdminToken } from '../../api/client.js';
+import { apiFetch } from '../../api/client.js';
 import useAlert from '../../lib/useAlert.js';
+import useExportDownload from '../../lib/useExportDownload.js';
 import '../../styles/admin/reports.css';
 
 const dateString = (date) =>
@@ -15,6 +16,7 @@ export default function AdminReports() {
   const [to, setTo] = useState(() => dateString(now));
   const [report, setReport] = useState(null);
   const [running, setRunning] = useState(false);
+  const { busyKey, error: exportError, blocked, run } = useExportDownload();
 
   const loadReport = useCallback(async () => {
     setRunning(true);
@@ -35,28 +37,11 @@ export default function AdminReports() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const exportCsv = async () => {
-    try {
-      const params = new URLSearchParams({ from, to });
-      const res = await fetch(`/api/landlady/reports/export.csv?${params}`, {
-        headers: { Authorization: `Bearer ${getAdminToken() || ''}` },
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || 'Could not export the report.');
-      }
-      const url = URL.createObjectURL(await res.blob());
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'landlady-report.csv';
-      link.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      showAlert(err.message || 'Unable to export the report.');
-    }
-  };
+  const exportParams = () => new URLSearchParams({ from, to }).toString();
 
-  const exportPdf = () => window.print();
+  const exportCsv = () => run(`/api/landlady/reports/export.csv?${exportParams()}`, 'csv');
+
+  const exportPdf = () => run(`/api/landlady/reports/export.pdf?${exportParams()}`, 'pdf');
 
   const financial = report?.financial;
   const operations = report?.operations;
@@ -73,10 +58,16 @@ export default function AdminReports() {
           </p>
         </div>
         <div className="page-actions">
-          <button className="btn secondary" type="button" onClick={exportCsv}>Export CSV</button>
-          <button className="btn secondary" type="button" onClick={exportPdf}>Export PDF</button>
+          <button className="btn secondary" type="button" onClick={exportCsv} disabled={blocked || Boolean(busyKey)}>
+            {busyKey === 'csv' ? 'Exporting…' : 'Export CSV'}
+          </button>
+          <button className="btn secondary" type="button" onClick={exportPdf} disabled={blocked || Boolean(busyKey)}>
+            {busyKey === 'pdf' ? 'Generating…' : 'Export PDF'}
+          </button>
         </div>
       </div>
+
+      {exportError && <div className="alert" role="alert">{exportError}</div>}
 
       <header className="print-only print-masthead">
         <div>

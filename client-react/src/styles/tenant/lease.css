@@ -8,8 +8,7 @@
   --lease-muted: #7b6f97;
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 0;
+  flex: none;
   gap: clamp(12px, 1.6vh, 18px);
   width: 100%;
   max-width: 1020px;
@@ -277,8 +276,7 @@
 
 /* ── Terms ── */
 .lease-terms {
-  flex: 1;
-  min-height: 0;
+  flex: none;
 }
 
 .lease-terms-head {
@@ -301,11 +299,8 @@
 }
 
 .lease-terms-text {
-  flex: 1;
-  min-height: 0;
   margin: 0;
   padding-right: 4px;
-  overflow-y: auto;
   font-size: 12.5px;
   line-height: 1.65;
   color: #5b4b7d;

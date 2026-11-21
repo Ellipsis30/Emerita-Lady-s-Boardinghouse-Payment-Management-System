@@ -1,32 +1,31 @@
 // server/routes/landladyReceipts.js
-// L-012: Landlady generates, views, and prints/downloads official receipts for logged transactions
+// L-012: Landlady generates and downloads official PDF receipts for logged transactions
 //
 // Mounted at: /api/landlady/receipts
 //
 // Endpoints:
 //   GET /:paymentId         -> Structured receipt JSON data
-//   GET /:paymentId/print   -> Standalone, print-ready, professional HTML receipt view
-//   GET /:paymentId/download-> Downloadable HTML receipt view formatted for printing/PDF save
+//   GET /:paymentId/pdf     -> PDF receipt download
+//   GET /:paymentId/print   -> Legacy alias, now returns the PDF
+//   GET /:paymentId/download-> Legacy alias, now returns the PDF
 
 const express = require("express");
 const router = express.Router();
 
 const authLandlady = require("../middleware/authLandlady");
+const exportRateLimit = require("../middleware/exportRateLimit");
 const {
   getReceipt,
-  printReceipt,
-  downloadReceipt,
+  pdfReceipt,
 } = require("../controllers/landladyReceiptsController");
 
 router.use(authLandlady);
 
-// ── GET /:paymentId (Structured JSON View) ──────────────────────────────────
 router.get("/:paymentId", getReceipt);
 
-// ── GET /:paymentId/print (Print-Friendly HTML View) ─────────────────────────
-router.get("/:paymentId/print", printReceipt);
-
-// ── GET /:paymentId/download (Direct HTML download for printing/offline saving) ─
-router.get("/:paymentId/download", downloadReceipt);
+const receiptLimit = exportRateLimit("receipt.pdf");
+router.get("/:paymentId/pdf", receiptLimit, pdfReceipt);
+router.get("/:paymentId/print", receiptLimit, pdfReceipt);
+router.get("/:paymentId/download", receiptLimit, pdfReceipt);
 
 module.exports = router;

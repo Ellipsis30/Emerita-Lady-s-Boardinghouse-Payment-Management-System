@@ -6,5 +6,6 @@ const router = express.Router();
 router.use(authLandlady);
 
 router.post("/seed-payment", controller.seedPayment);
+router.post("/migrate-rent-amounts", controller.migrateRentAmounts);
 
 module.exports = router;

@@ -118,11 +118,8 @@ app.use("/api/admin/env-config", require("./routes/adminEnvConfig"));
 app.use("/api/developer-approval", require("./routes/developerApproval"));
 app.use("/api/admin/admins", require("./routes/adminUsers"));
 
-// -- L-019: Financial & Operational Reports ----------------------------------
-app.use("/api/landlady/reports",    require("./routes/landladyReports"));
-
 // -- L-020: Audit Log Viewer -------------------------------------------------
-app.use("/api/landlady/audit-log",  require("./routes/landladyAuditLog"));
+// (landladyReports and landladyAuditLog are already mounted above at lines 79 and 78)
 
 // ── SPA fallback: React Router owns every non-API GET ─────────────────────────
 const spaIndex = path.join(__dirname, "..", "client-react", "dist", "index.html");

@@ -292,6 +292,12 @@ body {
   white-space: nowrap;
 }
 
+.due-alert.upcoming {
+  background: #f6f1fe;
+  border-color: #e3d7f8;
+  color: #5b3d99;
+}
+
 .due-alert.approaching {
   background: var(--amber-bg);
   border-color: var(--amber-bd);

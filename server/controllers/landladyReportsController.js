@@ -18,6 +18,8 @@ const Tenant = require("../models/Tenant");
 const Unit = require("../models/Unit");
 const Lease = require("../models/Lease");
 
+const { reportPdf, exportFilename } = require("../utils/pdfDocuments");
+
 const METHODS = ["cash", "qr", "bank"];
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -192,16 +194,24 @@ function reportCsv(report) {
   return rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
 }
 
-async function handleReport(req, res, asCsv) {
+async function handleReport(req, res, format = "json") {
   try {
     const period = getPeriod(req.query);
     const report = await buildReport(period);
-    if (asCsv) {
+    if (format === "csv") {
       res.set({
         "Content-Type": "text/csv; charset=utf-8",
         "Content-Disposition": `attachment; filename="landlady-report-${report.period.from}-to-${report.period.to}.csv"`,
       });
       return res.status(200).send(reportCsv(report));
+    }
+    if (format === "pdf") {
+      const pdf = await reportPdf(report);
+      res.set({
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `attachment; filename="${exportFilename("landlady-report")}"`,
+      });
+      return res.status(200).send(pdf);
     }
     return res.status(200).json(report);
   } catch (err) {
@@ -214,7 +224,7 @@ async function handleReport(req, res, asCsv) {
 }
 
 // ── GET /api/landlady/reports (unified) ────────────────────────────────────
-exports.getReport = (req, res) => handleReport(req, res, false);
+exports.getReport = (req, res) => handleReport(req, res);
 
 // ── GET /api/landlady/reports/financial ────────────────────────────────────
 // Detailed financial summary compatible with our reports.html widgets
@@ -403,4 +413,7 @@ exports.exportDetailedCsv = async (req, res) => {
 };
 
 // ── GET /api/landlady/reports/export.csv (alias for Rupert's UI) ───────────
-exports.exportCsv = (req, res) => handleReport(req, res, true);
+exports.exportCsv = (req, res) => handleReport(req, res, "csv");
+
+// ── GET /api/landlady/reports/export/pdf ───────────────────────────────────
+exports.exportPdf = (req, res) => handleReport(req, res, "pdf");

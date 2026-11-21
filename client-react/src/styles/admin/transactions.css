@@ -15,6 +15,16 @@ font-size: 22px; font-weight: 700;
 font-size: 13px; color: var(--a-muted); margin-top: 3px;
 }
 
+.admin-transactions .alert {
+padding: 10px 14px; margin-bottom: 16px; border-radius: 8px;
+      background: var(--a-red-lt); border: 1px solid #f3c9cd; color: var(--a-red);
+      font-size: 13px; font-weight: 600;
+}
+
+.admin-transactions .alert.success {
+background: var(--a-green-light); border-color: #bfe6d2; color: var(--a-green);
+}
+
 .admin-transactions .btn-qr {
 display: inline-flex; align-items: center; gap: 8px;
       background: #754aba; color: #fff;

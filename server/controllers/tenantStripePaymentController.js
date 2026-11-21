@@ -7,6 +7,7 @@ const PAYMENT_TYPES = require("../config/paymentTypes");
 const logActivity = require("../utils/logActivity");
 const { notifyAdmin, tenantDisplayName } = require("../utils/notifyAdmin");
 const stripeUtil = require("../utils/stripe");
+const billingCycle = require("../utils/billingCycle");
 const { isEnabled } = require("../config/featureFlags");
 
 exports.getConfig = (req, res) => {
@@ -191,6 +192,19 @@ exports.confirmPayment = async (req, res) => {
         bill.status = "paid";
         bill.approvedAt = new Date();
         await bill.save();
+        if (payment.type === "rent") {
+          const confirmedAt = payment.reviewedAt || new Date();
+          try {
+            await billingCycle.advanceBillingCycle(bill, confirmedAt);
+          } catch (cycleErr) {
+            console.error("[BILLING CYCLE ERROR]", cycleErr.message);
+          }
+          try {
+            await billingCycle.renewLeaseCycle(payment.tenant, bill._id, confirmedAt);
+          } catch (leaseErr) {
+            console.error("[LEASE CYCLE ERROR]", leaseErr.message);
+          }
+        }
       }
     }
 

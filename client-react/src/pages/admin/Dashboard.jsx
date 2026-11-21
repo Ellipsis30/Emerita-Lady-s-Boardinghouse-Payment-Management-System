@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { apiFetch, getAdminToken } from '../../api/client.js';
+import { apiFetch } from '../../api/client.js';
+import useExportDownload from '../../lib/useExportDownload.js';
 import { fmtDateShort, peso } from '../../lib/format.js';
 import '../../styles/admin/dashboard.css';
 
@@ -763,12 +764,12 @@ function RecordsSection({ showAlert }) {
             </div>
             <div className="form-group">
               <label htmlFor="assign-rent">Monthly Rent (₱)</label>
-              <input id="assign-rent" type="number" className="form-control" placeholder="1800" value={assign.rent}
+              <input id="assign-rent" type="number" className="form-control" placeholder="1100" value={assign.rent}
                 onChange={(e) => setAssign((prev) => ({ ...prev, rent: e.target.value }))} />
             </div>
             <div className="form-group">
               <label htmlFor="assign-deposit">Security Deposit (₱)</label>
-              <input id="assign-deposit" type="number" className="form-control" placeholder="1800" value={assign.deposit}
+              <input id="assign-deposit" type="number" className="form-control" placeholder="1100" value={assign.deposit}
                 onChange={(e) => setAssign((prev) => ({ ...prev, deposit: e.target.value }))} />
             </div>
 
@@ -929,6 +930,7 @@ function TransactionsSection() {
   const [transactions, setTransactions] = useState(null);
   const [locked, setLocked] = useState([]);
   const [total, setTotal] = useState(0);
+  const { busyKey, error: exportError, blocked, run } = useExportDownload();
 
   useEffect(() => {
     let cancelled = false;
@@ -949,11 +951,8 @@ function TransactionsSection() {
     };
   }, [filters]);
 
-  // The print view is a separate document, so the token rides in the query string.
-  const printReceipt = (paymentId) => {
-    const url = `/api/landlady/receipts/${paymentId}/print?token=${encodeURIComponent(getAdminToken() || '')}`;
-    if (!window.open(url, '_blank')) window.location.href = url;
-  };
+  // Receipts download as server-rendered PDFs.
+  const downloadReceipt = (paymentId) => run(`/api/landlady/receipts/${paymentId}/pdf`, paymentId);
 
   const setFilter = (key) => (event) => setFilters((prev) => ({ ...prev, [key]: event.target.value }));
 
@@ -963,9 +962,11 @@ function TransactionsSection() {
         <div className="card-header">
           <div>
             <div className="card-title">Verified Transactions &amp; Receipts</div>
-            <div className="card-desc">Overview of all verified payments with filters, total aggregations, and receipt printing.</div>
+            <div className="card-desc">Overview of all verified payments with filters, total aggregations, and PDF receipts.</div>
           </div>
         </div>
+
+        {exportError && <div className="alert" role="alert">{exportError}</div>}
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 16, background: '#f8fafc', padding: 12, borderRadius: 6, border: '1px solid var(--a-line)' }}>
           <div>
@@ -1026,8 +1027,14 @@ function TransactionsSection() {
                   <td><strong style={{ color: 'var(--a-teal)' }}>{peso(t.amount)}</strong></td>
                   <td>{fmtDateShort(t.date)}</td>
                   <td>
-                    <button className="btn-action btn-outline" type="button" style={{ fontSize: 11, padding: '4px 8px' }} onClick={() => printReceipt(t.id)}>
-                      📄 Print Receipt
+                    <button
+                      className="btn-action btn-outline"
+                      type="button"
+                      style={{ fontSize: 11, padding: '4px 8px' }}
+                      onClick={() => downloadReceipt(t.id)}
+                      disabled={blocked || Boolean(busyKey)}
+                    >
+                      {busyKey === t.id ? 'Generating…' : '📄 Download Receipt'}
                     </button>
                   </td>
                 </tr>
@@ -1206,7 +1213,7 @@ function ManualPaymentSection({ showAlert, onRecorded }) {
                 step="0.01"
                 min="1"
                 max={remaining ?? undefined}
-                placeholder="e.g. 1800.00"
+                placeholder="e.g. 1100.00"
                 required
                 value={form.amount}
                 onChange={(e) => setForm((prev) => ({ ...prev, amount: e.target.value }))}

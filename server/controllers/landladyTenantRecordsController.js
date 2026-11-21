@@ -592,6 +592,42 @@ exports.assignUnit = async (req, res) => {
       target:      `Tenant: ${tenantId}, Unit: ${claimed.unitNumber}`,
     }).catch(() => {});
 
+    // Notify the tenant about the unit assignment or move
+    Notification.create({
+      tenant: tenantId,
+      type: "announcement",
+      title: currentUnit ? "Room reassigned" : "Room assigned",
+      message: currentUnit
+        ? `You have been moved from Room ${currentUnit.unitNumber} to Room ${claimed.unitNumber}. Please check your updated lease details.`
+        : `Room ${claimed.unitNumber} has been assigned to you. Your lease is now active. Welcome!`,
+      sentBy: req.landlady.id,
+    }).catch((err) => console.error("[MANUAL UNIT ASSIGN NOTIFICATION ERROR]", err.message));
+
+    // Ensure the tenant's current billing record reflects the assigned unit rental price
+    try {
+      const billingMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+      let currentBill = await Billing.findOne({ tenant: tenantId, billingMonth });
+      if (!currentBill) {
+        await Billing.create({
+          tenant: tenantId,
+          billingMonth,
+          rentAmount: monthlyRent,
+          utilityCharges: [],
+          applianceFees: [],
+          dueDate: new Date(Date.UTC(now.getFullYear(), now.getMonth(), 25)),
+          gracePeriodDays: 5,
+          penaltyPerDay: 20,
+          status: "unpaid",
+          reviewStatus: "draft",
+        });
+      } else if (currentBill.reviewStatus === "draft") {
+        currentBill.rentAmount = monthlyRent;
+        await currentBill.save();
+      }
+    } catch (billSyncErr) {
+      console.error("[ASSIGN UNIT BILL SYNC ERROR]", billSyncErr.message);
+    }
+
     return res.status(200).json({
       message: currentUnit
         ? `Tenant moved from unit ${currentUnit.unitNumber} to unit ${claimed.unitNumber}.`

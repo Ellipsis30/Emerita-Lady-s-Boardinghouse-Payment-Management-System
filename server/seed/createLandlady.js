@@ -17,20 +17,17 @@ async function run() {
 
     const existing = await Landlady.findOne({ email });
     if (existing) {
-      if (!existing.role) {
-        existing.role = "owner";
-        await existing.save();
-        console.log("Landlady account upgraded to owner.");
-      } else {
-        console.log("Landlady account already exists. Nothing to do.");
-      }
+      existing.fullName = "Ms. Irene Frances Mae L. Cabrera";
+      existing.role = "owner";
+      await existing.save();
+      console.log("Landlady account updated to owner: Ms. Irene Frances Mae L. Cabrera");
       process.exit(0);
     }
 
     const hashedPassword = await bcrypt.hash(plainPassword, 10);
 
     const landlady = new Landlady({
-      fullName: "Emerita",
+      fullName: "Ms. Irene Frances Mae L. Cabrera",
       email,
       passwordHash: hashedPassword,
       role: "owner",

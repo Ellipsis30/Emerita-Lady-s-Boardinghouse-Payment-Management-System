@@ -8,7 +8,8 @@ const Billing = require("../models/Billing");
 //   {
 //     show: boolean,
 //     isPaid: boolean,
-//     urgency: 'overdue' | 'critical' | 'approaching' | 'normal' | null,
+//     urgency: 'overdue' | 'critical' | 'approaching' | 'upcoming' | 'normal' | null,
+//     status: 'overdue' | 'due-today' | 'upcoming' | 'paid' | 'none',
 //     daysLeft: number|null,
 //     dueDate: string|null,
 //     amountDue: number|null,
@@ -43,8 +44,10 @@ exports.getDueDateAlert = async (req, res) => {
           show: false,
           isPaid: true,
           urgency: null,
+          status: "paid",
           daysLeft: null,
           dueDate: null,
+          lastDueDate: latestBill.dueDate,
           amountDue: 0,
           billingMonth: latestBill.billingMonth,
         });
@@ -53,8 +56,10 @@ exports.getDueDateAlert = async (req, res) => {
         show: false,
         isPaid: false,
         urgency: null,
+        status: "none",
         daysLeft: null,
         dueDate: null,
+        lastDueDate: latestBill ? latestBill.dueDate : null,
         amountDue: 0,
         billingMonth: latestBill ? latestBill.billingMonth : null,
       });
@@ -80,22 +85,29 @@ exports.getDueDateAlert = async (req, res) => {
       urgency = "critical";
     } else if (daysLeft <= 3) {
       urgency = "approaching";
+    } else if (daysLeft <= 7) {
+      urgency = "upcoming";
     }
 
-    // Total amount due = rent + all utility charges
+    // Total amount due = rent + appliance fees + utility charges (mirrors billing statement)
     const utilityTotal = (unpaidBill.utilityCharges || []).reduce(
       (sum, item) => sum + (item.amount || 0),
       0
     );
-    const amountDue = unpaidBill.rentAmount + utilityTotal;
+    const applianceTotal = (unpaidBill.applianceFees || []).reduce(
+      (sum, item) => sum + (item.amount || 0),
+      0
+    );
+    const amountDue = unpaidBill.rentAmount + applianceTotal + utilityTotal;
 
-    // Show alert when bill is unpaid (up to 10 days)
-    const show = daysLeft <= 10;
+    // Show the reminder from 7 days out; the 3-day window gets its own style.
+    const show = daysLeft <= 7;
 
     return res.status(200).json({
       show,
       isPaid: false,
       urgency,
+      status: daysLeft < 0 ? "overdue" : daysLeft === 0 ? "due-today" : "upcoming",
       daysLeft,
       dueDate: unpaidBill.dueDate.toISOString().split("T")[0],
       amountDue,

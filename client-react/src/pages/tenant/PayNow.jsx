@@ -5,7 +5,7 @@ import { useToast } from '../../components/Toast.jsx';
 import '../../styles/tenant/paynow.css';
 
 const DEFAULT_TYPES = {
-  rent: { label: 'Monthly Rent Payment', amount: 1800 },
+  rent: { label: 'Monthly Rent Payment', amount: 1100 },
   reservation: { label: 'Room Reservation Fee', amount: 500 },
 };
 
@@ -238,7 +238,19 @@ export default function PayNow() {
 
     apiFetch('/api/tenant/statement')
       .then((data) => {
-        if (!cancelled) setStatement(data);
+        if (!cancelled && data) {
+          setStatement(data);
+          const billTotal = Number(data.totalDue) || Number(data.lines?.rent);
+          if (billTotal > 0) {
+            setTypes((prev) => ({
+              ...prev,
+              rent: {
+                ...prev.rent,
+                amount: billTotal,
+              },
+            }));
+          }
+        }
       })
       .catch(() => {});
 
@@ -492,7 +504,9 @@ export default function PayNow() {
     }
   };
 
-  const amount = types[type]?.amount ?? 0;
+  const amount = type === 'rent' && statement?.totalDue != null
+    ? Number(statement.totalDue)
+    : (types[type]?.amount ?? (type === 'rent' ? 1100 : 500));
   const gcash = settings || {};
 
   return (

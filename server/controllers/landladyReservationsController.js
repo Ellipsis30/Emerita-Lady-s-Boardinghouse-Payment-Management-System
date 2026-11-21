@@ -16,6 +16,8 @@ const mongoose = require("mongoose");
 const Payment = require("../models/Payment");
 const Tenant = require("../models/Tenant");
 const Unit = require("../models/Unit");
+const Billing = require("../models/Billing");
+const Lease = require("../models/Lease");
 const Notification = require("../models/Notification");
 const logActivity = require("../utils/logActivity");
 
@@ -268,13 +270,109 @@ function reviewAction(action, { from, to, past }) {
       const unitResult = action === "approve" ? await lockUnit(payment) : await unlockUnit(payment);
       const populated = await populateReservation(Payment.findById(id)).lean();
 
+      // ── AUTO-ASSIGN: on approval, assign the reserved unit to the tenant ──────
+      if (action === "approve" && payment.unit && populated?.tenant) {
+        try {
+          const tenantId = populated.tenant._id;
+          const unitId = String(payment.unit);
+          const now = new Date();
+
+          // Claim the unit atomically (set currentTenant + mark occupied)
+          const claimed = await Unit.findOneAndUpdate(
+            { _id: unitId, currentTenant: null, status: { $in: ["available", "locked"] } },
+            { $set: { currentTenant: tenantId, status: "occupied" } },
+            { new: true }
+          ).lean();
+
+          if (claimed) {
+            // Default lease: start today, end 1 year from today (landlady can adjust later)
+            const startDate = now;
+            const endDate = new Date(Date.UTC(now.getFullYear() + 1, now.getMonth(), now.getDate()));
+            const monthlyRent = claimed.monthlyRent || 1100;
+            const depositAmount = payment.amount || 0; // reservation fee becomes deposit
+
+            // Terminate any existing open leases for this tenant
+            await Lease.updateMany(
+              { tenant: tenantId, status: { $in: ["active", "pending"] } },
+              { $set: { status: "terminated" } }
+            );
+
+            // Free any old unit this tenant was assigned to
+            await Unit.updateOne(
+              { currentTenant: tenantId, _id: { $ne: unitId } },
+              { $set: { currentTenant: null, status: "available" } }
+            );
+
+            // Create the new lease
+            await Lease.create({
+              tenant: tenantId,
+              unit: unitId,
+              startDate,
+              endDate,
+              monthlyRent,
+              deposit: depositAmount,
+              status: "active",
+              terms: "Standard Boarding House Rules apply.",
+            });
+
+            // Sync billing record for this month
+            const billingMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+            const dueDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 25));
+            let bill = await Billing.findOne({ tenant: tenantId, billingMonth });
+            if (!bill) {
+              await Billing.create({
+                tenant: tenantId,
+                billingMonth,
+                rentAmount: monthlyRent,
+                utilityCharges: [],
+                applianceFees: [],
+                dueDate,
+                gracePeriodDays: 5,
+                penaltyPerDay: 20,
+                status: "unpaid",
+                reviewStatus: "draft",
+              });
+            } else if (bill.reviewStatus === "draft") {
+              bill.rentAmount = monthlyRent;
+              await bill.save();
+            }
+
+            console.log(`[RESERVATION APPROVE] Auto-assigned unit ${claimed.unitNumber} to tenant ${tenantId}`);
+
+            // Notify tenant that their room has been assigned
+            Notification.create({
+              tenant: tenantId,
+              type: "announcement",
+              title: "Room assigned",
+              message: `Room ${claimed.unitNumber} has been assigned to you. Your lease starts today. Welcome!`,
+              sentBy: req.landlady.id,
+            }).catch((err) => console.error("[UNIT ASSIGN NOTIFICATION ERROR]", err.message));
+
+          } else {
+            console.warn(`[RESERVATION APPROVE] Unit ${unitId} could not be auto-assigned (already occupied?)`);
+
+            // Notify tenant that manual assignment is needed
+            Notification.create({
+              tenant: tenantId,
+              type: "announcement",
+              title: "Room assignment pending",
+              message: `Your reservation was approved, but your room could not be automatically assigned because it may already be occupied. The landlady will assign your room shortly.`,
+              sentBy: req.landlady.id,
+            }).catch((err) => console.error("[UNIT ASSIGN PENDING NOTIFICATION ERROR]", err.message));
+          }
+        } catch (assignErr) {
+          console.error("[RESERVATION APPROVE AUTO-ASSIGN ERROR]", assignErr.message);
+          // Non-fatal: reservation is still approved, landlady can assign manually
+        }
+      }
+
       // Tell the tenant what happened, so a rejected room does not just reappear.
-      const room = populated?.unit?.unitNumber ? `Room ${populated.unit.unitNumber}` : "your room";
+      const room = populated?.unit?.unitNumber || "your room";
       const noteText = note ? ` Note from the landlady: ${note}` : "";
       const notice = {
         approve: {
           title: "Reservation approved",
-          message: `Your reservation for ${room} was approved.${noteText}`,
+          message: `Your reservation for ${room} was approved and the room has been assigned to you.${noteText}`,
         },
         reject: {
           title: "Reservation rejected",

@@ -6,7 +6,7 @@
 const PAYMENT_TYPES = {
   rent: {
     label: 'Monthly Rent Payment',
-    amount: 1800,
+    amount: 1100,
   },
   reservation: {
     label: 'Room Reservation Fee',

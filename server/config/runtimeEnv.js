@@ -160,6 +160,40 @@ const GROUPS = [
 const MAX_LENGTH = 20000;
 const CACHE_TTL_MS = 1000;
 
+// API token formats. Each entry is checked on the server before saving and
+// mirrored to the browser through GET /api/admin/env-config for instant
+// feedback. Messages never include the submitted value.
+const TOKEN_SPECS = {
+  STRIPE_SECRET_KEY: {
+    pattern: /^(sk|rk)_(test|live)_[A-Za-z0-9]{16,200}$/,
+    description: "Start with sk_test_, sk_live_, rk_test_, or rk_live_, followed by 16–200 letters or numbers.",
+  },
+  STRIPE_PUBLISHABLE_KEY: {
+    pattern: /^pk_(test|live)_[A-Za-z0-9]{16,200}$/,
+    description: "Start with pk_test_ or pk_live_, followed by 16–200 letters or numbers.",
+  },
+  CLOUDINARY_API_KEY: {
+    pattern: /^\d{8,32}$/,
+    description: "Must be 8–32 digits.",
+  },
+  CLOUDINARY_API_SECRET: {
+    pattern: /^[A-Za-z0-9_-]{16,64}$/,
+    description: "Must be 16–64 letters, numbers, underscores, or hyphens.",
+  },
+  OCR_SPACE_API_KEY: {
+    pattern: /^[A-Za-z0-9]{16,64}$/,
+    description: "Must be 16–64 letters or numbers.",
+  },
+  RECAPTCHA_SITE_KEY: {
+    pattern: /^[A-Za-z0-9_-]{20,100}$/,
+    description: "Must be 20–100 letters, numbers, underscores, or hyphens.",
+  },
+  RECAPTCHA_SECRET: {
+    pattern: /^[A-Za-z0-9_-]{20,100}$/,
+    description: "Must be 20–100 letters, numbers, underscores, or hyphens.",
+  },
+};
+
 let baseEnv = null;
 let cachedConfig = null;
 let cacheLoadedAt = 0;
@@ -263,12 +297,30 @@ function validateValue(key, raw) {
   }
 
   const value = raw.trim();
-  if (!value) return "";
+  const label = FIELDS[key] ? FIELDS[key].label : key;
+  const spec = TOKEN_SPECS[key];
+
+  if (!value) {
+    // An empty value means "leave unchanged" for optional fields, but a token
+    // that is explicitly submitted must carry a value.
+    if (spec) throw new Error(`${label} is required.`);
+    return "";
+  }
   if (value.length > MAX_LENGTH) {
     throw new Error(`${key} is too long.`);
   }
   if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(value)) {
     throw new Error(`${key} contains invalid control characters.`);
+  }
+
+  if (spec) {
+    if (/\s/.test(value)) {
+      throw new Error(`${label} must not contain spaces.`);
+    }
+    if (!spec.pattern.test(value)) {
+      throw new Error(`${label} has an invalid format. ${spec.description}`);
+    }
+    return value;
   }
 
   switch (key) {
@@ -294,28 +346,12 @@ function validateValue(key, raw) {
         throw new Error("CLOUDINARY_CLOUD_NAME contains invalid characters.");
       }
       break;
-    case "STRIPE_SECRET_KEY":
-      if (!/^(sk|rk)_(test|live)_/.test(value)) {
-        throw new Error("STRIPE_SECRET_KEY must start with sk_test_, sk_live_, rk_test_, or rk_live_.");
-      }
-      break;
-    case "STRIPE_PUBLISHABLE_KEY":
-      if (!/^pk_(test|live)_/.test(value)) {
-        throw new Error("STRIPE_PUBLISHABLE_KEY must start with pk_test_ or pk_live_.");
-      }
-      break;
     case "OPENSTREETMAP_TILE_URL":
       if (!/^https:\/\//i.test(value)) {
         throw new Error("OPENSTREETMAP_TILE_URL must start with https://.");
       }
       if (!/\{z\}/.test(value) || !/\{x\}/.test(value) || !/\{y\}/.test(value)) {
         throw new Error("OPENSTREETMAP_TILE_URL must contain {z}, {x}, and {y}.");
-      }
-      break;
-    case "RECAPTCHA_SITE_KEY":
-    case "RECAPTCHA_SECRET":
-      if (value.length < 10) {
-        throw new Error(`${key} looks too short.`);
       }
       break;
     default:
@@ -401,6 +437,10 @@ function getStatus() {
         configured: Boolean(value && String(value).trim()),
         value: meta.secret ? "" : value,
         preview: meta.secret ? (meta.multiline ? (value ? "•••• saved" : "") : mask(value)) : "",
+        tokenSpec: TOKEN_SPECS[key]
+          ? { description: TOKEN_SPECS[key].description, pattern: TOKEN_SPECS[key].pattern.source }
+          : null,
+        required: Boolean(TOKEN_SPECS[key]),
       };
     });
 
@@ -429,6 +469,7 @@ module.exports = {
   save,
   getStatus,
   getPublicConfig,
+  validateValue,
   FIELDS,
   GROUPS,
 };

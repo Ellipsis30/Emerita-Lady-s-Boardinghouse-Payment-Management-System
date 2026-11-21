@@ -20,6 +20,19 @@ const FLAG_DESCRIPTIONS = {
 
 const isExternal = (key) => (FLAG_DESCRIPTIONS[key] || '').startsWith('EXTERNAL API');
 
+// Mirrors the server's token rules for instant feedback. The server remains
+// authoritative; this only saves a round trip.
+function validateEnvField(field, raw) {
+  const text = String(raw ?? '');
+  const value = text.trim();
+  if (!value) return text ? 'This field cannot be blank.' : '';
+  if (field.tokenSpec) {
+    if (/\s/.test(value)) return 'Remove spaces from this value.';
+    if (!new RegExp(field.tokenSpec.pattern).test(value)) return field.tokenSpec.description;
+  }
+  return '';
+}
+
 // /api/developer-approval is outside the /api/admin prefix, so apiFetch
 // cannot infer the portal and the header has to be passed in.
 const approvalFetch = (path, options = {}) =>
@@ -58,6 +71,8 @@ export default function AdminTechnicalSettings() {
   const [flags, setFlags] = useState(null);
   const [groups, setGroups] = useState(null);
   const [drafts, setDrafts] = useState({});
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [actions, setActions] = useState({});
   const [openGroup, setOpenGroup] = useState(null);
   const [approval, setApproval] = useState({ unlocked: false, pending: false, unlockedUntil: null });
   const unlockedRef = useRef(false);
@@ -202,17 +217,25 @@ export default function AdminTechnicalSettings() {
     }
   };
 
-  const saveEnvConfig = async (body) => {
+  const saveEnvConfig = async (body, actionKey, busyText, doneText) => {
+    setActions((prev) => ({ ...prev, [actionKey]: { state: 'saving', message: busyText } }));
     try {
       const data = await apiFetch('/api/admin/env-config', { method: 'PUT', body });
       applyGroups(data.groups || []);
-      showAlert(data.message || 'Configuration saved and applied.', true);
+      setActions((prev) => ({
+        ...prev,
+        [actionKey]: { state: 'saved', message: doneText || data.message || 'Saved and applied.' },
+      }));
+      return true;
     } catch (err) {
       if (err.data?.code === 'DEVELOPER_APPROVAL_REQUIRED') {
         askForApproval(err.message);
-        return;
       }
-      showAlert(`Failed to save: ${err.message}`);
+      const message = err.status
+        ? err.message || 'The server could not save this value.'
+        : 'Network error. Check your connection and try again.';
+      setActions((prev) => ({ ...prev, [actionKey]: { state: 'error', message } }));
+      return false;
     }
   };
 
@@ -222,7 +245,27 @@ export default function AdminTechnicalSettings() {
       return;
     }
     if (flagEnabled(group.flag)) {
-      showAlert(`Turn OFF the ${group.label} switch in Feature Flags before editing its credentials.`);
+      setActions((prev) => ({
+        ...prev,
+        [group.key]: {
+          state: 'error',
+          message: `Turn OFF the ${group.label} switch in Feature Flags before editing its credentials.`,
+        },
+      }));
+      return;
+    }
+
+    const errors = {};
+    for (const field of group.fields) {
+      const message = validateEnvField(field, drafts[field.key]);
+      if (message) errors[field.key] = message;
+    }
+    if (Object.keys(errors).length) {
+      setFieldErrors((prev) => ({ ...prev, ...errors }));
+      setActions((prev) => ({
+        ...prev,
+        [group.key]: { state: 'error', message: 'Fix the highlighted fields before saving.' },
+      }));
       return;
     }
 
@@ -236,30 +279,76 @@ export default function AdminTechnicalSettings() {
       }
     }
     if (!Object.keys(updates).length) {
-      showAlert('No changes to save in this group.');
+      setActions((prev) => ({
+        ...prev,
+        [group.key]: { state: 'error', message: 'No changes to save in this group.' },
+      }));
       return;
     }
-    await saveEnvConfig({ updates });
+
+    const saved = await saveEnvConfig({ updates }, group.key, 'Saving…', 'Saved and applied.');
+    if (saved) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        for (const field of group.fields) delete next[field.key];
+        return next;
+      });
+    }
   };
 
-  const clearEnvKey = async (group, key) => {
+  const clearEnvKey = async (group, field) => {
     if (!approval.unlocked) {
       askForApproval('Editing external API credentials needs developer approval.');
       return;
     }
     if (flagEnabled(group.flag)) {
-      showAlert(`Turn OFF the ${group.label} switch in Feature Flags before editing its credentials.`);
+      setActions((prev) => ({
+        ...prev,
+        [field.key]: {
+          state: 'error',
+          message: `Turn OFF the ${group.label} switch in Feature Flags before editing its credentials.`,
+        },
+      }));
       return;
     }
-    if (!window.confirm(`Clear the saved runtime value for ${key}?\n\nThe .env value (if any) becomes active again.`)) {
+    if (!window.confirm(`Clear the saved runtime value for ${field.label}?\n\nThe .env value (if any) becomes active again.`)) {
       return;
     }
-    await saveEnvConfig({ clear: [key] });
+
+    setActions((prev) => ({ ...prev, [field.key]: { state: 'removing', message: 'Removing…' } }));
+    try {
+      const data = await apiFetch('/api/admin/env-config', {
+        method: 'PUT',
+        body: { clear: [field.key] },
+      });
+      applyGroups(data.groups || []);
+      setActions((prev) => ({
+        ...prev,
+        [field.key]: { state: 'removed', message: `Removed ${field.label}. The .env value (if any) is active again.` },
+      }));
+      setFieldErrors((prev) => ({ ...prev, [field.key]: '' }));
+    } catch (err) {
+      if (err.data?.code === 'DEVELOPER_APPROVAL_REQUIRED') {
+        askForApproval(err.message);
+      }
+      const message = err.status
+        ? err.message || 'The server could not remove this value.'
+        : 'Network error. Check your connection and try again.';
+      setActions((prev) => ({ ...prev, [field.key]: { state: 'error', message } }));
+    }
+  };
+
+  const updateDraft = (field, value) => {
+    setDrafts((prev) => ({ ...prev, [field.key]: value }));
+    setFieldErrors((prev) => ({ ...prev, [field.key]: validateEnvField(field, value) }));
   };
 
   const unlockedTime = approval.unlockedUntil
     ? new Date(approval.unlockedUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
     : '';
+  const anyBusy = Object.values(actions).some(
+    (action) => action.state === 'saving' || action.state === 'removing'
+  );
 
   return (
     <div className="admin-technical-settings">
@@ -397,6 +486,9 @@ export default function AdminTechnicalSettings() {
               {groups?.length === 0 && <div className="loading-state">No external API settings registered.</div>}
               {groups?.map((group) => {
                 const locked = Boolean(envLockReason(group));
+                const groupAction = actions[group.key];
+                const groupBusy = groupAction?.state === 'saving' || groupAction?.state === 'removing';
+                const hasFieldError = group.fields.some((field) => fieldErrors[field.key]);
                 return (
                   <details
                     className="env-group"
@@ -429,32 +521,36 @@ export default function AdminTechnicalSettings() {
                                 ? 'From .env'
                                 : 'Not set';
                           const previewText = field.secret && field.preview ? ` · ${field.preview}` : '';
+                          const fieldError = fieldErrors[field.key];
+                          const fieldAction = actions[field.key];
+                          const removing = fieldAction?.state === 'removing';
                           return (
                             <div className="env-field" key={field.key}>
-                              <label htmlFor={`env-${field.key}`}>{field.label}</label>
+                              <label htmlFor={`env-${field.key}`}>
+                                {field.label}
+                                {field.required && <span className="env-required">Required</span>}
+                              </label>
                               {field.multiline ? (
                                 <textarea
-                                  className="env-input"
+                                  className={`env-input${fieldError ? ' invalid' : ''}`}
                                   id={`env-${field.key}`}
+                                  aria-invalid={Boolean(fieldError)}
                                   placeholder={field.secret ? field.preview || 'Not set' : field.placeholder || 'Not set'}
                                   disabled={locked}
                                   value={drafts[field.key] ?? ''}
-                                  onChange={(e) =>
-                                    setDrafts((prev) => ({ ...prev, [field.key]: e.target.value }))
-                                  }
+                                  onChange={(e) => updateDraft(field, e.target.value)}
                                 />
                               ) : (
                                 <input
-                                  className="env-input"
+                                  className={`env-input${fieldError ? ' invalid' : ''}`}
                                   id={`env-${field.key}`}
                                   type={field.secret ? 'password' : 'text'}
                                   autoComplete="off"
+                                  aria-invalid={Boolean(fieldError)}
                                   placeholder={field.secret ? field.preview || 'Not set' : field.placeholder || 'Not set'}
                                   disabled={locked}
                                   value={drafts[field.key] ?? ''}
-                                  onChange={(e) =>
-                                    setDrafts((prev) => ({ ...prev, [field.key]: e.target.value }))
-                                  }
+                                  onChange={(e) => updateDraft(field, e.target.value)}
                                 />
                               )}
                               <div className="env-field-meta">
@@ -466,14 +562,24 @@ export default function AdminTechnicalSettings() {
                                   <button
                                     type="button"
                                     className="env-clear"
-                                    disabled={locked}
-                                    onClick={() => clearEnvKey(group, field.key)}
+                                    disabled={locked || anyBusy}
+                                    onClick={() => clearEnvKey(group, field)}
                                   >
-                                    Clear saved value
+                                    {removing && <span className="env-spinner" aria-hidden="true" />}
+                                    {removing ? 'Removing…' : 'Clear saved value'}
                                   </button>
                                 )}
                               </div>
                               {field.hint && <div className="env-hint">{field.hint}</div>}
+                              {fieldError && <div className="env-field-error" role="alert">{fieldError}</div>}
+                              {field.tokenSpec && !fieldError && (
+                                <div className="env-hint">{field.tokenSpec.description}</div>
+                              )}
+                              {fieldAction && fieldAction.state !== 'removing' && (
+                                <div className={`env-action-status ${fieldAction.state}`} role="status">
+                                  {fieldAction.message}
+                                </div>
+                              )}
                             </div>
                           );
                         })}
@@ -482,11 +588,17 @@ export default function AdminTechnicalSettings() {
                         <button
                           type="button"
                           className="env-btn primary"
-                          disabled={locked}
+                          disabled={locked || anyBusy || hasFieldError}
                           onClick={() => saveGroup(group)}
                         >
-                          Save {group.label}
+                          {groupBusy && <span className="env-spinner" aria-hidden="true" />}
+                          {groupBusy ? 'Saving…' : `Save ${group.label}`}
                         </button>
+                        {groupAction && !groupBusy && (
+                          <span className={`env-action-status ${groupAction.state}`} role="status">
+                            {groupAction.message}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </details>

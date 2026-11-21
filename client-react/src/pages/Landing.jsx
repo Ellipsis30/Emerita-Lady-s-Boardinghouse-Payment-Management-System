@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import heroImg from '../assets/images/hero.png';
 import heroMainImg from '../assets/images/hero.1.png';
@@ -452,7 +452,7 @@ export default function Landing() {
                       <div className="room-body">
                         <h4>Room 1</h4>
                         <p className="price">
-                          ₱1,800 <span>/ month</span>
+                          ₱1,100 <span>/ month</span>
                         </p>
                         <ul>
                           <li>Inclusion one</li>
@@ -470,7 +470,7 @@ export default function Landing() {
                       <div className="room-body">
                         <h4>Room 2</h4>
                         <p className="price">
-                          ₱1,200<span>/ month</span>
+                          ₱1,100<span>/ month</span>
                         </p>
                         <ul>
                           <li>Inclusion one</li>

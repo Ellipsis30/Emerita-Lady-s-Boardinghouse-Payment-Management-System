@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from 'react';
 import { apiFetch } from '../../api/client.js';
+import useExportDownload from '../../lib/useExportDownload.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { fmtDate, peso } from '../../lib/format.js';
 import '../../styles/tenant/lease.css';
@@ -65,6 +66,7 @@ export default function UnitLease() {
   const { tenantUser } = useAuth();
   const [lease, setLease] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { busyKey, error: exportError, blocked, run } = useExportDownload();
 
   useEffect(() => {
     let cancelled = false;
@@ -248,11 +250,19 @@ export default function UnitLease() {
                 <h2 id="lease-terms-title">Terms &amp; Conditions</h2>
                 <p>The tenancy agreement that applies to your stay.</p>
               </div>
-              <button type="button" className="lease-download lease-terms-download" onClick={() => window.print()}>
+              <button
+                type="button"
+                className="lease-download lease-terms-download"
+                onClick={() => run('/api/tenant/lease/export/pdf', 'lease')}
+                disabled={blocked || Boolean(busyKey)}
+              >
                 <DownloadIcon />
-                Download contract
+                {busyKey ? 'Generating…' : 'Download contract'}
               </button>
             </div>
+            {exportError && (
+              <p role="alert" style={{ color: '#b91c1c', fontSize: 12, margin: '0 0 8px' }}>{exportError}</p>
+            )}
             <p className="lease-terms-text">
               {terms || 'Standard boarding house rules apply. Please ask the landlady for a copy of the full agreement.'}
             </p>

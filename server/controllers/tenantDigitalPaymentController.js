@@ -18,9 +18,36 @@ function discardFile(file) {
   }
 }
 
-exports.getTypes = (req, res) => {
+exports.getTypes = async (req, res) => {
+  let rentAmount = PAYMENT_TYPES.rent?.amount || 1100;
+
+  if (req.tenant?.id) {
+    try {
+      const bill = await Billing.findOne({
+        tenant: req.tenant.id,
+        status: { $in: ["unpaid", "overdue"] },
+      }).sort({ billingMonth: -1, dueDate: -1 });
+
+      if (bill) {
+        const applianceTotal = (bill.applianceFees || []).reduce((s, a) => s + (a.amount || 0), 0);
+        const utilityTotal = (bill.utilityCharges || []).reduce((s, u) => s + (u.amount || 0), 0);
+        rentAmount = bill.rentAmount + applianceTotal + utilityTotal;
+      }
+    } catch (e) {
+      console.error("[GET TYPES BILL ERROR]", e.message);
+    }
+  }
+
+  const types = {
+    ...PAYMENT_TYPES,
+    rent: {
+      label: PAYMENT_TYPES.rent?.label || "Monthly Rent Payment",
+      amount: rentAmount,
+    },
+  };
+
   return res.status(200).json({
-    paymentTypes: PAYMENT_TYPES,
+    paymentTypes: types,
     cloudinaryEnabled: isEnabled("cloudinary") && cloudinaryUtil.isConfigured(),
     ocrEnabled: isEnabled("ocr_space") && ocrSpace.isConfigured(),
   });
@@ -86,8 +113,8 @@ exports.createPayment = async (req, res) => {
       });
     }
 
-    // Amount is derived strictly from server config — any client-supplied amount is ignored
-    const amount = typeConfig.amount;
+    // Amount is derived strictly from server config / bill — any client-supplied amount is ignored
+    let amount = typeConfig.amount;
 
     if (!req.file) {
       return res.status(400).json({ message: "Please attach your payment receipt (JPG, PNG, or PDF)." });
@@ -145,6 +172,12 @@ exports.createPayment = async (req, res) => {
         tenant: tenantId,
         status: { $in: ["unpaid", "overdue"] },
       }).sort({ dueDate: -1 });
+    }
+
+    if (type === "rent" && bill) {
+      const applianceTotal = (bill.applianceFees || []).reduce((s, a) => s + (a.amount || 0), 0);
+      const utilityTotal = (bill.utilityCharges || []).reduce((s, u) => s + (u.amount || 0), 0);
+      amount = bill.rentAmount + applianceTotal + utilityTotal;
     }
 
     // receiptStoragePath is set by upload middleware:

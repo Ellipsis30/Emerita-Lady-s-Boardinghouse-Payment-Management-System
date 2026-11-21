@@ -38,7 +38,11 @@ export default function AdminBillReview() {
       setFees(
         (bill.lines || [])
           .filter((line) => line.type === 'appliance')
-          .map((line) => ({ name: String(line.label || ''), amount: Number(line.amount) || 0 }))
+          .map((line) => ({
+            name: String(line.label || ''),
+            amount: Number(line.amount) || 0,
+            recurring: Boolean(line.recurring),
+          }))
       );
       setRent(Number(bill.totals?.rent || 0));
       setGrace(settingsData.bill.gracePeriodDays);
@@ -96,6 +100,7 @@ export default function AdminBillReview() {
         type: 'appliance',
         label: fee.name || 'Appliance fee',
         amount: Number.isFinite(fee.amount) ? fee.amount : 0,
+        recurring: Boolean(fee.recurring),
       })),
     ];
     if (livePenalty.daysLate > 0) {
@@ -126,7 +131,11 @@ export default function AdminBillReview() {
         method: 'PATCH',
         body: {
           rentAmount: Number(rent || 0),
-          applianceFees: fees.map((fee) => ({ name: fee.name.trim(), amount: Number(fee.amount) })),
+          applianceFees: fees.map((fee) => ({
+            name: fee.name.trim(),
+            amount: Number(fee.amount),
+            recurring: Boolean(fee.recurring),
+          })),
         },
       });
       showAlert('Bill review updated successfully.', true);
@@ -216,7 +225,7 @@ export default function AdminBillReview() {
             <select id="bill-select" value={selectedId || ''} onChange={(e) => pickBill(e.target.value)}>
               {bills.map((bill) => (
                 <option key={bill.id} value={bill.id}>
-                  {tenantName(bill)} — {fmtDateShort(bill.billingMonth)}
+                  {tenantName(bill)}{bill.roomNumber ? ` (${bill.roomNumber})` : ''} — {fmtDateShort(bill.billingMonth)} ({bill.reviewStatus})
                 </option>
               ))}
             </select>
@@ -225,6 +234,10 @@ export default function AdminBillReview() {
               <div className="summary-item">
                 <span className="summary-label">Tenant</span>
                 <span className="summary-value">{tenantName(review)}</span>
+              </div>
+              <div className="summary-item">
+                <span className="summary-label">Room / Unit</span>
+                <span className="summary-value">{review.roomNumber || 'Pending assignment'}</span>
               </div>
               <div className="summary-item">
                 <span className="summary-label">Billing month</span>
@@ -296,7 +309,7 @@ export default function AdminBillReview() {
             <div className="policy">
               <strong>Automatic reminder policy</strong>
               <br />
-              Starts 10 days before the due date and sends daily at 9:00 AM (Asia/Manila). Reminders stop when the
+              Starts 7 days before the due date and sends daily at 9:00 AM (Asia/Manila). Reminders stop when the
               bill is paid or when the cut-off date is reached. Without a cut-off date, reminders continue until paid.
             </div>
 
@@ -349,7 +362,7 @@ export default function AdminBillReview() {
               <button
                 className="btn btn-outline"
                 type="button"
-                onClick={() => setFees((prev) => [...prev, { name: '', amount: 100 }])}
+                onClick={() => setFees((prev) => [...prev, { name: '', amount: 100, recurring: false }])}
               >
                 + Add appliance
               </button>
@@ -365,18 +378,32 @@ export default function AdminBillReview() {
               {fees.length === 0 && <div className="state">No appliance fees added yet.</div>}
               {fees.map((fee, index) => (
                 <div className="fee-row" key={index}>
-                  <input
-                    type="text"
-                    value={fee.name}
-                    placeholder="Appliance name"
-                    maxLength={100}
-                    aria-label={`Appliance ${index + 1} name`}
-                    onChange={(e) =>
-                      setFees((prev) =>
-                        prev.map((item, i) => (i === index ? { ...item, name: e.target.value } : item))
-                      )
-                    }
-                  />
+                  <div className="fee-name-cell">
+                    <input
+                      type="text"
+                      value={fee.name}
+                      placeholder="Appliance name"
+                      maxLength={100}
+                      aria-label={`Appliance ${index + 1} name`}
+                      onChange={(e) =>
+                        setFees((prev) =>
+                          prev.map((item, i) => (i === index ? { ...item, name: e.target.value } : item))
+                        )
+                      }
+                    />
+                    <label className="fee-recurring">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(fee.recurring)}
+                        onChange={(e) =>
+                          setFees((prev) =>
+                            prev.map((item, i) => (i === index ? { ...item, recurring: e.target.checked } : item))
+                          )
+                        }
+                      />
+                      Recurring every month
+                    </label>
+                  </div>
                   <input
                     type="number"
                     min="0"
@@ -440,7 +467,9 @@ export default function AdminBillReview() {
                     <span className="line-name-main">{line.label || line.type}</span>
                     <span className="line-name-detail">
                       {line.type === 'appliance'
-                        ? 'Additional appliance fee'
+                        ? line.recurring
+                          ? 'Recurring monthly appliance fee'
+                          : 'One-time appliance fee'
                         : line.type === 'rent'
                           ? 'Water, electricity, and Wi‑Fi included'
                           : 'Calculated at review time'}

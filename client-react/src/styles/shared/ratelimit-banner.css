@@ -1,0 +1,72 @@
+/* Global banner for export/download rate-limit abuse. */
+.rate-limit-banner {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: calc(100% - 32px);
+  max-width: 680px;
+  padding: 13px 16px;
+  border: 1px solid #f59e0b;
+  border-radius: 10px;
+  background: #fffbeb;
+  color: #92400e;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+  animation: rate-limit-drop 0.22s ease-out;
+}
+
+.rate-limit-banner-icon {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.rate-limit-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.rate-limit-banner-text strong {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.rate-limit-banner-text span {
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.rate-limit-banner-countdown {
+  flex: none;
+  align-self: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes rate-limit-drop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rate-limit-banner {
+    animation: none;
+  }
+}

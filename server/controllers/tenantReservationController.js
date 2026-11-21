@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const Unit = require("../models/Unit");
 const Payment = require("../models/Payment");
 const Lease = require("../models/Lease");
+const Billing = require("../models/Billing");
 const logActivity = require("../utils/logActivity");
 const { notifyAdmin, tenantDisplayName } = require("../utils/notifyAdmin");
 const PAYMENT_TYPES = require("../config/paymentTypes");
@@ -94,6 +95,34 @@ exports.createReservation = async (req, res) => {
     // Lock the unit
     unit.status = "locked";
     await unit.save();
+
+    // Initialize or update draft billing record so the landlady can view & configure fees in Tenant Billing
+    try {
+      const now = new Date();
+      const billingMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+      const dueDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 25));
+
+      let bill = await Billing.findOne({ tenant: tenantId, billingMonth });
+      if (!bill) {
+        await Billing.create({
+          tenant: tenantId,
+          billingMonth,
+          rentAmount: unit.monthlyRent || 1100,
+          utilityCharges: [],
+          applianceFees: [],
+          dueDate,
+          gracePeriodDays: 5,
+          penaltyPerDay: 20,
+          status: "unpaid",
+          reviewStatus: "draft",
+        });
+      } else if (bill.reviewStatus === "draft") {
+        bill.rentAmount = unit.monthlyRent || bill.rentAmount;
+        await bill.save();
+      }
+    } catch (billInitErr) {
+      console.error("[RESERVATION BILLING INIT ERROR]", billInitErr.message);
+    }
 
     await Promise.all([
       logActivity(req, {

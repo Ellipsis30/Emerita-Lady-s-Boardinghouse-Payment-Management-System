@@ -6,7 +6,7 @@ const rateLimit = require("express-rate-limit");
 
 const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: process.env.AUTH_RATE_LIMIT_MAX ? parseInt(process.env.AUTH_RATE_LIMIT_MAX, 10) : 50, // generous limit for testing/demos
+  max: process.env.AUTH_RATE_LIMIT_MAX ? parseInt(process.env.AUTH_RATE_LIMIT_MAX, 10) : 20, // I change rani for testing like at least 50
   standardHeaders: true, // return rate limit info in RateLimit-* headers
   legacyHeaders: false,
   message: {

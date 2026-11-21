@@ -170,9 +170,38 @@ async function syncBillEvent(bill) {
 
   // Create new event
   const postUrl = `https://www.googleapis.com/calendar/v3/calendars/${calendarId}/events`;
-  const res = await axios.post(postUrl, eventPayload, { headers, timeout: 10000 });
+  try {
+    const res = await axios.post(postUrl, eventPayload, { headers, timeout: 10000 });
+    return { eventId: res.data.id, action: "created" };
+  } catch (err) {
+    if (err.response && [403, 404].includes(err.response.status)) {
+      throw new Error(
+        `Google Calendar "${process.env.GOOGLE_CALENDAR_ID}" is not shared with the service account. ` +
+        `In Google Calendar settings, share it with ${process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL} ` +
+        `(permission: "Make changes to events"), then sync again.`
+      );
+    }
+    throw err;
+  }
+}
 
-  return { eventId: res.data.id, action: "created" };
+// Fire-and-forget resync after a bill changes, so the calendar shows the new
+// status without the landlady pressing Sync again.
+async function syncBillQuietly(billingId) {
+  if (!isConfigured() || !isEnabled("google_calendar")) return;
+  try {
+    const Billing = require("../models/Billing");
+    require("../models/Tenant");
+    const bill = await Billing.findById(billingId).populate("tenant", "firstName lastName email");
+    if (!bill) return;
+    const result = await syncBillEvent(bill);
+    if (bill.googleCalendarEventId !== result.eventId) {
+      bill.googleCalendarEventId = result.eventId;
+      await bill.save();
+    }
+  } catch (err) {
+    console.error("[GOOGLE CALENDAR AUTO SYNC ERROR]", err.message);
+  }
 }
 
 // Called after runtime credentials change so the next sync fetches a fresh token.
@@ -184,5 +213,6 @@ function resetTokenCache() {
 module.exports = {
   isConfigured,
   syncBillEvent,
+  syncBillQuietly,
   resetTokenCache,
 };

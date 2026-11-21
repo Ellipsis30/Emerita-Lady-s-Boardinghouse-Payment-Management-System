@@ -22,10 +22,16 @@ exports.createCashNotice = async (req, res) => {
       }).sort({ dueDate: -1 });
     }
 
-    // Determine amount: client-provided, bill rent, or canonical rent config
+    // Determine amount: client-provided, bill total, or canonical rent config
     let amount = Number(req.body.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
-      amount = bill?.rentAmount || PAYMENT_TYPES.rent?.amount || 1800;
+      if (bill) {
+        const applianceTotal = (bill.applianceFees || []).reduce((s, a) => s + (a.amount || 0), 0);
+        const utilityTotal = (bill.utilityCharges || []).reduce((s, u) => s + (u.amount || 0), 0);
+        amount = bill.rentAmount + applianceTotal + utilityTotal;
+      } else {
+        amount = PAYMENT_TYPES.rent?.amount || 1100;
+      }
     }
 
     // Check for existing pending cash notice

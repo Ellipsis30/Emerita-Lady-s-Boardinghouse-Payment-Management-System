@@ -41,7 +41,7 @@ async function seedReceiptHistory() {
     octBill = await Billing.create({
       tenant: tenant._id,
       billingMonth: new Date("2026-10-01T00:00:00.000Z"),
-      rentAmount: 1800,
+      rentAmount: 1100,
       utilityCharges: [],
       applianceFees: [],
       dueDate: new Date("2026-10-27T00:00:00.000Z"),
@@ -65,7 +65,7 @@ async function seedReceiptHistory() {
     sepBill = await Billing.create({
       tenant: tenant._id,
       billingMonth: new Date("2026-09-01T00:00:00.000Z"),
-      rentAmount: 1800,
+      rentAmount: 1100,
       utilityCharges: [],
       applianceFees: [],
       dueDate: new Date("2026-09-27T00:00:00.000Z"),
@@ -89,7 +89,7 @@ async function seedReceiptHistory() {
     augBill = await Billing.create({
       tenant: tenant._id,
       billingMonth: new Date("2026-08-01T00:00:00.000Z"),
-      rentAmount: 1800,
+      rentAmount: 1100,
       utilityCharges: [],
       applianceFees: [],
       dueDate: new Date("2026-08-27T00:00:00.000Z"),
@@ -109,7 +109,7 @@ async function seedReceiptHistory() {
     {
       tenant: tenant._id,
       billing: octBill._id,
-      amount: 1800,
+      amount: 1100,
       type: "rent",
       method: "qr",
       referenceNumber: "GCASH-20261005-901842",
@@ -122,7 +122,7 @@ async function seedReceiptHistory() {
     {
       tenant: tenant._id,
       billing: sepBill._id,
-      amount: 1800,
+      amount: 1100,
       type: "rent",
       method: "cash",
       referenceNumber: "CASH-20260904-0012",
@@ -135,7 +135,7 @@ async function seedReceiptHistory() {
     {
       tenant: tenant._id,
       billing: augBill._id,
-      amount: 1800,
+      amount: 1100,
       type: "rent",
       method: "qr",
       referenceNumber: "MAYA-20260803-348211",

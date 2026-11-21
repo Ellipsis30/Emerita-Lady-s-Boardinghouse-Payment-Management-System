@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiFetch, getAdminToken } from '../../api/client.js';
+import { apiFetch } from '../../api/client.js';
+import useExportDownload from '../../lib/useExportDownload.js';
 import { fmtDateShort, peso } from '../../lib/format.js';
 import useAlert from '../../lib/useAlert.js';
 import '../../styles/admin/transactions.css';
@@ -220,6 +221,244 @@ function QrSettingsModal({ onClose, onSaved }) {
   );
 }
 
+const receiptSrc = (value) => {
+  if (typeof value !== 'string' || !value.trim()) return '';
+  const img = value.trim();
+  if (/^data:image\//.test(img) || /^https?:\/\//.test(img)) return img;
+  if (img.startsWith('uploads/') || img.startsWith('/uploads/')) return `/${img.replace(/^\/+/, '')}`;
+  return '';
+};
+
+/* ── Payments waiting for approval ─────────────────────────────── */
+
+function PendingApprovals({ showAlert, onReviewed }) {
+  const [items, setItems] = useState(null);
+  const [review, setReview] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const data = await apiFetch('/api/landlady/payments/pending');
+      setItems(data.payments || []);
+    } catch (err) {
+      setItems([]);
+      showAlert(err.message || 'Could not load pending payments.');
+    }
+  }, [showAlert]);
+
+  useEffect(() => {
+    load();
+    window.addEventListener('focus', load);
+    return () => window.removeEventListener('focus', load);
+  }, [load]);
+
+  const reviewPayment = async (status) => {
+    setBusy(true);
+    try {
+      const data = await apiFetch(`/api/landlady/payments/${review.id}/status`, {
+        method: 'PATCH',
+        body: { status, penaltyAmount: 0 },
+      });
+      showAlert(`✓ ${data.message}`, true);
+      setReview(null);
+      await load();
+      if (status === 'approved') onReviewed();
+    } catch (err) {
+      showAlert(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const list = items || [];
+  const receipt = review ? receiptSrc(review.receiptImage) : '';
+
+  return (
+    <>
+      <div className="table-card">
+        <div className="table-header">
+          <div>
+            <div className="table-title">Payments waiting for approval</div>
+            <div className="table-desc">
+              {items === null
+                ? 'Loading…'
+                : list.length
+                  ? `${list.length} tenant receipt${list.length === 1 ? '' : 's'} to review`
+                  : 'Nothing waiting. Tenant receipts show up here as soon as they send one.'}
+            </div>
+          </div>
+          <button type="button" className="btn-outline" style={{ padding: '5px 12px', fontSize: 12 }} onClick={load}>
+            🔄 Refresh
+          </button>
+        </div>
+        <div className="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Reference No.</th>
+                <th>Tenant</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>For</th>
+                <th>Submitted</th>
+                <th>Proof</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items !== null && list.length === 0 && (
+                <tr>
+                  <td colSpan={8}>
+                    <div className="state-box">
+                      <div className="icon">✅</div>
+                      <div className="ttl">No payments waiting</div>
+                      <div className="msg">Tenant receipts appear here for approval.</div>
+                    </div>
+                  </td>
+                </tr>
+              )}
+              {list.map((item) => {
+                const src = receiptSrc(item.receiptImage);
+                const month = item.billing?.billingMonth
+                  ? new Date(item.billing.billingMonth).toLocaleDateString('en-PH', {
+                    month: 'long', year: 'numeric', timeZone: 'UTC',
+                  })
+                  : '';
+                return (
+                  <tr key={item.id}>
+                    <td className="cell-mono">{item.referenceNumber}</td>
+                    <td>
+                      <strong>{item.tenant?.name || 'Tenant'}</strong>
+                      <br />
+                      <span style={{ fontSize: 11, color: 'var(--a-muted)' }}>{item.tenant?.email || ''}</span>
+                    </td>
+                    <td><strong style={{ color: 'var(--a-teal)' }}>{peso(item.amount)}</strong></td>
+                    <td><span className={`status-pill ${item.method}`}>{item.method}</span></td>
+                    <td style={{ textTransform: 'capitalize' }}>
+                      {item.type}{month ? ` · ${month}` : ''}
+                    </td>
+                    <td>{fmtDateShort(item.createdAt)}</td>
+                    <td>
+                      {src ? (
+                        <a className="btn-receipt" href={src} target="_blank" rel="noopener noreferrer">🧾 View</a>
+                      ) : (
+                        <span style={{ fontSize: 11, color: 'var(--a-muted)' }}>
+                          {item.method === 'cash' ? 'Cash notice' : 'No receipt'}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        style={{ padding: '5px 12px', fontSize: 12 }}
+                        onClick={() => setReview(item)}
+                      >
+                        Review
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div
+        className={`modal-backdrop${review ? ' open' : ''}`}
+        onClick={(event) => {
+          if (event.target === event.currentTarget && !busy) setReview(null);
+        }}
+      >
+        <div className="modal-card" role="dialog" aria-modal="true" aria-label="Review payment">
+          {review && (
+            <>
+              <div className="modal-title">Review payment</div>
+              <div className="modal-sub">
+                {review.tenant?.name || 'Tenant'} · {review.referenceNumber}
+              </div>
+
+              <div className="modal-section">
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>Amount</label>
+                    <div style={{ fontSize: 20, fontWeight: 800 }}>{peso(review.amount)}</div>
+                  </div>
+                  <div className="form-group">
+                    <label>Method</label>
+                    <div style={{ textTransform: 'uppercase', fontWeight: 700 }}>{review.method}</div>
+                  </div>
+                </div>
+                <div className="form-row" style={{ marginTop: 12 }}>
+                  <div className="form-group">
+                    <label>For</label>
+                    <div style={{ textTransform: 'capitalize' }}>{review.type}</div>
+                  </div>
+                  <div className="form-group">
+                    <label>Submitted</label>
+                    <div>{new Date(review.createdAt).toLocaleString()}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="modal-section">
+                <h4>Proof of payment</h4>
+                {receipt ? (
+                  <>
+                    <a href={receipt} target="_blank" rel="noopener noreferrer">
+                      <img
+                        src={receipt}
+                        alt="Payment receipt"
+                        style={{
+                          width: '100%', maxHeight: 320, objectFit: 'contain',
+                          border: '1px solid var(--a-line)', borderRadius: 10, background: '#fff',
+                        }}
+                      />
+                    </a>
+                    <a
+                      href={receipt}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ display: 'inline-block', marginTop: 8, fontSize: 12, fontWeight: 600, color: 'var(--a-teal)' }}
+                    >
+                      Open receipt in a new tab
+                    </a>
+                  </>
+                ) : (
+                  <div className="table-desc">
+                    {review.method === 'cash'
+                      ? 'No image attached. This is a cash payment notice — approve only after receiving the cash.'
+                      : 'No receipt image was attached to this payment.'}
+                  </div>
+                )}
+              </div>
+
+              <div className="modal-footer">
+                <button type="button" className="btn-outline" onClick={() => setReview(null)} disabled={busy}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline"
+                  style={{ color: '#991b1b', borderColor: '#f3c9cd' }}
+                  onClick={() => reviewPayment('rejected')}
+                  disabled={busy}
+                >
+                  Reject
+                </button>
+                <button type="button" className="btn-primary" onClick={() => reviewPayment('approved')} disabled={busy}>
+                  {busy ? 'Saving…' : 'Approve payment'}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
 export default function AdminTransactions() {
   const [alert, showAlert] = useAlert();
   const [filters, setFilters] = useState({ type: 'all', method: 'all', month: 'all', tenantId: '' });
@@ -230,6 +469,7 @@ export default function AdminTransactions() {
   const [qrOpen, setQrOpen] = useState(false);
   const [qr, setQr] = useState(null);
   const requestId = useRef(0);
+  const { busyKey, error: exportError, blocked, run } = useExportDownload();
 
   const loadQr = useCallback(() => {
     apiFetch('/api/landlady/payment-qr')
@@ -280,7 +520,6 @@ export default function AdminTransactions() {
     setFilters({ type: 'all', method: 'all', month: 'all', tenantId: '' });
   };
 
-  const token = getAdminToken() || '';
   const transactions = data?.transactions || [];
   const locked = data?.depositLockRecords?.records || [];
   const summary = data?.summary || {};
@@ -292,10 +531,10 @@ export default function AdminTransactions() {
 
       <div className="page-header">
         <div>
-          <h2 className="page-title">Verified Transactions &amp; Receipts</h2>
+          <h2 className="page-title">Payments &amp; Receipts</h2>
           <p className="page-subtitle">
-            Overview of all verified payments with live filtering, running total aggregation, official receipts, and
-            holding fee lock records.
+            Approve the tenant receipts waiting at the top, then review every verified payment with filtering,
+            running totals, and official receipts.
           </p>
         </div>
         <div className="qr-tools">
@@ -318,6 +557,10 @@ export default function AdminTransactions() {
           </button>
         </div>
       </div>
+
+      <PendingApprovals showAlert={showAlert} onReviewed={() => load(page)} />
+
+      {exportError && <div className="alert" role="alert">{exportError}</div>}
 
       <div className="metric-grid">
         <div className="metric-card teal">
@@ -434,10 +677,7 @@ export default function AdminTransactions() {
                 </tr>
               )}
               {!loading &&
-                transactions.map((tx) => {
-                  const printUrl = `/api/landlady/receipts/${tx.id}/print?token=${encodeURIComponent(token)}`;
-                  const downloadUrl = `/api/landlady/receipts/${tx.id}/download?token=${encodeURIComponent(token)}`;
-                  return (
+                transactions.map((tx) => (
                     <tr key={tx.id}>
                       <td className="cell-mono">{tx.referenceNumber}</td>
                       <td>
@@ -451,14 +691,17 @@ export default function AdminTransactions() {
                       <td><strong style={{ color: 'var(--a-teal)' }}>{peso(tx.amount)}</strong></td>
                       <td>{fmtDateShort(tx.date)}</td>
                       <td>
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <a className="btn-receipt" href={printUrl} target="_blank" rel="noopener noreferrer">🖨 Print</a>
-                          <a className="btn-receipt" href={downloadUrl}>📄 PDF</a>
-                        </div>
+                        <button
+                          type="button"
+                          className="btn-receipt"
+                          onClick={() => run(`/api/landlady/receipts/${tx.id}/pdf`, tx.id)}
+                          disabled={blocked || Boolean(busyKey)}
+                        >
+                          {busyKey === tx.id ? 'Generating…' : '📄 Download PDF'}
+                        </button>
                       </td>
                     </tr>
-                  );
-                })}
+                ))}
             </tbody>
           </table>
         </div>

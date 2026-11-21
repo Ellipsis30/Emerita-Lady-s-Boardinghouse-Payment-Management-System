@@ -19,6 +19,8 @@ const Billing = require("../models/Billing");
 const Tenant = require("../models/Tenant");
 const Lease = require("../models/Lease");
 const logActivity = require("../utils/logActivity");
+const googleCalendar = require("../utils/googleCalendar");
+const billingCycle = require("../utils/billingCycle");
 
 // GET /unpaid-bills/:tenantId (Helper endpoint for UI dropdowns)
 exports.getUnpaidBills = async (req, res) => {
@@ -203,6 +205,20 @@ exports.recordPayment = async (req, res) => {
       bill.status = "paid";
     }
     await bill.save();
+    googleCalendar.syncBillQuietly(bill._id);
+    if (isFullyPaid) {
+      const confirmedAt = payment.reviewedAt || new Date();
+      try {
+        await billingCycle.advanceBillingCycle(bill, confirmedAt);
+      } catch (cycleErr) {
+        console.error("[BILLING CYCLE ERROR]", cycleErr.message);
+      }
+      try {
+        await billingCycle.renewLeaseCycle(tenantId, bill._id, confirmedAt);
+      } catch (leaseErr) {
+        console.error("[LEASE CYCLE ERROR]", leaseErr.message);
+      }
+    }
 
     logActivity(req, {
       actor:       { type: "landlady", id: req.landlady.id },

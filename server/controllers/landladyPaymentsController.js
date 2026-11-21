@@ -3,6 +3,51 @@ const Billing = require("../models/Billing");
 const Payment = require("../models/Payment");
 const Notification = require("../models/Notification");
 const logActivity = require("../utils/logActivity");
+const googleCalendar = require("../utils/googleCalendar");
+const billingCycle = require("../utils/billingCycle");
+
+// GET /api/landlady/payments/pending
+// Tenant-submitted receipts waiting for review. Reservation fees are handled
+// by the Room Reservations section instead.
+exports.listPending = async (req, res) => {
+  try {
+    const payments = await Payment.find({ status: "pending", type: { $ne: "reservation" } })
+      .populate("tenant", "firstName lastName email")
+      .populate("billing", "billingMonth dueDate")
+      .sort({ createdAt: 1 })
+      .lean();
+
+    return res.status(200).json({
+      count: payments.length,
+      payments: payments.map((payment) => ({
+        id: payment._id,
+        referenceNumber: payment.referenceNumber,
+        amount: payment.amount,
+        type: payment.type,
+        method: payment.method,
+        receiptImage: payment.receiptImage || null,
+        createdAt: payment.createdAt,
+        tenant: payment.tenant
+          ? {
+            id: payment.tenant._id,
+            name: `${payment.tenant.firstName} ${payment.tenant.lastName}`.trim(),
+            email: payment.tenant.email,
+          }
+          : null,
+        billing: payment.billing
+          ? {
+            id: payment.billing._id,
+            billingMonth: payment.billing.billingMonth,
+            dueDate: payment.billing.dueDate,
+          }
+          : null,
+      })),
+    });
+  } catch (err) {
+    console.error("[LANDLADY PENDING PAYMENTS ERROR]", err);
+    return res.status(500).json({ message: "Could not load pending payments." });
+  }
+};
 
 exports.updatePaymentStatus = async (req, res) => {
   try {
@@ -29,9 +74,17 @@ exports.updatePaymentStatus = async (req, res) => {
       return res.status(400).json({ message: "Penalty amount cannot exceed the payment amount." });
     }
 
+    const reviewedAt = new Date();
     const payment = await Payment.findOneAndUpdate(
       { _id: paymentId, status: "pending" },
-      { $set: { status, penaltyAmount: status === "approved" ? penaltyAmount : 0 } },
+      {
+        $set: {
+          status,
+          penaltyAmount: status === "approved" ? penaltyAmount : 0,
+          reviewedAt,
+          reviewedBy: req.landlady.id,
+        },
+      },
       { new: true, runValidators: true }
     );
     if (!payment) {
@@ -61,6 +114,22 @@ exports.updatePaymentStatus = async (req, res) => {
             ? "overdue"
             : "unpaid";
         await bill.save();
+        googleCalendar.syncBillQuietly(bill._id);
+        // Only a settled rent bill rolls the cycle; fees never do.
+        if (payment.type === "rent") {
+          try {
+            await billingCycle.advanceBillingCycle(bill, reviewedAt);
+          } catch (cycleErr) {
+            console.error("[BILLING CYCLE ERROR]", cycleErr.message);
+          }
+          if (bill.status === "paid") {
+            try {
+              await billingCycle.renewLeaseCycle(payment.tenant, bill._id, reviewedAt);
+            } catch (leaseErr) {
+              console.error("[LEASE CYCLE ERROR]", leaseErr.message);
+            }
+          }
+        }
       }
     }
 

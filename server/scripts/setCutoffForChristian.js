@@ -54,7 +54,7 @@ async function main() {
     bill = new Billing({
       tenant: tenant._id,
       billingMonth: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
-      rentAmount: 1800,
+      rentAmount: 1100,
       utilityCharges: [],
       applianceFees: [],
       dueDate: new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000),
@@ -69,7 +69,7 @@ async function main() {
     console.log(`Found existing bill (${bill._id}). Updating cutOffDate and status...`);
     bill.cutOffDate = cutoff;
     bill.status = "unpaid";
-    if (!bill.rentAmount) bill.rentAmount = 1800;
+    if (!bill.rentAmount) bill.rentAmount = 1100;
   }
 
   await bill.save();

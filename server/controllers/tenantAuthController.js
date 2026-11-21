@@ -188,6 +188,10 @@ exports.login = async (req, res) => {
           (sum, item) => sum + (item.amount || 0),
           0
         );
+        const applianceTotal = (unpaidBill.applianceFees || []).reduce(
+          (sum, item) => sum + (item.amount || 0),
+          0
+        );
 
         // Only show cut-off banner when the deadline of billing is near (5 days or fewer before cut-off, or already overdue)
         const isNearCutoff = daysLeft !== null && daysLeft <= 5;
@@ -197,7 +201,7 @@ exports.login = async (req, res) => {
           cutOffDate: unpaidBill.cutOffDate,
           daysLeft,
           dueDate: unpaidBill.dueDate,
-          amountDue: unpaidBill.rentAmount + utilityTotal,
+          amountDue: unpaidBill.rentAmount + applianceTotal + utilityTotal,
           message: unpaidBill.cutOffDate
             ? daysLeft < 0
               ? `Your bill is unpaid and its cut-off date has passed (${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? "" : "s"} overdue).`

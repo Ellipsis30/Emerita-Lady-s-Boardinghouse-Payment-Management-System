@@ -52,6 +52,11 @@ const billingSchema = new mongoose.Schema(
           required: true,
           min: [0, "Appliance fee cannot be negative"],
         },
+        // One-time by default: a fee is only carried into the next month when
+        // the landlady ticks "recurring" while reviewing the bill.
+        recurring: { type: Boolean, default: false },
+        // Set when the landlady approves/sends the bill that carries this fee.
+        approvedAt: { type: Date, default: null },
       },
     ],
 

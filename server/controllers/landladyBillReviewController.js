@@ -1,7 +1,12 @@
 const mongoose = require("mongoose");
 const Billing = require("../models/Billing");
+const Tenant = require("../models/Tenant");
+const Unit = require("../models/Unit");
+const Lease = require("../models/Lease");
+const Payment = require("../models/Payment");
 const Notification = require("../models/Notification");
 const sendEmail = require("../utils/sendEmail");
+const googleCalendar = require("../utils/googleCalendar");
 
 function calculatePenalty(bill, now = new Date()) {
   const graceEndDate = new Date(bill.dueDate);
@@ -25,20 +30,99 @@ function calculatePenalty(bill, now = new Date()) {
 // Returns a full list of billing records used by the Tenant Bills page.
 // Includes rentAmount, utilityCharges, applianceFees, and computed totals so both
 // pages can read the same endpoint without a data-shape mismatch.
+// Also auto-initializes draft billing records for any active tenant/reservation
+// who does not yet have a bill for the current month.
 async function getBillList(req, res) {
   try {
+    const now = new Date();
+    const currentBillingMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
+
+    // 1. Ensure all active tenants (or tenants with reservations/leases) have a current bill
+    const activeTenants = await Tenant.find({ isActive: { $ne: false } })
+      .select("_id firstName lastName email")
+      .lean();
+
+    const currentBills = await Billing.find({ billingMonth: currentBillingMonth })
+      .select("tenant")
+      .lean();
+    const billedTenantIds = new Set(currentBills.map((b) => String(b.tenant)));
+
+    for (const tenant of activeTenants) {
+      if (!billedTenantIds.has(String(tenant._id))) {
+        // Find if tenant has a lease, assigned unit, or room reservation
+        const [assignedUnit, openLease, reservation] = await Promise.all([
+          Unit.findOne({ currentTenant: tenant._id }).select("unitNumber monthlyRent").lean(),
+          Lease.findOne({ tenant: tenant._id, status: { $in: ["active", "pending"] } })
+            .populate("unit", "unitNumber monthlyRent")
+            .lean(),
+          Payment.findOne({ tenant: tenant._id, type: "reservation", status: { $in: ["pending", "approved"] } })
+            .populate("unit", "unitNumber monthlyRent")
+            .lean(),
+        ]);
+
+        const targetUnit = openLease?.unit || assignedUnit || reservation?.unit;
+        const rentAmount = targetUnit?.monthlyRent || 1100;
+
+        // Keep the tenant's established billing day instead of always using the 25th.
+        const lastBill = await Billing.findOne({ tenant: tenant._id })
+          .sort({ billingMonth: -1 })
+          .select("dueDate")
+          .lean();
+        const billingDay = lastBill?.dueDate ? new Date(lastBill.dueDate).getUTCDate() : 25;
+        const lastDayOfMonth = new Date(Date.UTC(now.getFullYear(), now.getMonth() + 1, 0)).getUTCDate();
+
+        try {
+          await Billing.create({
+            tenant: tenant._id,
+            billingMonth: currentBillingMonth,
+            rentAmount,
+            utilityCharges: [],
+            applianceFees: [],
+            dueDate: new Date(Date.UTC(now.getFullYear(), now.getMonth(), Math.min(billingDay, lastDayOfMonth))),
+            gracePeriodDays: 5,
+            penaltyPerDay: 20,
+            status: "unpaid",
+            reviewStatus: "draft",
+          });
+        } catch (createErr) {
+          console.error("[AUTO INIT BILL ERROR]", createErr.message);
+        }
+      }
+    }
+
+    // 2. Query all bills
     const bills = await Billing.find({})
       .populate("tenant", "firstName lastName email")
       .sort({ billingMonth: -1, createdAt: -1 })
       .lean();
 
+    // 3. Batch lookup assigned or reserved rooms for each tenant
+    const tenantIds = bills.map((b) => b.tenant?._id).filter(Boolean);
+    const [units, leases, reservations] = await Promise.all([
+      Unit.find({ currentTenant: { $in: tenantIds } }).select("unitNumber currentTenant").lean(),
+      Lease.find({ tenant: { $in: tenantIds }, status: { $in: ["active", "pending"] } })
+        .populate("unit", "unitNumber")
+        .lean(),
+      Payment.find({ tenant: { $in: tenantIds }, type: "reservation", status: { $in: ["pending", "approved"] } })
+        .populate("unit", "unitNumber")
+        .sort({ createdAt: -1 })
+        .lean(),
+    ]);
+
+    const unitByTenant = new Map(units.map((u) => [String(u.currentTenant), u.unitNumber]));
+    const leaseByTenant = new Map(leases.map((l) => [String(l.tenant), l.unit?.unitNumber]));
+    const resByTenant = new Map(reservations.map((r) => [String(r.tenant), r.unit?.unitNumber]));
+
     return res.status(200).json({
       bills: bills.map((bill) => {
+        const tId = bill.tenant ? String(bill.tenant._id) : "";
+        const roomNumber = leaseByTenant.get(tId) || unitByTenant.get(tId) || resByTenant.get(tId) || null;
         const utilitiesTotal = (bill.utilityCharges || []).reduce((s, u) => s + u.amount, 0);
         const applianceTotal = (bill.applianceFees  || []).reduce((s, a) => s + a.amount, 0);
         return {
           id:              bill._id,
           tenant:          bill.tenant,
+          roomNumber,
           billingMonth:    bill.billingMonth,
           dueDate:         bill.dueDate,
           rentAmount:      bill.rentAmount,
@@ -75,6 +159,21 @@ async function getBillReview(req, res) {
       return res.status(404).json({ message: "Billing record not found." });
     }
 
+    // Resolve tenant's assigned or reserved room
+    const tId = bill.tenant?._id;
+    const [unit, lease, reservation] = await Promise.all([
+      Unit.findOne({ currentTenant: tId }).select("unitNumber").lean(),
+      Lease.findOne({ tenant: tId, status: { $in: ["active", "pending"] } })
+        .populate("unit", "unitNumber")
+        .lean(),
+      Payment.findOne({ tenant: tId, type: "reservation", status: { $in: ["pending", "approved"] } })
+        .populate("unit", "unitNumber")
+        .sort({ createdAt: -1 })
+        .lean(),
+    ]);
+
+    const roomNumber = lease?.unit?.unitNumber || unit?.unitNumber || reservation?.unit?.unitNumber || null;
+
     const { daysLate, penalty, graceEndDate } = calculatePenalty(bill);
 
     const rentLine = {
@@ -87,6 +186,7 @@ async function getBillReview(req, res) {
       type: "appliance",
       label: fee.name,
       amount: fee.amount,
+      recurring: Boolean(fee.recurring),
     }));
 
     const applianceTotal = applianceLines.reduce(
@@ -100,6 +200,7 @@ async function getBillReview(req, res) {
       bill: {
         id: bill._id,
         tenant: bill.tenant,
+        roomNumber,
         billingMonth: bill.billingMonth,
         dueDate: bill.dueDate,
         reviewStatus: bill.reviewStatus,
@@ -187,6 +288,8 @@ async function updateBillReview(req, res) {
       normalizedFees.push({
         name,
         amount: Math.round(fee.amount * 100) / 100,
+        recurring: Boolean(fee.recurring),
+        approvedAt: null,
       });
     }
 
@@ -287,7 +390,16 @@ async function approveSendBill(req, res) {
 
     bill.reviewStatus = "sent";
     bill.approvedAt = new Date();
+    // Approving the bill approves the fees it carries. One-time fees are then
+    // settled with the bill; only recurring ones are carried to the next month.
+    bill.applianceFees = (bill.applianceFees || []).map((fee) => ({
+      name: fee.name,
+      amount: fee.amount,
+      recurring: Boolean(fee.recurring),
+      approvedAt: fee.approvedAt || bill.approvedAt,
+    }));
     await bill.save();
+    googleCalendar.syncBillQuietly(bill._id);
 
     const billingMonth = bill.billingMonth.toLocaleDateString("en-PH", {
       month: "long",

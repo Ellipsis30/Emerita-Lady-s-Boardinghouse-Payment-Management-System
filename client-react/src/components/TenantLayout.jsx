@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { apiFetch } from '../api/client.js';
 import { ToastProvider } from './Toast.jsx';
 import LogoutDialog from './LogoutDialog.jsx';
+import RateLimitBanner from './RateLimitBanner.jsx';
 import '../styles/shared/tokens.css';
 import '../styles/tenant/tenant-layout.css';
 import '../styles/tenant/dashboard.css';
@@ -119,6 +120,7 @@ export default function TenantLayout() {
   return (
     <ToastProvider>
     <div className="tenant-layout">
+      <RateLimitBanner />
       <aside
         className={`tenant-sidebar${sidebarOpen ? ' open' : ''}`}
         id="tenant-sidebar"

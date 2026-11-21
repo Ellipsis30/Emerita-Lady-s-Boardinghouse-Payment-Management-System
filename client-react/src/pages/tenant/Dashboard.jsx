@@ -80,7 +80,13 @@ export default function Dashboard() {
 
   const isOverdue = due?.urgency === 'overdue' || (due?.daysLeft != null && due.daysLeft < 0);
   const isCritical = due?.urgency === 'critical' || due?.daysLeft === 0;
-  const urgencyClass = isOverdue ? 'overdue' : isCritical ? 'critical' : 'approaching';
+  const urgencyClass = isOverdue
+    ? 'overdue'
+    : isCritical
+      ? 'critical'
+      : due?.daysLeft != null && due.daysLeft <= 3
+        ? 'approaching'
+        : 'upcoming';
 
   // Tenant ID shown on the card is derived from the account id.
   // shortcut: derived display id, add a real tenant number when the office needs one.
@@ -88,7 +94,13 @@ export default function Dashboard() {
   const displayName = tenantUser?.name || 'Tenant';
 
   const paid = Boolean(due?.isPaid);
-  const source = due?.show && !due?.isPaid ? due : cutoffActive ? cutoff : null;
+  const source = due?.show && !due?.isPaid
+    ? due
+    : cutoffActive
+      ? cutoff
+      : due && !due.isPaid && due.dueDate
+        ? due
+        : null;
   let daysText = '—';
   let daysNote = 'No bill on file';
   let daysClass = '';
@@ -122,6 +134,28 @@ export default function Dashboard() {
   const gcashQr = qr?.gcashQrUrl ? qr.gcashQrUrl : qr?.mayaQrUrl ? qr.mayaQrUrl : '';
   const gcashAccount = qr?.gcashAccountName || 'Emerita M.';
   const gcashNumber = qr?.gcashAccountNumber || '';
+
+  // Next Payment Due card: same payload as the reminder banners.
+  const nextStatus = due?.status || 'none';
+  const nextStatusLabel =
+    { upcoming: 'Upcoming', 'due-today': 'Due Today', overdue: 'Overdue', paid: 'Paid' }[nextStatus] || 'Upcoming';
+  const nextDueDate = nextStatus === 'paid' || !due?.dueDate ? '—' : fmtDate(due.dueDate);
+  const nextAmount = due?.amountDue != null ? peso(due.amountDue) : '—';
+  const nextDays = due?.daysLeft == null ? '—' : String(Math.abs(due.daysLeft));
+  const nextDaysNote =
+    due?.daysLeft == null
+      ? ''
+      : due.daysLeft < 0
+        ? 'day(s) overdue'
+        : due.daysLeft === 0
+          ? 'due today'
+          : 'day(s) left';
+  const nextNote =
+    nextStatus === 'paid'
+      ? 'Nothing due right now'
+      : nextStatus === 'overdue'
+        ? 'Please settle this bill'
+        : 'Monthly rent';
 
   return (
     <div className="tenant-dashboard">
@@ -218,6 +252,39 @@ export default function Dashboard() {
         </div>
       </section>
 
+      {due && nextStatus !== 'none' && (
+        <section className={`next-payment-card ${nextStatus}`} aria-labelledby="next-payment-title">
+          <div className="next-payment-head">
+            <div>
+              <h2 id="next-payment-title">Next Payment Due</h2>
+              <p className="next-payment-sub">Your monthly rent cycle</p>
+            </div>
+            <span className="next-payment-badge">{nextStatusLabel}</span>
+          </div>
+
+          <div className="next-payment-grid">
+            <div className="next-payment-item">
+              <span className="next-payment-label">Next rental due date</span>
+              <strong className="next-payment-value">{nextDueDate}</strong>
+            </div>
+            <div className="next-payment-item">
+              <span className="next-payment-label">Upcoming rental amount</span>
+              <strong className="next-payment-value">{nextAmount}</strong>
+            </div>
+            <div className="next-payment-item">
+              <span className="next-payment-label">Days remaining</span>
+              <strong className="next-payment-value">{nextDays}</strong>
+              <span className="next-payment-note">{nextDaysNote}</span>
+            </div>
+            <div className="next-payment-item">
+              <span className="next-payment-label">Payment status</span>
+              <strong className="next-payment-value">{nextStatusLabel}</strong>
+              <span className="next-payment-note">{nextNote}</span>
+            </div>
+          </div>
+        </section>
+      )}
+
       <div className="dash-grid">
         <Link to="/pay-now" className="dash-card qr-card">
           <div className="dash-card-head">
@@ -285,7 +352,7 @@ export default function Dashboard() {
             {lease?.hasLease && (
               <>
                 <div className="lease-unit">
-                  <span className="lease-room">Room {lease.unit?.unitNumber || '—'}</span>
+                  <span className="lease-room">{lease.unit?.unitNumber || '—'}</span>
                   <span className="lease-type">{lease.unit?.roomType || 'Boarding room'}</span>
                 </div>
                 <dl className="lease-facts">

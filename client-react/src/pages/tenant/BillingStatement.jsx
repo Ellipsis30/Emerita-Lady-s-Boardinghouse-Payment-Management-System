@@ -1,6 +1,7 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../../api/client.js';
+import useExportDownload from '../../lib/useExportDownload.js';
 import { useToast } from '../../components/Toast.jsx';
 import { fmtDate, peso } from '../../lib/format.js';
 import '../../styles/tenant/billing.css';
@@ -43,6 +44,7 @@ export default function BillingStatement() {
   const [reportMessage, setReportMessage] = useState('');
   const [sending, setSending] = useState(false);
   const reportRef = useRef(null);
+  const { busyKey, error: exportError, blocked, run } = useExportDownload();
 
   useEffect(() => {
     let cancelled = false;
@@ -58,7 +60,7 @@ export default function BillingStatement() {
     };
   }, []);
 
-  const rent = data?.lines?.rent ?? 1800;
+  const rent = data?.lines?.rent ?? 1100;
   const applianceFees = data?.lines?.applianceFees || [];
   const penalty = data?.lines?.penalty;
   const utilities = data?.lines?.utilities || [];
@@ -251,11 +253,17 @@ export default function BillingStatement() {
         <section className="billing-action" aria-labelledby="billing-print-title">
           <span className="billing-action-icon"><PrinterIcon /></span>
           <div className="billing-action-text">
-            <h2 id="billing-print-title">Print / Download</h2>
-            <p>Save a PDF copy or print this statement for your records.</p>
+            <h2 id="billing-print-title">Download PDF</h2>
+            <p>Save a PDF copy of this statement for your records.</p>
+            {exportError && <p role="alert" style={{ color: '#b91c1c', fontSize: 12, marginTop: 4 }}>{exportError}</p>}
           </div>
-          <button type="button" className="bill-btn bill-btn-ghost" onClick={() => window.print()}>
-            Print / Download
+          <button
+            type="button"
+            className="bill-btn bill-btn-ghost"
+            onClick={() => run('/api/tenant/statement/export/pdf', 'statement')}
+            disabled={blocked || Boolean(busyKey)}
+          >
+            {busyKey ? 'Generating…' : 'Download PDF'}
           </button>
         </section>
 

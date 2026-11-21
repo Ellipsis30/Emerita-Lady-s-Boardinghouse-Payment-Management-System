@@ -47,6 +47,13 @@ const leaseSchema = new mongoose.Schema(
       trim: true,
       default: "Standard Boarding House Rules apply.",
     },
+    // The rent bill this contract period was renewed for, so approving the
+    // same bill twice cannot shift the contract again.
+    lastRenewedBill: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Billing",
+      default: null,
+    },
   },
   {
     timestamps: true,

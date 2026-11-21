@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { apiFetch } from '../api/client.js';
 import LogoutDialog from './LogoutDialog.jsx';
+import RateLimitBanner from './RateLimitBanner.jsx';
 import '../styles/admin/base.css';
 import '../styles/admin/layout.css';
 
@@ -156,6 +157,7 @@ export default function AdminLayout() {
 
   return (
     <div className="admin-layout">
+      <RateLimitBanner />
       <aside className={`app-sidebar${sidebarOpen ? ' sidebar-open' : ''}`} aria-label="Admin Sidebar Navigation">
         <Link to="/admin/dashboard" className="sidebar-brand" title="Emerita Admin Portal">
           <div className="sidebar-brand-logo"><span>(LOGO)</span></div>

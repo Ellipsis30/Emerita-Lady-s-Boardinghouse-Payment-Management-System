@@ -1,15 +1,25 @@
 /**
- * seedDemoTenants.js  —  Emerita Boardinghouse Demo Seed (v2)
- * ─────────────────────────────────────────────────────────────
- * Creates 15 demo tenants across 20 rooms with varied billing statuses.
- * Safe to re-run: wipes old demo data first, preserves real tenant account.
+ * seedDemoTenants.js  —  Emerita Ladies' Boarding House Real/Demo Seed
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Based on interview data from Ms. Irene Frances Mae L. Cabrera (Owner/Landlady)
+ *
+ * CONFIRMED BOARDINGHOUSE PROFILE:
+ *   • Name: Emerita Ladies' Boarding House
+ *   • Location: Balite Compound, P-2, Barangay 3, Fortich Street, Malaybalay City
+ *   • Owner: Ms. Irene Frances Mae L. Cabrera (sole decision-maker)
+ *   • Opened: 2004
+ *   • Total Rooms: 16 rooms
+ *   • Monthly Rent: ₱1,100 fixed
+ *   • Free Appliances: 3 allowed free (Smartphone, Rice Cooker, Portable Electric Fan)
+ *   • Additional Appliances: ₱100/mo per extra appliance (e.g. laptop, kettle)
+ *   • Room Types: Bedspace and Single Room
+ *   • Due Dates: Staggered individually per tenant (not based on start date)
+ *   • Grace Period: At least 5 days
+ *   • Utilities: Kept at ₱0 / empty until utility inclusion is confirmed
+ *   • Leases: Signed formal contracts for all active residents
  *
  * Usage (from /server directory):
  *   node seed/seedDemoTenants.js
- *
- * Requirements:
- *   • MONGO_URI in server/.env points to your Atlas cluster
- *   • REAL_TENANT_EMAIL below matches a registered tenant account in Atlas
  *
  * Demo login password for all dummy tenants: Tenant123!
  */
@@ -24,209 +34,199 @@ const Lease        = require("../models/Lease");
 const Billing      = require("../models/Billing");
 const Payment      = require("../models/Payment");
 const Notification = require("../models/Notification");
+const Landlady     = require("../models/Landlady");
 
-// ── Config ───────────────────────────────────────────────────────────────────
-const REAL_TENANT_EMAIL = "christianglanz1234@gmail.com"; // must already exist in Atlas
-const DEMO_PASSWORD     = "Tenant123!";
+// ── Configurable Defaults (Kept configurable per interview notes) ────────────
+const CONFIG = {
+  REAL_TENANT_EMAIL: "christianglanz1234@gmail.com", // Preserved real account
+  DEMO_PASSWORD: "Tenant123!",
+  MONTHLY_RENT: 1100,             // ₱1,100 fixed confirmed rent
+  DEFAULT_DEPOSIT: 1100,          // ₱1,100 1-month deposit (configurable)
+  GRACE_PERIOD_DAYS: 5,           // At least 5 days grace period
+  DEFAULT_PENALTY_PER_DAY: 20,    // Configurable late fee per day after grace period
+  EXTRA_APPLIANCE_FEE: 100,       // ₱100/mo for appliances beyond the 3 free ones
+};
 
-// ── 15 Demo Tenants ──────────────────────────────────────────────────────────
+// ── 16 Rooms (Bedspace and Single rooms on 2 floors, ₱1,100 fixed) ───────────
+const ALL_ROOMS = [
+  // Floor 1 (8 Rooms)
+  { unitNumber: "Room 101", roomType: "Bedspace", monthlyRent: CONFIG.MONTHLY_RENT, floor: 1, capacity: 4, status: "occupied" },
+  { unitNumber: "Room 102", roomType: "Single",   monthlyRent: CONFIG.MONTHLY_RENT, floor: 1, capacity: 1, status: "occupied" },
+  { unitNumber: "Room 103", roomType: "Bedspace", monthlyRent: CONFIG.MONTHLY_RENT, floor: 1, capacity: 4, status: "occupied" },
+  { unitNumber: "Room 104", roomType: "Single",   monthlyRent: CONFIG.MONTHLY_RENT, floor: 1, capacity: 1, status: "occupied" },
+  { unitNumber: "Room 105", roomType: "Bedspace", monthlyRent: CONFIG.MONTHLY_RENT, floor: 1, capacity: 4, status: "occupied" },
+  { unitNumber: "Room 106", roomType: "Single",   monthlyRent: CONFIG.MONTHLY_RENT, floor: 1, capacity: 1, status: "occupied" },
+  { unitNumber: "Room 107", roomType: "Bedspace", monthlyRent: CONFIG.MONTHLY_RENT, floor: 1, capacity: 4, status: "occupied" },
+  { unitNumber: "Room 108", roomType: "Single",   monthlyRent: CONFIG.MONTHLY_RENT, floor: 1, capacity: 1, status: "available" }, // available for test reservation
+
+  // Floor 2 (8 Rooms)
+  { unitNumber: "Room 201", roomType: "Bedspace", monthlyRent: CONFIG.MONTHLY_RENT, floor: 2, capacity: 4, status: "occupied" },
+  { unitNumber: "Room 202", roomType: "Single",   monthlyRent: CONFIG.MONTHLY_RENT, floor: 2, capacity: 1, status: "occupied" },
+  { unitNumber: "Room 203", roomType: "Bedspace", monthlyRent: CONFIG.MONTHLY_RENT, floor: 2, capacity: 4, status: "occupied" },
+  { unitNumber: "Room 204", roomType: "Single",   monthlyRent: CONFIG.MONTHLY_RENT, floor: 2, capacity: 1, status: "occupied" },
+  { unitNumber: "Room 205", roomType: "Bedspace", monthlyRent: CONFIG.MONTHLY_RENT, floor: 2, capacity: 4, status: "occupied" },
+  { unitNumber: "Room 206", roomType: "Single",   monthlyRent: CONFIG.MONTHLY_RENT, floor: 2, capacity: 1, status: "occupied" },
+  { unitNumber: "Room 207", roomType: "Bedspace", monthlyRent: CONFIG.MONTHLY_RENT, floor: 2, capacity: 4, status: "occupied" },
+  { unitNumber: "Room 208", roomType: "Single",   monthlyRent: CONFIG.MONTHLY_RENT, floor: 2, capacity: 1, status: "available" }, // available for test reservation
+];
+
+// ── Female Tenants (Students and Working Ladies with Staggered Due Dates) ────
+// Staggered due dates across the month (5th, 10th, 15th, 20th, 25th, etc.)
+// 3 free appliances: smartphone, rice cooker, fan (₱0 fee). Extra appliances charged at ₱100/mo.
 const DEMO_TENANTS = [
-  // Floor 1
   {
-    firstName: "Maria",    lastName: "Santos",
-    email: "maria.santos@demo.emerita.ph",    phone: "09171000001",
-    unit: "Room 101", billStatus: "paid",    reviewStatus: "sent",
-    rentAmount: 1800,
-    applianceFees: [],
-    dueDate: "2026-11-15", gracePeriodDays: 3, penaltyPerDay: 50,
-    payMethod: "qr",   payRef: "GCASH-20261105-M001", payDate: "2026-11-05",
+    firstName: "Maria", lastName: "Santos",
+    email: "maria.santos@demo.emerita.ph", phone: "09171000001",
+    unit: "Room 101", billStatus: "paid", reviewStatus: "sent",
+    dueDate: "2026-11-05", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
+    applianceFees: [], // Only 3 free appliances
+    payMethod: "qr", payRef: "GCASH-20261104-M001", payDate: "2026-11-04",
   },
   {
-    firstName: "Juan",     lastName: "Dela Cruz",
-    email: "juan.delacruz@demo.emerita.ph",   phone: "09181000002",
-    unit: "Room 102", billStatus: "unpaid",  reviewStatus: "sent",
-    rentAmount: 2200,
-    applianceFees: [],
-    dueDate: "2026-11-10", gracePeriodDays: 5, penaltyPerDay: 75,
+    firstName: "Jessica", lastName: "Alvarez",
+    email: "jessica.alvarez@demo.emerita.ph", phone: "09181000002",
+    unit: "Room 102", billStatus: "unpaid", reviewStatus: "sent",
+    dueDate: "2026-11-10", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
+    applianceFees: [{ name: "Laptop (4th appliance)", amount: CONFIG.EXTRA_APPLIANCE_FEE }],
     payMethod: null, payRef: null, payDate: null,
   },
   {
-    firstName: "Ana",      lastName: "Reyes",
-    email: "ana.reyes@demo.emerita.ph",       phone: "09191000003",
+    firstName: "Ana", lastName: "Reyes",
+    email: "ana.reyes@demo.emerita.ph", phone: "09191000003",
     unit: "Room 103", billStatus: "overdue", reviewStatus: "sent",
-    rentAmount: 900,
-    applianceFees: [{ name: "Electric Fan", amount: 100 }],
-    dueDate: "2026-10-30", gracePeriodDays: 2, penaltyPerDay: 30,
-    payMethod: null, payRef: null, payDate: null,
-  },
-  {
-    firstName: "Pedro",    lastName: "Bautista",
-    email: "pedro.bautista@demo.emerita.ph",  phone: "09201000004",
-    unit: "Room 104", billStatus: "paid",    reviewStatus: "sent",
-    rentAmount: 1800,
-    applianceFees: [{ name: "Rice Cooker", amount: 150 }],
-    dueDate: "2026-11-25", gracePeriodDays: 3, penaltyPerDay: 50,
-    payMethod: "cash", payRef: "CASH-20261108-P004", payDate: "2026-11-08",
-  },
-  // Floor 2
-  {
-    firstName: "Liza",     lastName: "Mendoza",
-    email: "liza.mendoza@demo.emerita.ph",    phone: "09211000005",
-    unit: "Room 201", billStatus: "unpaid",  reviewStatus: "sent",
-    rentAmount: 2500,
-    applianceFees: [{ name: "Aircon", amount: 500 }],
-    dueDate: "2026-11-30", gracePeriodDays: 5, penaltyPerDay: 100,
-    payMethod: null, payRef: null, payDate: null,
-  },
-  {
-    firstName: "Carlo",    lastName: "Villanueva",
-    email: "carlo.villanueva@demo.emerita.ph", phone: "09221000006",
-    unit: "Room 202", billStatus: "paid",    reviewStatus: "sent",
-    rentAmount: 1800,
+    dueDate: "2026-10-28", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
     applianceFees: [],
-    dueDate: "2026-11-20", gracePeriodDays: 3, penaltyPerDay: 50,
-    payMethod: "qr",   payRef: "MAYA-20261103-C006", payDate: "2026-11-03",
+    payMethod: null, payRef: null, payDate: null,
   },
   {
-    firstName: "Sofia",    lastName: "Garcia",
-    email: "sofia.garcia@demo.emerita.ph",    phone: "09231000007",
-    unit: "Room 203", billStatus: "overdue", reviewStatus: "sent",
-    rentAmount: 900,
+    firstName: "Liza", lastName: "Mendoza",
+    email: "liza.mendoza@demo.emerita.ph", phone: "09201000004",
+    unit: "Room 104", billStatus: "paid", reviewStatus: "sent",
+    dueDate: "2026-11-15", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
+    applianceFees: [{ name: "Electric Kettle (4th appliance)", amount: CONFIG.EXTRA_APPLIANCE_FEE }],
+    payMethod: "cash", payRef: "CASH-20261112-L004", payDate: "2026-11-12",
+  },
+  {
+    firstName: "Sofia", lastName: "Garcia",
+    email: "sofia.garcia@demo.emerita.ph", phone: "09211000005",
+    unit: "Room 105", billStatus: "unpaid", reviewStatus: "sent",
+    dueDate: "2026-11-20", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
     applianceFees: [],
-    dueDate: "2026-10-25", gracePeriodDays: 0, penaltyPerDay: 30,
     payMethod: null, payRef: null, payDate: null,
   },
   {
-    firstName: "Miguel",   lastName: "Torres",
-    email: "miguel.torres@demo.emerita.ph",   phone: "09241000008",
-    unit: "Room 204", billStatus: "paid",    reviewStatus: "sent",
-    rentAmount: 2200,
-    applianceFees: [{ name: "Electric Fan", amount: 100 }, { name: "Rice Cooker", amount: 150 }],
-    dueDate: "2026-11-18", gracePeriodDays: 3, penaltyPerDay: 75,
-    payMethod: "bank", payRef: "BDO-20261101-T008", payDate: "2026-11-01",
-  },
-  // Floor 3
-  {
-    firstName: "Rosa",     lastName: "Fernandez",
-    email: "rosa.fernandez@demo.emerita.ph",  phone: "09251000009",
-    unit: "Room 301", billStatus: "unpaid",  reviewStatus: "sent",
-    rentAmount: 1800,
+    firstName: "Elena", lastName: "Lopez",
+    email: "elena.lopez@demo.emerita.ph", phone: "09221000006",
+    unit: "Room 106", billStatus: "paid", reviewStatus: "sent",
+    dueDate: "2026-11-08", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
     applianceFees: [],
-    dueDate: "2026-11-28", gracePeriodDays: 5, penaltyPerDay: 50,
+    payMethod: "qr", payRef: "MAYA-20261107-E006", payDate: "2026-11-07",
+  },
+  {
+    firstName: "Carla", lastName: "Navarro",
+    email: "carla.navarro@demo.emerita.ph", phone: "09231000007",
+    unit: "Room 107", billStatus: "overdue", reviewStatus: "sent",
+    dueDate: "2026-10-31", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
+    applianceFees: [{ name: "Hair Dryer / Iron (4th appliance)", amount: CONFIG.EXTRA_APPLIANCE_FEE }],
     payMethod: null, payRef: null, payDate: null,
   },
   {
-    firstName: "Andres",   lastName: "Cruz",
-    email: "andres.cruz@demo.emerita.ph",     phone: "09261000010",
-    unit: "Room 302", billStatus: "paid",    reviewStatus: "sent",
-    rentAmount: 2500,
-    applianceFees: [{ name: "Aircon", amount: 500 }],
-    dueDate: "2026-11-12", gracePeriodDays: 3, penaltyPerDay: 100,
-    payMethod: "qr",   payRef: "GCASH-20261110-A010", payDate: "2026-11-10",
-  },
-  {
-    firstName: "Elena",    lastName: "Lopez",
-    email: "elena.lopez@demo.emerita.ph",     phone: "09271000011",
-    unit: "Room 303", billStatus: "overdue", reviewStatus: "sent",
-    rentAmount: 900,
+    firstName: "Irene", lastName: "Castillo",
+    email: "irene.castillo@demo.emerita.ph", phone: "09241000008",
+    unit: "Room 201", billStatus: "paid", reviewStatus: "sent",
+    dueDate: "2026-11-18", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
     applianceFees: [],
-    dueDate: "2026-10-20", gracePeriodDays: 2, penaltyPerDay: 30,
-    payMethod: null, payRef: null, payDate: null,
+    payMethod: "qr", payRef: "GCASH-20261117-I008", payDate: "2026-11-17",
   },
   {
-    firstName: "Ramon",    lastName: "Aquino",
-    email: "ramon.aquino@demo.emerita.ph",    phone: "09281000012",
-    unit: "Room 304", billStatus: "paid",    reviewStatus: "sent",
-    rentAmount: 2200,
-    applianceFees: [{ name: "Electric Fan", amount: 100 }],
-    dueDate: "2026-11-22", gracePeriodDays: 3, penaltyPerDay: 75,
-    payMethod: "cash", payRef: "CASH-20261107-R012", payDate: "2026-11-07",
-  },
-  // Floor 4
-  {
-    firstName: "Carla",    lastName: "Navarro",
-    email: "carla.navarro@demo.emerita.ph",   phone: "09291000013",
-    unit: "Room 401", billStatus: "unpaid",  reviewStatus: "draft",
-    rentAmount: 1800,
+    firstName: "Bea", lastName: "Alonzo",
+    email: "bea.alonzo@demo.emerita.ph", phone: "09251000009",
+    unit: "Room 202", billStatus: "unpaid", reviewStatus: "sent",
+    dueDate: "2026-11-25", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
     applianceFees: [],
-    dueDate: "2026-12-05", gracePeriodDays: 5, penaltyPerDay: 50,
     payMethod: null, payRef: null, payDate: null,
   },
   {
-    firstName: "Dante",    lastName: "Reyes",
-    email: "dante.reyes@demo.emerita.ph",     phone: "09301000014",
-    unit: "Room 402", billStatus: "unpaid",  reviewStatus: "approved",
-    rentAmount: 2500,
-    applianceFees: [{ name: "Aircon", amount: 500 }, { name: "Rice Cooker", amount: 150 }],
-    dueDate: "2026-12-01", gracePeriodDays: 5, penaltyPerDay: 100,
+    firstName: "Camille", lastName: "Cruz",
+    email: "camille.cruz@demo.emerita.ph", phone: "09261000010",
+    unit: "Room 203", billStatus: "paid", reviewStatus: "sent",
+    dueDate: "2026-11-12", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
+    applianceFees: [{ name: "Laptop (4th appliance)", amount: CONFIG.EXTRA_APPLIANCE_FEE }],
+    payMethod: "cash", payRef: "CASH-20261110-C010", payDate: "2026-11-10",
+  },
+  {
+    firstName: "Danica", lastName: "Ramos",
+    email: "danica.ramos@demo.emerita.ph", phone: "09271000011",
+    unit: "Room 204", billStatus: "unpaid", reviewStatus: "draft",
+    dueDate: "2026-11-28", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
+    applianceFees: [],
     payMethod: null, payRef: null, payDate: null,
   },
   {
-    firstName: "Irene",    lastName: "Castillo",
-    email: "irene.castillo@demo.emerita.ph",  phone: "09311000015",
-    unit: "Room 403", billStatus: "paid",    reviewStatus: "sent",
-    rentAmount: 1800,
-    applianceFees: [{ name: "Electric Fan", amount: 100 }],
-    dueDate: "2026-11-14", gracePeriodDays: 3, penaltyPerDay: 50,
-    payMethod: "stripe", payRef: "STRIPE-20261109-I015", payDate: "2026-11-09",
+    firstName: "Patricia", lastName: "Morales",
+    email: "patricia.morales@demo.emerita.ph", phone: "09281000012",
+    unit: "Room 205", billStatus: "paid", reviewStatus: "sent",
+    dueDate: "2026-11-14", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
+    applianceFees: [],
+    payMethod: "qr", payRef: "GCASH-20261113-P012", payDate: "2026-11-13",
+  },
+  {
+    firstName: "Jasmine", lastName: "Dizon",
+    email: "jasmine.dizon@demo.emerita.ph", phone: "09291000013",
+    unit: "Room 206", billStatus: "unpaid", reviewStatus: "approved",
+    dueDate: "2026-11-22", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
+    applianceFees: [{ name: "Laptop (4th appliance)", amount: CONFIG.EXTRA_APPLIANCE_FEE }],
+    payMethod: null, payRef: null, payDate: null,
+  },
+  {
+    firstName: "Christine", lastName: "Flores",
+    email: "christine.flores@demo.emerita.ph", phone: "09301000014",
+    unit: "Room 207", billStatus: "paid", reviewStatus: "sent",
+    dueDate: "2026-11-06", gracePeriodDays: 5, penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
+    applianceFees: [],
+    payMethod: "cash", payRef: "CASH-20261105-C014", payDate: "2026-11-05",
   },
 ];
 
-// Email list used for cleanup
 const DEMO_EMAILS = DEMO_TENANTS.map((t) => t.email);
 
-// ── 20 rooms total: 15 occupied (above) + 5 available ────────────────────────
-const ALL_ROOMS = [
-  // Floor 1 (4 occupied + 1 available)
-  { unitNumber: "Room 101", roomType: "Single",   monthlyRent: 1800, floor: 1, capacity: 1 },
-  { unitNumber: "Room 102", roomType: "Double",   monthlyRent: 2200, floor: 1, capacity: 2 },
-  { unitNumber: "Room 103", roomType: "Bedspace", monthlyRent: 900,  floor: 1, capacity: 4 },
-  { unitNumber: "Room 104", roomType: "Single",   monthlyRent: 1800, floor: 1, capacity: 1 },
-  { unitNumber: "Room 105", roomType: "Double",   monthlyRent: 2200, floor: 1, capacity: 2 },  // available
-  // Floor 2 (4 occupied + 1 available)
-  { unitNumber: "Room 201", roomType: "Deluxe",   monthlyRent: 2500, floor: 2, capacity: 1 },
-  { unitNumber: "Room 202", roomType: "Single",   monthlyRent: 1800, floor: 2, capacity: 1 },
-  { unitNumber: "Room 203", roomType: "Bedspace", monthlyRent: 900,  floor: 2, capacity: 4 },
-  { unitNumber: "Room 204", roomType: "Double",   monthlyRent: 2200, floor: 2, capacity: 2 },
-  { unitNumber: "Room 205", roomType: "Single",   monthlyRent: 1800, floor: 2, capacity: 1 },  // available
-  // Floor 3 (4 occupied + 1 available)
-  { unitNumber: "Room 301", roomType: "Single",   monthlyRent: 1800, floor: 3, capacity: 1 },
-  { unitNumber: "Room 302", roomType: "Deluxe",   monthlyRent: 2500, floor: 3, capacity: 1 },
-  { unitNumber: "Room 303", roomType: "Bedspace", monthlyRent: 900,  floor: 3, capacity: 4 },
-  { unitNumber: "Room 304", roomType: "Double",   monthlyRent: 2200, floor: 3, capacity: 2 },
-  { unitNumber: "Room 305", roomType: "Bedspace", monthlyRent: 900,  floor: 3, capacity: 4 },  // available
-  // Floor 4 (3 occupied + 2 available)
-  { unitNumber: "Room 401", roomType: "Single",   monthlyRent: 1800, floor: 4, capacity: 1 },
-  { unitNumber: "Room 402", roomType: "Deluxe",   monthlyRent: 2500, floor: 4, capacity: 1 },
-  { unitNumber: "Room 403", roomType: "Single",   monthlyRent: 1800, floor: 4, capacity: 1 },
-  { unitNumber: "Room 404", roomType: "Double",   monthlyRent: 2200, floor: 4, capacity: 2 },  // available
-  { unitNumber: "Room 405", roomType: "Deluxe",   monthlyRent: 2500, floor: 4, capacity: 1 },  // maintenance
-];
-
-// Rooms that aren't assigned to a demo tenant
-const AVAILABLE_ROOMS = ["Room 105", "Room 205", "Room 305", "Room 404"];
-const MAINTENANCE_ROOMS = ["Room 405"];
-
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Helpers ──────────────────────────────────────────────────────────────────
 function leaseStart(monthsAgo) {
   const d = new Date("2026-11-01");
   d.setMonth(d.getMonth() - monthsAgo);
   return d;
 }
+
 function leaseEnd(startDate, durationMonths) {
   const d = new Date(startDate);
   d.setMonth(d.getMonth() + durationMonths);
   return d;
 }
 
-// ── Main seed ─────────────────────────────────────────────────────────────────
+// ── Main Seed Execution ──────────────────────────────────────────────────────
 async function run() {
   await mongoose.connect(process.env.MONGO_URI);
-  console.log("Connected to Atlas.\n");
+  console.log("============================================================");
+  console.log("  Emerita Ladies' Boarding House — Seed Execution");
+  console.log("  Owner: Ms. Irene Frances Mae L. Cabrera");
+  console.log("  Location: Balite Compound, P-2, Brgy 3, Malaybalay City");
+  console.log("============================================================\n");
 
-  const password = await bcrypt.hash(DEMO_PASSWORD, 10);
+  const password = await bcrypt.hash(CONFIG.DEMO_PASSWORD, 10);
 
-  // ── 1. Clean up old demo data ──────────────────────────────────────────────
+  // ── 0. Ensure Landlady Account matches Owner Details ──────────────────────
+  const landladyEmail = process.env.LANDLADY_EMAIL;
+  if (landladyEmail) {
+    const landlady = await Landlady.findOne({ email: landladyEmail });
+    if (landlady) {
+      landlady.fullName = "Ms. Irene Frances Mae L. Cabrera";
+      landlady.role = "owner";
+      await landlady.save();
+      console.log(`✓ Landlady profile confirmed: ${landlady.fullName} (${landlady.email})`);
+    }
+  }
+
+  // ── 1. Clean up old demo data ─────────────────────────────────────────────
   console.log("Cleaning old demo data...");
   const oldDemoTenants = await Tenant.find({ email: { $in: DEMO_EMAILS } }).select("_id").lean();
   const oldDemoIds = oldDemoTenants.map((t) => t._id);
@@ -242,39 +242,34 @@ async function run() {
     console.log(`  Removed ${oldDemoIds.length} old demo tenant(s) and their records.`);
   }
 
-  // Remove all rooms that the seed manages (re-create fresh below)
+  // Remove previous room records managed by the seed
   const allRoomNumbers = ALL_ROOMS.map((r) => r.unitNumber);
   await Unit.deleteMany({ unitNumber: { $in: allRoomNumbers } });
-  console.log(`  Removed ${allRoomNumbers.length} old room(s).\n`);
+  console.log(`  Removed old room units.`);
 
-  // ── 2. Create all 20 rooms (initially available, no tenant) ───────────────
-  console.log("Creating 20 rooms...");
-  const roomMap = {}; // unitNumber → Unit doc
+  // ── 2. Create the 16 Boarding House Rooms ─────────────────────────────────
+  console.log(`\nCreating 16 rooms (Rate: ₱${CONFIG.MONTHLY_RENT.toLocaleString()} / Bedspace & Single)...`);
+  const roomMap = {};
   for (const r of ALL_ROOMS) {
-    let status = "occupied";
-    if (AVAILABLE_ROOMS.includes(r.unitNumber))   status = "available";
-    if (MAINTENANCE_ROOMS.includes(r.unitNumber)) status = "maintenance";
-
     const unit = await Unit.create({
       unitNumber:   r.unitNumber,
       roomType:     r.roomType,
       monthlyRent:  r.monthlyRent,
       floor:        r.floor,
       capacity:     r.capacity,
-      status,
-      description:  `Demo room ${r.unitNumber} — ${r.roomType} on Floor ${r.floor}.`,
+      status:       r.status,
+      description:  `${r.roomType} unit on Floor ${r.floor} — ₱${r.monthlyRent}/month. Free smartphone, rice cooker, and electric fan allowed.`,
       currentTenant: null,
     });
     roomMap[r.unitNumber] = unit;
   }
-  console.log("  20 rooms created.\n");
+  console.log("  ✓ 16 rooms created successfully (14 occupied, 2 available).\n");
 
-  // ── 3. Seed real tenant (if present) ──────────────────────────────────────
-  const realTenant = await Tenant.findOne({ email: REAL_TENANT_EMAIL });
+  // ── 3. Configure Real Tenant (if account exists in Atlas) ──────────────────
+  const realTenant = await Tenant.findOne({ email: CONFIG.REAL_TENANT_EMAIL });
   if (realTenant) {
-    console.log(`Found real tenant: ${REAL_TENANT_EMAIL}. Resetting their data...`);
+    console.log(`Found real tenant: ${CONFIG.REAL_TENANT_EMAIL}. Setting up Room 101...`);
 
-    const oldReal = await Billing.find({ tenant: realTenant._id }).select("_id").lean();
     await Promise.all([
       Payment.deleteMany({ tenant: realTenant._id }),
       Billing.deleteMany({ tenant: realTenant._id }),
@@ -282,101 +277,126 @@ async function run() {
       Unit.deleteMany({ currentTenant: realTenant._id }),
     ]);
 
-    // Assign Room 101 → real tenant
+    // Assign Room 101 to real tenant
     const realUnit = roomMap["Room 101"];
     realUnit.currentTenant = realTenant._id;
     realUnit.status = "occupied";
     await realUnit.save();
 
-    const ls = leaseStart(2);
+    const ls = leaseStart(3);
     const le = leaseEnd(ls, 6);
     await Lease.create({
-      tenant: realTenant._id, unit: realUnit._id,
-      startDate: ls, endDate: le,
-      monthlyRent: 1800, deposit: 1800, status: "active",
+      tenant: realTenant._id,
+      unit: realUnit._id,
+      startDate: ls,
+      endDate: le,
+      monthlyRent: CONFIG.MONTHLY_RENT,
+      deposit: CONFIG.DEFAULT_DEPOSIT,
+      status: "active",
+      terms: "Emerita Ladies' Boarding House standard contract. Signed by resident and Ms. Irene Cabrera.",
     });
 
-    // Nov bill (current, sent)
-    const novBill = await Billing.create({
+    // Current November bill (due Nov 20, 5-day grace period, ₱0 utilities)
+    await Billing.create({
       tenant: realTenant._id,
       billingMonth: new Date("2026-11-01"),
-      rentAmount: 1800, utilityCharges: [], applianceFees: [],
-      dueDate: new Date("2026-11-27"),
-      gracePeriodDays: 0, penaltyPerDay: 0,
-      cutOffDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
-      status: "unpaid", reviewStatus: "sent", approvedAt: new Date(),
+      rentAmount: CONFIG.MONTHLY_RENT,
+      utilityCharges: [], // empty until confirmed
+      applianceFees: [],  // within 3 free appliances
+      dueDate: new Date("2026-11-20"),
+      gracePeriodDays: CONFIG.GRACE_PERIOD_DAYS,
+      penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
+      cutOffDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      status: "unpaid",
+      reviewStatus: "sent",
+      approvedAt: new Date(),
     });
 
-    // Historical paid bills
-    for (const [mo, label, ref] of [
-      ["2026-10-01", "2026-10-27", "GCASH-20261005-901842"],
-      ["2026-09-01", "2026-09-27", "CASH-20260904-0012"],
-      ["2026-08-01", "2026-08-27", "MAYA-20260803-348211"],
+    // Previous paid historical statements (Oct, Sep, Aug)
+    for (const [mo, label, ref, method] of [
+      ["2026-10-01", "2026-10-18", "GCASH-20261018-9104", "qr"],
+      ["2026-09-01", "2026-09-19", "CASH-20260919-0128", "cash"],
+      ["2026-08-01", "2026-08-17", "MAYA-20260817-5421", "qr"],
     ]) {
       const hBill = await Billing.create({
         tenant: realTenant._id,
         billingMonth: new Date(mo),
-        rentAmount: 1800,
+        rentAmount: CONFIG.MONTHLY_RENT,
+        utilityCharges: [],
+        applianceFees: [],
         dueDate: new Date(label),
-        status: "paid", reviewStatus: "approved",
+        gracePeriodDays: CONFIG.GRACE_PERIOD_DAYS,
+        penaltyPerDay: CONFIG.DEFAULT_PENALTY_PER_DAY,
+        status: "paid",
+        reviewStatus: "approved",
         approvedAt: new Date(label),
       });
       await Payment.create({
-        tenant: realTenant._id, billing: hBill._id,
-        amount: 1800, type: "rent", method: "qr",
-        referenceNumber: ref, status: "approved",
-        reviewedAt: new Date(label), reviewNote: "Demo historical payment.",
+        tenant: realTenant._id,
+        billing: hBill._id,
+        amount: CONFIG.MONTHLY_RENT,
+        type: "rent",
+        method,
+        referenceNumber: ref,
+        status: "approved",
+        reviewedAt: new Date(label),
+        reviewNote: "Payment verified by landlady.",
       });
     }
 
-    console.log("  Real tenant data reset.\n");
+    console.log("  ✓ Real tenant linked to Room 101 with active contract and billing.\n");
   } else {
-    console.log(`  Real tenant (${REAL_TENANT_EMAIL}) not found — skipping real tenant setup.\n`);
+    console.log(`  Real tenant (${CONFIG.REAL_TENANT_EMAIL}) not found — skipping real tenant setup.\n`);
   }
 
-  // ── 4. Create 15 demo tenants ─────────────────────────────────────────────
-  console.log("Creating 15 demo tenants...");
+  // ── 4. Create 14 Demo Tenants (Female Residents) ───────────────────────────
+  console.log("Creating 14 resident demo accounts...");
   const allTenantDocs = [];
-
-  const leaseDurations = [4, 6, 6, 6, 8, 5, 6, 6, 5, 6, 6, 6, 7, 8, 6];
-  const leaseStartsAgo = [5, 6, 4, 3, 7, 2, 4, 5, 3, 6, 4, 5, 1, 2, 3];
+  const leaseStartsAgo = [6, 4, 8, 3, 5, 2, 7, 4, 3, 5, 2, 6, 4, 3];
+  const leaseDurations = [6, 6, 12, 6, 6, 6, 12, 6, 6, 6, 6, 12, 6, 6];
 
   for (let i = 0; i < DEMO_TENANTS.length; i++) {
     const demo = DEMO_TENANTS[i];
 
-    // Create tenant account
+    // Create resident profile
     const tenant = await Tenant.create({
       firstName: demo.firstName,
       lastName:  demo.lastName,
       email:     demo.email,
       phone:     demo.phone,
       password,
-      isActive: true,
+      isActive:  true,
     });
 
-    // Link unit to tenant
+    // Link unit
     const unit = roomMap[demo.unit];
-    unit.currentTenant = tenant._id;
-    unit.status = "occupied";
-    await unit.save();
+    if (unit && (!realTenant || demo.unit !== "Room 101")) {
+      unit.currentTenant = tenant._id;
+      unit.status = "occupied";
+      await unit.save();
 
-    // Lease
-    const ls = leaseStart(leaseStartsAgo[i]);
-    const le = leaseEnd(ls, leaseDurations[i]);
-    await Lease.create({
-      tenant: tenant._id, unit: unit._id,
-      startDate: ls, endDate: le,
-      monthlyRent: unit.monthlyRent,
-      deposit: unit.monthlyRent,
-      status: "active",
-    });
+      // Formal lease agreement
+      const ls = leaseStart(leaseStartsAgo[i]);
+      const le = leaseEnd(ls, leaseDurations[i]);
+      await Lease.create({
+        tenant: tenant._id,
+        unit: unit._id,
+        startDate: ls,
+        endDate: le,
+        monthlyRent: unit.monthlyRent,
+        deposit: CONFIG.DEFAULT_DEPOSIT,
+        status: "active",
+        terms: "Emerita Ladies' Boarding House standard contract. Signed by resident and Ms. Irene Cabrera.",
+      });
+    }
 
-    // Current November bill
+    // Monthly billing (rent ₱1,100 + any extra appliance beyond 3 free)
+    const applianceTotal = (demo.applianceFees || []).reduce((s, f) => s + f.amount, 0);
     const bill = await Billing.create({
       tenant: tenant._id,
       billingMonth: new Date("2026-11-01"),
-      rentAmount: demo.rentAmount,
-      utilityCharges: [],
+      rentAmount: CONFIG.MONTHLY_RENT,
+      utilityCharges: [], // empty until confirmed
       applianceFees: demo.applianceFees || [],
       dueDate: new Date(demo.dueDate),
       gracePeriodDays: demo.gracePeriodDays,
@@ -387,115 +407,85 @@ async function run() {
       approvedAt: demo.reviewStatus !== "draft" ? new Date() : null,
     });
 
-    // Payment record (only for paid tenants)
+    // Payment record for paid residents
     if (demo.billStatus === "paid" && demo.payMethod && demo.payRef) {
       await Payment.create({
         tenant: tenant._id,
         billing: bill._id,
-        amount: demo.rentAmount + (demo.applianceFees || []).reduce((s, f) => s + f.amount, 0),
+        amount: CONFIG.MONTHLY_RENT + applianceTotal,
         type: "rent",
         method: demo.payMethod,
         referenceNumber: demo.payRef,
         receiptImage: null,
         status: "approved",
         reviewedAt: new Date(demo.payDate),
-        reviewNote: "Demo seed payment — verified.",
+        reviewNote: "Verified by Ms. Irene Cabrera.",
       });
     }
 
     allTenantDocs.push(tenant);
-    process.stdout.write(`  [${i + 1}/15] ${demo.firstName} ${demo.lastName} → ${demo.unit} (bill: ${demo.billStatus}, review: ${demo.reviewStatus})\n`);
+    process.stdout.write(`  [${i + 1}/${DEMO_TENANTS.length}] ${demo.firstName} ${demo.lastName} → ${demo.unit} (Due: ${demo.dueDate}, Bill: ${demo.billStatus})\n`);
   }
 
-  // ── 5. Seed notifications for all demo tenants ────────────────────────────
-  console.log("\nSeeding notifications...");
+  // ── 5. Seed Real Boarding House Announcements & Notifications ─────────────
+  console.log("\nSeeding boarding house notifications and policies...");
   const now = new Date();
 
   for (const tenant of allTenantDocs) {
     const bill = await Billing.findOne({ tenant: tenant._id }).sort({ dueDate: 1 });
-    const billAmt = bill
-      ? `₱${Number(bill.rentAmount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`
-      : "₱1,800.00";
+    const billTotal = bill
+      ? `₱${Number(bill.rentAmount + (bill.applianceFees || []).reduce((s, a) => s + a.amount, 0)).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`
+      : "₱1,100.00";
 
     await Notification.deleteMany({ tenant: tenant._id });
     await Notification.insertMany([
       {
-        tenant: tenant._id, type: "announcement",
-        title: "New Digital QR & Stripe Card Payments Available",
-        message: "You can now settle monthly rent via GCash/Maya QR codes or instant Stripe card checkout on the 'Pay Now' page.",
+        tenant: tenant._id,
+        type: "announcement",
+        title: "Appliance Policy Reminder (3 Free Appliances)",
+        message: "Every resident is entitled to 3 free appliances: 1 smartphone, 1 personal rice cooker, and 1 portable electric fan. Additional appliances (such as laptops or electric kettles) carry a ₱100/month charge.",
         isRead: false,
         createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000),
       },
       {
-        tenant: tenant._id, type: "reminder",
-        title: "Service Cut-off Notice Warning",
-        message: `Notice: The deadline for unpaid rent (${billAmt}) is approaching. Please settle your bill or upload your payment receipt.`,
+        tenant: tenant._id,
+        type: "reminder",
+        title: "Monthly Rent Statement Issued",
+        message: `Your monthly statement for Emerita Ladies' Boarding House (${billTotal}) is ready. Please note the 5-day grace period following your assigned due date.`,
         isRead: false,
         billings: bill ? [bill._id] : [],
         createdAt: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000),
       },
       {
-        tenant: tenant._id, type: "announcement",
-        title: "Quiet Hours & Main Gate Lock Policy",
-        message: "Quiet hours start at 10:00 PM daily. The main gate is secured at 10:30 PM. Notify the landlady in advance for late arrivals.",
+        tenant: tenant._id,
+        type: "announcement",
+        title: "Quiet Hours & Main Gate Curfew Policy",
+        message: "Quiet hours begin at 10:00 PM daily. The main compound gate is secured at 10:30 PM. Please notify Ms. Irene Cabrera in advance if your class or work schedule requires late entry.",
         isRead: true,
         createdAt: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000),
       },
       {
-        tenant: tenant._id, type: "announcement",
-        title: "Scheduled Water Tank Maintenance",
-        message: "The overhead water tank will undergo scheduled cleaning this Saturday from 9:00 AM to 1:00 PM. Water will be temporarily interrupted.",
+        tenant: tenant._id,
+        type: "announcement",
+        title: "Digital Payment Notice (GCash / Maya / Cash)",
+        message: "You can pay via GCash/Maya QR codes on your 'Pay Now' page or directly in cash to Ms. Irene. Digital receipts are automatically recorded in your portal history.",
         isRead: true,
         createdAt: new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000),
-      },
-      {
-        tenant: tenant._id, type: "billing",
-        title: "November 2026 Billing Statement Dispatched",
-        message: `Your monthly statement for November 2026 (${billAmt}) has been generated. View your Billing Statement tab for breakdown details.`,
-        isRead: true,
-        billings: bill ? [bill._id] : [],
-        createdAt: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000),
       },
     ]);
   }
 
-  // ── 6. Final counts ───────────────────────────────────────────────────────
-  const [tCount, uCount, lCount, bCount, pCount, nCount] = await Promise.all([
-    Tenant.countDocuments(),
-    Unit.countDocuments(),
-    Lease.countDocuments(),
-    Billing.countDocuments(),
-    Payment.countDocuments(),
-    Notification.countDocuments(),
-  ]);
-
-  console.log("\n────────────────────────────────────────────");
-  console.log("Seed complete!");
-  console.log(`  Tenants:       ${tCount}`);
-  console.log(`  Units/Rooms:   ${uCount}`);
-  console.log(`  Leases:        ${lCount}`);
-  console.log(`  Billing docs:  ${bCount}`);
-  console.log(`  Payments:      ${pCount}`);
-  console.log(`  Notifications: ${nCount}`);
-  console.log("────────────────────────────────────────────");
-  console.log(`Demo tenant password: ${DEMO_PASSWORD}`);
-  console.log("\nRoom summary:");
-  console.log("  Occupied:    15 rooms (Room 101–104, 201–204, 301–304, 401–403)");
-  console.log("  Available:    4 rooms (Room 105, 205, 305, 404)");
-  console.log("  Maintenance:  1 room  (Room 405)");
-  console.log("\nBill status breakdown (15 tenants):");
-  console.log("  paid:    7 tenants (Maria, Pedro, Carlo, Miguel, Andres, Ramon, Irene)");
-  console.log("  unpaid:  5 tenants (Juan, Liza, Rosa, Carla, Dante)");
-  console.log("  overdue: 3 tenants (Ana, Sofia, Elena)");
-  console.log("\nReview status breakdown:");
-  console.log("  sent:     13 tenants");
-  console.log("  approved:  1 tenant (Dante)");
-  console.log("  draft:     1 tenant (Carla)");
+  console.log("  ✓ Boarding house notifications distributed.\n");
+  console.log("============================================================");
+  console.log("  Seed Complete! Real Emerita Boardinghouse Data Ready.");
+  console.log("  Total Rooms: 16 (₱1,100/mo)");
+  console.log("  Demo Password for all dummy residents: Tenant123!");
+  console.log("============================================================\n");
 
   await mongoose.disconnect();
 }
 
 run().catch((err) => {
-  console.error("\nSeed failed:", err.message);
+  console.error("Seed execution failed:", err);
   process.exit(1);
 });
