@@ -45,28 +45,11 @@ export default function AdminReports() {
 
   const financial = report?.financial;
   const operations = report?.operations;
+  const periodLabel = report ? `${report.period.from} to ${report.period.to}` : 'Select a reporting period.';
 
   return (
     <div className="admin-reports">
       {alert && <div className="alert" role="alert">{alert.message}</div>}
-
-      <div className="page-heading">
-        <div>
-          <h1>Financial and operational reports</h1>
-          <p className="subheading">
-            {report ? `${report.period.from} to ${report.period.to}` : 'Select a reporting period.'}
-          </p>
-        </div>
-        <div className="page-actions">
-          <button className="btn secondary" type="button" onClick={exportCsv} disabled={blocked || Boolean(busyKey)}>
-            {busyKey === 'csv' ? 'Exporting…' : 'Export CSV'}
-          </button>
-          <button className="btn secondary" type="button" onClick={exportPdf} disabled={blocked || Boolean(busyKey)}>
-            {busyKey === 'pdf' ? 'Generating…' : 'Export PDF'}
-          </button>
-        </div>
-      </div>
-
       {exportError && <div className="alert" role="alert">{exportError}</div>}
 
       <header className="print-only print-masthead">
@@ -80,28 +63,47 @@ export default function AdminReports() {
         </div>
       </header>
 
-      <form
-        className="filters"
-        onSubmit={(event) => {
-          event.preventDefault();
-          loadReport();
-        }}
-      >
-        <div>
-          <label htmlFor="from-date">From</label>
-          <input id="from-date" type="date" required value={from} onChange={(e) => setFrom(e.target.value)} />
+      <section className="card report-bar" aria-labelledby="report-title">
+        <div className="report-bar-head">
+          <div>
+            <h2 id="report-title" className="report-title">Financial and operational report</h2>
+            <p className="report-period">{periodLabel}</p>
+          </div>
+          <div className="page-actions">
+            <button className="btn secondary" type="button" onClick={exportCsv} disabled={blocked || Boolean(busyKey)}>
+              {busyKey === 'csv' ? 'Exporting…' : 'Export CSV'}
+            </button>
+            <button className="btn secondary" type="button" onClick={exportPdf} disabled={blocked || Boolean(busyKey)}>
+              {busyKey === 'pdf' ? 'Generating…' : 'Export PDF'}
+            </button>
+          </div>
         </div>
-        <div>
-          <label htmlFor="to-date">To</label>
-          <input id="to-date" type="date" required value={to} onChange={(e) => setTo(e.target.value)} />
-        </div>
-        <button className="btn" type="submit" disabled={running}>
-          {running ? 'Running…' : 'Run report'}
-        </button>
-      </form>
 
-      <section className="section" aria-labelledby="financial-heading">
-        <h2 id="financial-heading">Financial summary</h2>
+        <form
+          className="filters"
+          onSubmit={(event) => {
+            event.preventDefault();
+            loadReport();
+          }}
+        >
+          <div className="filter-group">
+            <label htmlFor="from-date">From</label>
+            <input id="from-date" type="date" required value={from} onChange={(e) => setFrom(e.target.value)} />
+          </div>
+          <div className="filter-group">
+            <label htmlFor="to-date">To</label>
+            <input id="to-date" type="date" required value={to} onChange={(e) => setTo(e.target.value)} />
+          </div>
+          <button className="btn" type="submit" disabled={running}>
+            {running ? 'Running…' : 'Run report'}
+          </button>
+        </form>
+      </section>
+
+      <section className="card report-block" aria-labelledby="financial-heading">
+        <div className="block-head">
+          <h2 id="financial-heading">Financial summary</h2>
+        </div>
         <div className="metrics">
           <div className="metric primary">
             <span className="metric-label">Total collected</span>
@@ -131,9 +133,11 @@ export default function AdminReports() {
         )}
       </section>
 
-      <div className="content-grid section">
-        <section aria-labelledby="methods-heading">
-          <h2 id="methods-heading">Collected by payment method</h2>
+      <div className="report-grid">
+        <section className="card report-block" aria-labelledby="methods-heading">
+          <div className="block-head">
+            <h2 id="methods-heading">Collected by payment method</h2>
+          </div>
           <table className="data-table">
             <thead>
               <tr><th scope="col">Method</th><th scope="col">Collected</th></tr>
@@ -150,8 +154,10 @@ export default function AdminReports() {
           </table>
         </section>
 
-        <section aria-labelledby="operations-heading">
-          <h2 id="operations-heading">Operational counts</h2>
+        <section className="card report-block" aria-labelledby="operations-heading">
+          <div className="block-head">
+            <h2 id="operations-heading">Operational counts</h2>
+          </div>
           <table className="data-table">
             <tbody>
               {operations && (

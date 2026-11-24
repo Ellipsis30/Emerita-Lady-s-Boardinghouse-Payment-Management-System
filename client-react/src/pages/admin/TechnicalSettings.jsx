@@ -4,21 +4,21 @@ import useAlert from '../../lib/useAlert.js';
 import '../../styles/admin/technical-settings.css';
 
 const FLAG_DESCRIPTIONS = {
-  reservation: 'Controls room reservation and reservation status APIs.',
-  qr_payment: 'Controls dynamic QR code generation, polling, and demo payment confirmations.',
-  cash_notice: 'Controls cash payment intention and notice submissions.',
-  digital_payment: 'Controls digital payment screenshot / receipt proof uploads.',
-  receipt_history: 'Controls tenant receipt history and downloadable receipts.',
-  email_notifications: 'Controls outgoing email for bills, reminders, and account notices.',
-  recaptcha: 'EXTERNAL API: Google reCAPTCHA v2 on the login and signup forms. When OFF, forms skip the challenge.',
-  cloudinary: 'EXTERNAL API: Cloudinary file storage for QR codes and payment proofs. When OFF, uploads fall back to local storage.',
-  ocr_space: 'EXTERNAL API: OCR.space receipt text extraction. When OFF, payment proofs are reviewed manually.',
-  google_oauth: 'EXTERNAL API: Google Sign-In. When OFF, tenants can only sign in with email and password.',
-  stripe: 'EXTERNAL API: Stripe Card Payment Gateway. When OFF, disables credit/debit card checkout sessions and returns a 503 Service Unavailable notice.',
-  openstreetmap: 'EXTERNAL API: OpenStreetMap tile layer for the boardinghouse location map. When OFF, the landing page loads no Leaflet files or map tiles and shows a map-unavailable notice.',
+  reservation: 'Room reservation requests and their status updates.',
+  qr_payment: 'Dynamic QR generation, payment polling, and demo confirmations.',
+  cash_notice: 'Cash payment intentions and notice submissions.',
+  digital_payment: 'Digital payment screenshots and receipt proof uploads.',
+  receipt_history: 'Tenant receipt history and downloadable receipts.',
+  tenant_notifications: 'Tenant notification records and the notifications page.',
+  recaptcha: 'Google reCAPTCHA v2 on login and signup. Off skips the challenge.',
+  email_service: 'Gmail SMTP for bills, reminders, and account notices. Off logs mail to the terminal.',
+  google_calendar: 'Pushes bills to Google Calendar. Off pauses calendar sync.',
+  cloudinary: 'Cloud storage for QR codes and payment proofs. Off stores files on local disk.',
+  ocr_space: 'Reads reference numbers from receipt screenshots. Off requires manual entry.',
+  google_auth: 'Google Sign-In for tenants. Off leaves email and password sign-in only.',
+  stripe: 'Card checkout sessions. Off returns a 503 and hides card payment.',
+  openstreetmap: 'Map tiles on the landing page. Off shows a map-unavailable notice.',
 };
-
-const isExternal = (key) => (FLAG_DESCRIPTIONS[key] || '').startsWith('EXTERNAL API');
 
 // Mirrors the server's token rules for instant feedback. The server remains
 // authoritative; this only saves a round trip.
@@ -53,7 +53,7 @@ function FlagDesc({ text }) {
 
   return (
     <>
-      <div className={`switch-desc${expanded ? ' expanded' : ''}`} ref={ref}>
+      <div className={`api-desc${expanded ? ' expanded' : ''}`} ref={ref}>
         {text}
       </div>
       {overflow && (
@@ -65,23 +65,138 @@ function FlagDesc({ text }) {
   );
 }
 
+// Credentials for one external API. Rendered only while its switch is OFF.
+function CredentialForm({
+  group,
+  lockedReason,
+  drafts,
+  fieldErrors,
+  actions,
+  anyBusy,
+  onDraft,
+  onSave,
+  onClear,
+}) {
+  const locked = Boolean(lockedReason);
+  const groupAction = actions[group.key];
+  const groupBusy = groupAction?.state === 'saving' || groupAction?.state === 'removing';
+  const hasFieldError = group.fields.some((field) => fieldErrors[field.key]);
+
+  return (
+    <div className="api-config">
+      <div className="api-config-head">
+        <span className="api-config-title">Credentials</span>
+        <span className={`api-config-state ${group.configured ? 'ok' : ''}`}>
+          {group.configured ? 'Configured' : 'Not configured'}
+        </span>
+      </div>
+      <p className="api-config-sub">{group.fallback}</p>
+
+      {locked && <div className="api-lock">{lockedReason}</div>}
+
+      <div className="api-fields">
+        {group.fields.map((field) => {
+          const sourceText =
+            field.source === 'runtime' ? 'Saved at runtime' : field.source === 'env' ? 'From .env' : 'Not set';
+          const previewText = field.secret && field.preview ? ` · ${field.preview}` : '';
+          const fieldError = fieldErrors[field.key];
+          const fieldAction = actions[field.key];
+          const removing = fieldAction?.state === 'removing';
+          return (
+            <div className="api-field" key={field.key}>
+              <label htmlFor={`env-${field.key}`}>
+                {field.label}
+                {field.required && <span className="api-required">Required</span>}
+              </label>
+              {field.multiline ? (
+                <textarea
+                  className={`api-input${fieldError ? ' invalid' : ''}`}
+                  id={`env-${field.key}`}
+                  aria-invalid={Boolean(fieldError)}
+                  placeholder={field.secret ? field.preview || 'Not set' : field.placeholder || 'Not set'}
+                  disabled={locked}
+                  value={drafts[field.key] ?? ''}
+                  onChange={(e) => onDraft(field, e.target.value)}
+                />
+              ) : (
+                <input
+                  className={`api-input${fieldError ? ' invalid' : ''}`}
+                  id={`env-${field.key}`}
+                  type={field.secret ? 'password' : 'text'}
+                  autoComplete="off"
+                  aria-invalid={Boolean(fieldError)}
+                  placeholder={field.secret ? field.preview || 'Not set' : field.placeholder || 'Not set'}
+                  disabled={locked}
+                  value={drafts[field.key] ?? ''}
+                  onChange={(e) => onDraft(field, e.target.value)}
+                />
+              )}
+              <div className="api-meta">
+                <span className="api-source">
+                  {sourceText}
+                  {previewText}
+                </span>
+                {field.source === 'runtime' && (
+                  <button
+                    type="button"
+                    className="api-clear"
+                    disabled={locked || anyBusy}
+                    onClick={() => onClear(group, field)}
+                  >
+                    {removing && <span className="api-spinner" aria-hidden="true" />}
+                    {removing ? 'Removing…' : 'Clear saved value'}
+                  </button>
+                )}
+              </div>
+              {field.hint && <div className="api-hint">{field.hint}</div>}
+              {fieldError && (
+                <div className="api-error" role="alert">
+                  {fieldError}
+                </div>
+              )}
+              {field.tokenSpec && !fieldError && <div className="api-hint">{field.tokenSpec.description}</div>}
+              {fieldAction && fieldAction.state !== 'removing' && (
+                <div className={`api-status ${fieldAction.state}`} role="status">
+                  {fieldAction.message}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="api-config-footer">
+        <button
+          type="button"
+          className="api-btn primary"
+          disabled={locked || anyBusy || hasFieldError}
+          onClick={() => onSave(group)}
+        >
+          {groupBusy && <span className="api-spinner" aria-hidden="true" />}
+          {groupBusy ? 'Saving…' : 'Save credentials'}
+        </button>
+        {groupAction && !groupBusy && (
+          <span className={`api-status ${groupAction.state}`} role="status">
+            {groupAction.message}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminTechnicalSettings() {
   const [alert, showAlert] = useAlert();
-  const [tab, setTab] = useState('flags');
   const [flags, setFlags] = useState(null);
   const [groups, setGroups] = useState(null);
   const [drafts, setDrafts] = useState({});
   const [fieldErrors, setFieldErrors] = useState({});
   const [actions, setActions] = useState({});
-  const [openGroup, setOpenGroup] = useState(null);
   const [approval, setApproval] = useState({ unlocked: false, pending: false, unlockedUntil: null });
   const unlockedRef = useRef(false);
 
   const applyGroups = useCallback((next) => {
     setGroups(next);
-    setOpenGroup((current) =>
-      current && next.some((group) => group.key === current) ? current : next[0]?.key ?? null
-    );
     setDrafts(
       Object.fromEntries(
         next.flatMap((group) => group.fields.map((field) => [field.key, field.secret ? '' : field.value]))
@@ -173,18 +288,20 @@ export default function AdminTechnicalSettings() {
 
   const flagEnabled = (key) => flags?.find((flag) => flag.key === key)?.enabled === true;
 
-  const envLockReason = (group) => {
-    if (!approval.unlocked) {
-      return '🔒 External APIs are locked. Get developer approval in the Feature Flags tab before editing credentials.';
-    }
-    if (flagEnabled(group.flag)) {
-      return `🔒 Turn OFF the ${group.label} switch in Feature Flags before editing these credentials.`;
-    }
-    return '';
-  };
+  // External APIs are the ones with a credential group, or the server label suffix.
+  const isExternalFlag = (flag) =>
+    /\(External API\)/i.test(flag.label || '') || Boolean(groups?.some((group) => group.flag === flag.key));
+
+  const externalFlags = flags?.filter(isExternalFlag) ?? null;
+  const internalFlags = flags?.filter((flag) => !isExternalFlag(flag)) ?? null;
+  const groupForFlag = (key) => groups?.find((group) => group.flag === key);
+
+  const lockedReason = approval.unlocked
+    ? ''
+    : 'External APIs are locked. Request developer approval above to edit credentials.';
 
   const toggleFlag = async (flag, next) => {
-    const external = isExternal(flag.key);
+    const external = isExternalFlag(flag);
     if (!next && external && !approval.unlocked) {
       askForApproval(`Turning OFF ${flag.label} needs developer approval.`);
       return;
@@ -249,7 +366,7 @@ export default function AdminTechnicalSettings() {
         ...prev,
         [group.key]: {
           state: 'error',
-          message: `Turn OFF the ${group.label} switch in Feature Flags before editing its credentials.`,
+          message: 'Turn this API off above before editing its credentials.',
         },
       }));
       return;
@@ -306,7 +423,7 @@ export default function AdminTechnicalSettings() {
         ...prev,
         [field.key]: {
           state: 'error',
-          message: `Turn OFF the ${group.label} switch in Feature Flags before editing its credentials.`,
+          message: 'Turn this API off above before editing its credentials.',
         },
       }));
       return;
@@ -350,6 +467,11 @@ export default function AdminTechnicalSettings() {
     (action) => action.state === 'saving' || action.state === 'removing'
   );
 
+  const accessState = approval.unlocked ? 'unlocked' : approval.pending ? 'pending' : 'locked';
+  const externalOn = externalFlags?.filter((flag) => flag.enabled).length ?? 0;
+  const internalOn = internalFlags?.filter((flag) => flag.enabled).length ?? 0;
+  const cleanLabel = (label) => String(label || '').replace(/\s*\(External API\)\s*$/i, '');
+
   return (
     <div className="admin-technical-settings">
       {alert && (
@@ -358,256 +480,144 @@ export default function AdminTechnicalSettings() {
         </div>
       )}
 
-      <div className="page-heading">
-        <div>
-          <h1>Technical Settings &amp; API Controls</h1>
-          <div className="subheading">
-            Toggle system modules and endpoints in real-time during demos or maintenance
+      <section className={`card access-card ${accessState}`}>
+        <div className="access-main">
+          <span className="access-dot" aria-hidden="true" />
+          <div className="access-copy">
+            <div className="access-title">
+              {approval.unlocked
+                ? `External APIs unlocked${unlockedTime ? ` until ${unlockedTime}` : ''}`
+                : approval.pending
+                  ? 'Waiting for developer approval'
+                  : 'External APIs locked'}
+            </div>
+            <p className="access-text">
+              {approval.unlocked
+                ? 'You can turn external APIs off and edit their credentials.'
+                : approval.pending
+                  ? 'This page unlocks automatically once the developer approves.'
+                  : 'Turning an external API off or editing its credentials needs developer approval.'}
+            </p>
+          </div>
+          <div className="access-actions">
+            {approval.unlocked ? (
+              <button type="button" className="api-btn" onClick={lockExternalApis}>
+                Lock now
+              </button>
+            ) : approval.pending ? null : (
+              <button type="button" className="api-btn primary" onClick={requestApproval}>
+                Request approval
+              </button>
+            )}
           </div>
         </div>
-        <div className="demo-badge">
-          <span>⚡ Real-Time API Kill Switch</span>
+        <p className="access-note">
+          Turn off a switch below to reveal that API&rsquo;s credential form. Changes apply immediately.
+        </p>
+      </section>
+
+      <section className="card" aria-labelledby="external-title">
+        <div className="section-head">
+          <div>
+            <h2 id="external-title">External APIs</h2>
+            <p>Third-party services. Turning one off stops outbound calls and uses the local fallback.</p>
+          </div>
+          {externalFlags && (
+            <span className="section-count">
+              {externalOn} of {externalFlags.length} on
+            </span>
+          )}
         </div>
-      </div>
 
-      <div className={`approval-banner ${approval.unlocked ? 'unlocked' : approval.pending ? 'pending' : 'locked'}`}>
-        {approval.unlocked ? (
-          <>
-            <span>
-              🔓 External APIs unlocked{unlockedTime ? ` until ${unlockedTime}` : ''}. You can turn them OFF or edit
-              their credentials.
-            </span>
-            <button type="button" className="env-btn" onClick={lockExternalApis}>
-              Lock now
-            </button>
-          </>
-        ) : approval.pending ? (
-          <span>⏳ Waiting for the developer to approve external API changes. This page updates automatically.</span>
-        ) : (
-          <>
-            <span>
-              🔒 External APIs are locked. Turning one OFF or editing its credentials needs developer approval.
-            </span>
-            <button type="button" className="env-btn" onClick={requestApproval}>
-              Request approval
-            </button>
-          </>
-        )}
-      </div>
+        {externalFlags === null && <div className="loading-state">Loading external APIs…</div>}
+        {externalFlags?.length === 0 && <div className="loading-state">No external APIs registered.</div>}
 
-      <div className="tabs" role="tablist" aria-label="Technical settings sections">
-        <button
-          type="button"
-          className={`tab-btn${tab === 'flags' ? ' active' : ''}`}
-          role="tab"
-          aria-selected={tab === 'flags'}
-          onClick={() => setTab('flags')}
-        >
-          Feature Flags
-        </button>
-        <button
-          type="button"
-          className={`tab-btn${tab === 'env' ? ' active' : ''}`}
-          role="tab"
-          aria-selected={tab === 'env'}
-          onClick={() => setTab('env')}
-        >
-          Environment Configuration
-        </button>
-      </div>
-
-      {tab === 'flags' && (
-        <div className="tab-panel" role="tabpanel">
-          <div className="card">
-            <div className="card-title">
-              <span>Feature Flags &amp; Service Endpoints</span>
-            </div>
-            <div className="card-subtitle">
-              External API switches stop outbound calls to that service immediately. Where available, the system uses a
-              local fallback; otherwise the dependent action is unavailable. Browser-side services such as the
-              OpenStreetMap map stop loading on the next page load. Feature switches return a clear disabled response.
-            </div>
-
-            <div className="switches-grid" id="switches-container">
-              {flags === null && <div className="loading-state">Loading system feature flags…</div>}
-              {flags?.length === 0 && <div className="loading-state">No feature flags registered.</div>}
-              {flags?.map((flag) => (
-                <div className="switch-row" key={flag.key}>
-                  <div className="switch-info">
-                    <div className="switch-title">
-                      {flag.label}
-                      <span className="switch-code">{flag.key}</span>
-                      <span className={`status-badge ${flag.enabled ? 'on' : 'off'}`}>
-                        {flag.enabled ? 'Active (ON)' : 'Disabled (OFF)'}
-                      </span>
+        <div className="api-list">
+          {externalFlags?.map((flag) => {
+            const group = groupForFlag(flag.key);
+            return (
+              <div className={`api-item${flag.enabled ? '' : ' is-off'}`} key={flag.key}>
+                <div className="api-row">
+                  <div className="api-info">
+                    <div className="api-title">
+                      <span>{cleanLabel(flag.label)}</span>
+                      <code className="api-code">{flag.key}</code>
                     </div>
                     <FlagDesc text={FLAG_DESCRIPTIONS[flag.key] || 'Manages this API endpoint availability.'} />
                   </div>
-                  <label className="toggle-container" title={`Click to toggle ${flag.label}`}>
+                  <label className="api-switch" title={`Click to toggle ${cleanLabel(flag.label)}`}>
                     <input
                       type="checkbox"
+                      role="switch"
+                      aria-label={`Turn ${cleanLabel(flag.label)} ${flag.enabled ? 'off' : 'on'}`}
                       checked={flag.enabled}
                       onChange={(e) => toggleFlag(flag, e.target.checked)}
                     />
-                    <span className="slider" />
+                    <span className="api-slider" />
                   </label>
                 </div>
-              ))}
-            </div>
 
-            <div className="guide-box">
-              <strong>💡 Demonstration Tip:</strong> Once the developer has approved external API changes, you can
-              toggle any <strong>External API</strong> switch (e.g. <em>Stripe Card Gateway</em>, <em>Cloudinary</em>,{' '}
-              <em>OCR.space</em>, or <em>Google Sign-In</em>) OFF in real-time, then attempt the corresponding action on
-              the tenant portal to demonstrate instant kill-switch handling and graceful fallbacks.
-            </div>
-          </div>
+                {!flag.enabled && group && (
+                  <CredentialForm
+                    group={group}
+                    lockedReason={lockedReason}
+                    drafts={drafts}
+                    fieldErrors={fieldErrors}
+                    actions={actions}
+                    anyBusy={anyBusy}
+                    onDraft={updateDraft}
+                    onSave={saveGroup}
+                    onClear={clearEnvKey}
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
-      )}
+      </section>
 
-      {tab === 'env' && (
-        <div className="tab-panel" role="tabpanel">
-          <div className="card">
-            <div className="card-title">
-              <span>Environment Configuration</span>
-            </div>
-            <div className="card-subtitle">
-              Manage external API credentials without editing <code>.env</code>. Saved values apply immediately and
-              override <code>.env</code>; clearing a saved value falls back to <code>.env</code>. Secret values are
-              masked and never sent back to the browser.{' '}
-              <strong>
-                Turn an external API switch OFF in Feature Flags before editing its credentials, and unlock external
-                APIs with developer approval first.
-              </strong>
-            </div>
-
-            <div className="switches-grid" id="env-config-container">
-              {groups === null && <div className="loading-state">Loading environment configuration…</div>}
-              {groups?.length === 0 && <div className="loading-state">No external API settings registered.</div>}
-              {groups?.map((group) => {
-                const locked = Boolean(envLockReason(group));
-                const groupAction = actions[group.key];
-                const groupBusy = groupAction?.state === 'saving' || groupAction?.state === 'removing';
-                const hasFieldError = group.fields.some((field) => fieldErrors[field.key]);
-                return (
-                  <details
-                    className="env-group"
-                    key={group.key}
-                    open={openGroup === group.key}
-                    onToggle={(e) => {
-                      if (e.currentTarget.open && openGroup !== group.key) setOpenGroup(group.key);
-                    }}
-                  >
-                    <summary className="env-group-head">
-                      <div>
-                        <div className="env-group-title">{group.label}</div>
-                        <div className="env-group-fallback">{group.fallback}</div>
-                      </div>
-                      <span className="env-group-tail">
-                        <span className={`status-badge ${group.configured ? 'on' : 'off'}`}>
-                          {group.configured ? 'Configured' : 'Fallback'}
-                        </span>
-                        <span className="env-chevron" aria-hidden="true" />
-                      </span>
-                    </summary>
-                    <div className="env-group-body">
-                      {locked && <div className="env-lock">{envLockReason(group)}</div>}
-                      <div className="env-fields">
-                        {group.fields.map((field) => {
-                          const sourceText =
-                            field.source === 'runtime'
-                              ? 'Saved at runtime'
-                              : field.source === 'env'
-                                ? 'From .env'
-                                : 'Not set';
-                          const previewText = field.secret && field.preview ? ` · ${field.preview}` : '';
-                          const fieldError = fieldErrors[field.key];
-                          const fieldAction = actions[field.key];
-                          const removing = fieldAction?.state === 'removing';
-                          return (
-                            <div className="env-field" key={field.key}>
-                              <label htmlFor={`env-${field.key}`}>
-                                {field.label}
-                                {field.required && <span className="env-required">Required</span>}
-                              </label>
-                              {field.multiline ? (
-                                <textarea
-                                  className={`env-input${fieldError ? ' invalid' : ''}`}
-                                  id={`env-${field.key}`}
-                                  aria-invalid={Boolean(fieldError)}
-                                  placeholder={field.secret ? field.preview || 'Not set' : field.placeholder || 'Not set'}
-                                  disabled={locked}
-                                  value={drafts[field.key] ?? ''}
-                                  onChange={(e) => updateDraft(field, e.target.value)}
-                                />
-                              ) : (
-                                <input
-                                  className={`env-input${fieldError ? ' invalid' : ''}`}
-                                  id={`env-${field.key}`}
-                                  type={field.secret ? 'password' : 'text'}
-                                  autoComplete="off"
-                                  aria-invalid={Boolean(fieldError)}
-                                  placeholder={field.secret ? field.preview || 'Not set' : field.placeholder || 'Not set'}
-                                  disabled={locked}
-                                  value={drafts[field.key] ?? ''}
-                                  onChange={(e) => updateDraft(field, e.target.value)}
-                                />
-                              )}
-                              <div className="env-field-meta">
-                                <span className="env-source">
-                                  {sourceText}
-                                  {previewText}
-                                </span>
-                                {field.source === 'runtime' && (
-                                  <button
-                                    type="button"
-                                    className="env-clear"
-                                    disabled={locked || anyBusy}
-                                    onClick={() => clearEnvKey(group, field)}
-                                  >
-                                    {removing && <span className="env-spinner" aria-hidden="true" />}
-                                    {removing ? 'Removing…' : 'Clear saved value'}
-                                  </button>
-                                )}
-                              </div>
-                              {field.hint && <div className="env-hint">{field.hint}</div>}
-                              {fieldError && <div className="env-field-error" role="alert">{fieldError}</div>}
-                              {field.tokenSpec && !fieldError && (
-                                <div className="env-hint">{field.tokenSpec.description}</div>
-                              )}
-                              {fieldAction && fieldAction.state !== 'removing' && (
-                                <div className={`env-action-status ${fieldAction.state}`} role="status">
-                                  {fieldAction.message}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                      <div className="env-actions">
-                        <button
-                          type="button"
-                          className="env-btn primary"
-                          disabled={locked || anyBusy || hasFieldError}
-                          onClick={() => saveGroup(group)}
-                        >
-                          {groupBusy && <span className="env-spinner" aria-hidden="true" />}
-                          {groupBusy ? 'Saving…' : `Save ${group.label}`}
-                        </button>
-                        {groupAction && !groupBusy && (
-                          <span className={`env-action-status ${groupAction.state}`} role="status">
-                            {groupAction.message}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </details>
-                );
-              })}
-            </div>
+      <section className="card" aria-labelledby="internal-title">
+        <div className="section-head">
+          <div>
+            <h2 id="internal-title">Internal APIs</h2>
+            <p>System endpoints for this boarding house. Off returns a clear disabled response.</p>
           </div>
+          {internalFlags && (
+            <span className="section-count">
+              {internalOn} of {internalFlags.length} on
+            </span>
+          )}
         </div>
-      )}
+
+        {internalFlags === null && <div className="loading-state">Loading internal APIs…</div>}
+        {internalFlags?.length === 0 && <div className="loading-state">No internal APIs registered.</div>}
+
+        <div className="api-list">
+          {internalFlags?.map((flag) => (
+            <div className="api-item" key={flag.key}>
+              <div className="api-row">
+                <div className="api-info">
+                  <div className="api-title">
+                    <span>{flag.label}</span>
+                    <code className="api-code">{flag.key}</code>
+                  </div>
+                  <FlagDesc text={FLAG_DESCRIPTIONS[flag.key] || 'Manages this API endpoint availability.'} />
+                </div>
+                <label className="api-switch" title={`Click to toggle ${flag.label}`}>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    aria-label={`Turn ${flag.label} ${flag.enabled ? 'off' : 'on'}`}
+                    checked={flag.enabled}
+                    onChange={(e) => toggleFlag(flag, e.target.checked)}
+                  />
+                  <span className="api-slider" />
+                </label>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

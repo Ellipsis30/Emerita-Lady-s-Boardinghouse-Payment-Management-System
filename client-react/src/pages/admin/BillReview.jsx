@@ -202,13 +202,6 @@ export default function AdminBillReview() {
 
   return (
     <div className="admin-bill-review">
-      <div className="page-heading">
-        <h1>Tenant Bills</h1>
-        <p className="subheading">
-          Set the billing rules, review the complete bill, then approve and send it to the tenant.
-        </p>
-      </div>
-
       {alert && (
         <div className={`alert${alert.success ? ' success' : ''}`} role="alert">
           {alert.message}
@@ -220,17 +213,34 @@ export default function AdminBillReview() {
 
       {bills && bills.length > 0 && review && (
         <>
-          <div className="card">
-            <label className="field-label" htmlFor="bill-select">Select billing record</label>
-            <select id="bill-select" value={selectedId || ''} onChange={(e) => pickBill(e.target.value)}>
-              {bills.map((bill) => (
-                <option key={bill.id} value={bill.id}>
-                  {tenantName(bill)}{bill.roomNumber ? ` (${bill.roomNumber})` : ''} — {fmtDateShort(bill.billingMonth)} ({bill.reviewStatus})
-                </option>
-              ))}
-            </select>
+          <section className="card">
+            <div className="section-heading">
+              <div>
+                <h2>Billing record</h2>
+                <p>Choose a tenant bill to review its details and settings.</p>
+              </div>
+              <span className={`status-chip ${isSent ? 'sent' : 'draft'}`}>
+                <span className="status-dot" aria-hidden="true" />
+                {review.reviewStatus || 'draft'}
+              </span>
+            </div>
+
+            <div className="bill-select">
+              <label className="field-label" htmlFor="bill-select">Select billing record</label>
+              <select id="bill-select" value={selectedId || ''} onChange={(e) => pickBill(e.target.value)}>
+                {bills.map((bill) => (
+                  <option key={bill.id} value={bill.id}>
+                    {tenantName(bill)}{bill.roomNumber ? ` (${bill.roomNumber})` : ''} — {fmtDateShort(bill.billingMonth)} ({bill.reviewStatus})
+                  </option>
+                ))}
+              </select>
+            </div>
 
             <div className="summary-grid">
+              <div className="summary-item primary">
+                <span className="summary-label">Total due</span>
+                <span className="summary-value">{peso(total)}</span>
+              </div>
               <div className="summary-item">
                 <span className="summary-label">Tenant</span>
                 <span className="summary-value">{tenantName(review)}</span>
@@ -247,33 +257,19 @@ export default function AdminBillReview() {
                 <span className="summary-label">Due date</span>
                 <span className="summary-value">{fmtDateShort(review.dueDate)}</span>
               </div>
-              <div className="summary-item">
-                <span className="summary-label">Total due</span>
-                <span className="summary-value">{peso(total)}</span>
-              </div>
             </div>
+          </section>
 
-            <span
-              className="review-status"
-              style={{
-                background: isSent ? '#fff1f1' : '#fff5e8',
-                color: isSent ? 'var(--a-red)' : 'var(--a-amber)',
-              }}
-            >
-              {review.reviewStatus || 'draft'}
-            </span>
-          </div>
-
-          <div className="card" id="billing-settings-card">
+          <section className="card" id="billing-settings-card">
             <div className="section-heading">
               <div>
-                <div className="section-title">Billing settings</div>
-                <div className="subheading">Set the grace period, daily penalty, and cut-off date for this bill.</div>
+                <h2>Billing settings</h2>
+                <p>Set the grace period, daily penalty, and cut-off date for this bill.</p>
               </div>
             </div>
 
             <div className="settings-grid">
-              <div>
+              <div className="field">
                 <label className="field-label" htmlFor="grace-period">Grace period (days)</label>
                 <input
                   id="grace-period"
@@ -284,7 +280,7 @@ export default function AdminBillReview() {
                   onChange={(e) => setGrace(e.target.value)}
                 />
               </div>
-              <div>
+              <div className="field">
                 <label className="field-label" htmlFor="penalty-per-day">Penalty per day (₱)</label>
                 <input
                   id="penalty-per-day"
@@ -295,7 +291,7 @@ export default function AdminBillReview() {
                   onChange={(e) => setPenaltyPerDay(e.target.value)}
                 />
               </div>
-              <div>
+              <div className="field">
                 <label className="field-label" htmlFor="cut-off-date">Cut-off date (optional)</label>
                 <input
                   id="cut-off-date"
@@ -306,30 +302,29 @@ export default function AdminBillReview() {
               </div>
             </div>
 
-            <div className="policy">
+            <div className="info-note">
               <strong>Automatic reminder policy</strong>
-              <br />
               Starts 7 days before the due date and sends daily at 9:00 AM (Asia/Manila). Reminders stop when the
               bill is paid or when the cut-off date is reached. Without a cut-off date, reminders continue until paid.
             </div>
 
-            <div className="actions">
+            <div className="card-actions end">
               <button className="btn btn-primary" type="button" onClick={saveSettings} disabled={busy === 'settings'}>
                 {busy === 'settings' ? 'Saving…' : 'Save billing settings'}
               </button>
             </div>
-          </div>
+          </section>
 
-          <div className="card" id="review-details-card">
+          <section className="card" id="review-details-card">
             <div className="section-heading">
               <div>
-                <div className="section-title">Review details</div>
-                <div className="subheading">Update the rent amount and appliance fees before sending.</div>
+                <h2>Review details</h2>
+                <p>Update the rent amount and appliance fees before sending.</p>
               </div>
             </div>
 
-            <div className="fee-row" style={{ paddingTop: 0, borderTop: 0 }}>
-              <div>
+            <div className="amount-grid">
+              <div className="field">
                 <label className="field-label" htmlFor="rent-amount-input">Rent amount</label>
                 <input
                   id="rent-amount-input"
@@ -340,27 +335,26 @@ export default function AdminBillReview() {
                   onChange={(e) => setRent(e.target.value)}
                 />
               </div>
-              <div>
+              <div className="field">
                 <label className="field-label" htmlFor="penalty-amount">Penalty</label>
                 <input id="penalty-amount" type="text" readOnly value={peso(livePenalty.amount)} />
               </div>
-              <div />
             </div>
 
             {isSent && (
-              <div className="warning-box" style={{ background: '#eef2ff', borderColor: '#c7d2fe', color: '#3730a3' }}>
-                ℹ️ <strong>Testing Mode:</strong> This bill has been marked as sent, but all editing and approval
-                features remain unlocked so you can test multiple times.
+              <div className="info-note">
+                <strong>Testing mode</strong>
+                This bill is marked as sent, but editing and approval stay unlocked so you can test multiple times.
               </div>
             )}
 
-            <div className="section-heading" style={{ marginTop: 18 }}>
+            <div className="section-heading sub">
               <div>
-                <div className="section-title">Additional appliance fees</div>
-                <div className="subheading">Enter the amount for each appliance fee.</div>
+                <h3>Additional appliance fees</h3>
+                <p>Enter the amount for each appliance fee.</p>
               </div>
               <button
-                className="btn btn-outline"
+                className="btn btn-outline btn-small"
                 type="button"
                 onClick={() => setFees((prev) => [...prev, { name: '', amount: 100, recurring: false }])}
               >
@@ -368,17 +362,11 @@ export default function AdminBillReview() {
               </button>
             </div>
 
-            <div className="fee-heading">
-              <span>Appliance name</span>
-              <span>Amount</span>
-              <span />
-            </div>
-
             <div className="fee-editor-list">
-              {fees.length === 0 && <div className="state">No appliance fees added yet.</div>}
+              {fees.length === 0 && <div className="fee-empty">No appliance fees added yet.</div>}
               {fees.map((fee, index) => (
                 <div className="fee-row" key={index}>
-                  <div className="fee-name-cell">
+                  <div className="fee-main">
                     <input
                       type="text"
                       value={fee.name}
@@ -404,24 +392,31 @@ export default function AdminBillReview() {
                       Recurring every month
                     </label>
                   </div>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={fee.amount}
-                    aria-label={`Appliance ${index + 1} amount`}
-                    onChange={(e) =>
-                      setFees((prev) =>
-                        prev.map((item, i) => (i === index ? { ...item, amount: Number(e.target.value) } : item))
-                      )
-                    }
-                  />
+                  <div className="fee-amount">
+                    <span className="fee-currency" aria-hidden="true">₱</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={fee.amount}
+                      aria-label={`Appliance ${index + 1} amount`}
+                      onChange={(e) =>
+                        setFees((prev) =>
+                          prev.map((item, i) => (i === index ? { ...item, amount: Number(e.target.value) } : item))
+                        )
+                      }
+                    />
+                  </div>
                   <button
                     type="button"
-                    className="btn btn-danger"
+                    className="btn-icon"
+                    aria-label={`Remove ${fee.name || 'appliance fee'}`}
+                    title="Remove appliance fee"
                     onClick={() => setFees((prev) => prev.filter((_, i) => i !== index))}
                   >
-                    Remove
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                    </svg>
                   </button>
                 </div>
               ))}
@@ -429,34 +424,35 @@ export default function AdminBillReview() {
 
             <div className="total-row">
               <span>Updated total</span>
-              <span>{peso(total)}</span>
+              <strong>{peso(total)}</strong>
             </div>
 
-            <div className="actions">
-              <button className="btn btn-primary" type="button" onClick={saveReview} disabled={busy === 'review'}>
-                {busy === 'review' ? 'Saving…' : 'Save review'}
-              </button>
-              <button className="btn btn-outline" type="button" onClick={approve} disabled={busy === 'approve'}>
-                {busy === 'approve' ? 'Sending…' : 'Approve & send'}
-              </button>
+            <div className="card-actions split">
               <button
-                className="btn btn-outline"
+                className="btn btn-ghost"
                 type="button"
                 onClick={resetDraft}
                 disabled={busy === 'reset'}
-                style={{ color: 'var(--a-muted)', borderColor: 'var(--a-line)' }}
                 title="Reset this bill back to draft status for clean re-testing"
               >
-                {busy === 'reset' ? 'Resetting…' : '↺ Reset to Draft'}
+                {busy === 'reset' ? 'Resetting…' : 'Reset to draft'}
               </button>
+              <div className="actions-end">
+                <button className="btn btn-secondary" type="button" onClick={saveReview} disabled={busy === 'review'}>
+                  {busy === 'review' ? 'Saving…' : 'Save review'}
+                </button>
+                <button className="btn btn-primary" type="button" onClick={approve} disabled={busy === 'approve'}>
+                  {busy === 'approve' ? 'Sending…' : 'Approve & send'}
+                </button>
+              </div>
             </div>
-          </div>
+          </section>
 
-          <div className="card">
+          <section className="card">
             <div className="section-heading">
               <div>
-                <div className="section-title">Current bill lines</div>
-                <div className="subheading">Water, electricity, and Wi‑Fi are included in rent.</div>
+                <h2>Bill preview</h2>
+                <p>Water, electricity, and Wi‑Fi are included in rent.</p>
               </div>
             </div>
 
@@ -479,7 +475,12 @@ export default function AdminBillReview() {
                 </div>
               ))}
             </div>
-          </div>
+
+            <div className="total-row">
+              <span>Bill total</span>
+              <strong>{peso(total)}</strong>
+            </div>
+          </section>
         </>
       )}
     </div>

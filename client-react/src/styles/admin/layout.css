@@ -92,27 +92,10 @@ width: var(--a-sidebar-width);
 .admin-layout .sidebar-brand {
 display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 6px 18px;
+  padding: 4px 10px 18px;
   text-decoration: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.16);
   flex-shrink: 0;
-}
-
-.admin-layout .sidebar-brand-logo {
-width: 44px;
-  height: 44px;
-  min-width: 44px;
-  background: #ffffff;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 800;
-  color: var(--a-sidebar-purple);
-  letter-spacing: 0.5px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
 .admin-layout .sidebar-brand-info {
@@ -313,6 +296,13 @@ display: flex;
   gap: 12px;
 }
 
+.admin-layout .header-page-title {
+font-size: 15px;
+  font-weight: 700;
+  color: var(--a-ink-primary);
+  letter-spacing: -0.01em;
+}
+
 .admin-layout .sidebar-toggle-btn {
 display: none;
   background: transparent;
@@ -375,43 +365,45 @@ position: absolute;
 .admin-layout .header-profile-chip {
 display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 14px 6px 8px;
-  background: #ffffff;
+  gap: 9px;
+  padding: 4px 6px 4px 4px;
+  background: transparent;
   text-decoration: none;
-  border-radius: 30px;
-  border: 1px solid #ede7f6;
-  transition: all 0.18s ease;
+  border-radius: 24px;
+  transition: background-color 0.15s ease;
 }
 
 .admin-layout .header-profile-chip:hover {
-background-color: #faf8fd;
-  border-color: #d8cde9;
+background-color: rgba(117, 74, 186, 0.07);
 }
 
 .admin-layout .header-avatar-circle {
 width: 30px;
   height: 30px;
+  min-width: 30px;
   border-radius: 50%;
-  border: 1.5px solid var(--a-sidebar-purple);
-  color: var(--a-sidebar-purple);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fcfaff;
+  background: linear-gradient(135deg, var(--a-sidebar-purple) 0%, #9f6fe8 100%);
+  font-size: 11px;
+  font-weight: 800;
 }
 
 .admin-layout .header-avatar-circle svg {
-width: 17px;
-  height: 17px;
+width: 16px;
+  height: 16px;
 }
 
 .admin-layout .header-user-name {
 font-size: 13px;
   font-weight: 700;
   color: var(--a-ink-primary);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 main.app-main {
@@ -525,24 +517,37 @@ background: #e9e3f5;
 }
 
 .app-footer {
-padding: 20px 20px 28px;
-  text-align: center;
+display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 24px;
   margin-top: auto;
-  border-top: 1px solid rgba(117, 74, 186, 0.08);
-}
-
-.footer-title {
-font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  color: var(--a-ink-secondary);
-  text-transform: uppercase;
-  margin-bottom: 3px;
-}
-
-.footer-sub {
-font-size: 11.5px;
+  background: var(--a-header-bg);
+  border-top: 1px solid var(--a-header-border);
+  font-size: 11px;
   color: var(--a-ink-muted);
+  flex-shrink: 0;
+}
+
+.app-footer .footer-brand {
+font-weight: 700;
+  color: var(--a-sidebar-purple);
+}
+
+.app-footer .footer-status {
+display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.app-footer .footer-status-dot {
+width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
 }
 
 @media (max-width: 992px) {
@@ -557,6 +562,13 @@ position: fixed;
 left: 0;
 }
 
+.admin-layout .sidebar-backdrop {
+position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 99;
+}
+
 .admin-layout .sidebar-toggle-btn {
 display: inline-flex;
 }
@@ -568,6 +580,35 @@ padding: 0 16px;
 .admin-layout main.app-main {
 padding: 18px 16px 36px;
 }
+
+.admin-layout .app-footer {
+padding: 10px 16px;
+}
+}
+
+@media (max-width: 600px) {
+  .admin-layout .header-user-name {
+    display: none;
+  }
+
+  .admin-layout .header-page-title {
+    font-size: 14px;
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-layout .app-footer {
+    font-size: 10px;
+    gap: 8px;
+  }
+
+  .admin-layout .app-footer > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* Printing an admin page drops the sidebar, header and footer so the page
