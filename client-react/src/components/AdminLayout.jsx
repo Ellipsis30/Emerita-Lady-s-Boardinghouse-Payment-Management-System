@@ -28,7 +28,7 @@ const GROUPS = [
     ],
   },
   {
-    title: 'PAYMENTS AND RECIEPTS',
+    title: 'PAYMENTS AND RECEIPTS',
     links: [
       { page: 'transactions', to: '/admin/transactions', label: 'Transactions', title: 'Transactions', area: 'payments',
         icon: <><rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" /></> },
@@ -41,7 +41,7 @@ const GROUPS = [
   {
     title: 'REPORTS & LOGS',
     links: [
-      { page: 'reports', to: '/admin/reports', label: 'REPORTS', title: 'Reports', area: 'reports',
+      { page: 'reports', to: '/admin/reports', label: 'Reports', title: 'Reports', area: 'reports',
         icon: <><line x1="18" y1="20" x2="18" y2="10" /><line x1="12" y1="20" x2="12" y2="4" /><line x1="6" y1="20" x2="6" y2="14" /></> },
       { page: 'audit-log', to: '/admin/audit-log', label: 'Audit Log', title: 'Audit Log', area: 'audit',
         icon: <><line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" /><line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" /></> },
@@ -155,12 +155,26 @@ export default function AdminLayout() {
     return path !== '/admin/dashboard' || location.hash !== '#manual-payment';
   };
 
+  const allLinks = GROUPS.flatMap((group) => group.links);
+  const pageTitle =
+    allLinks.find((link) => isActive(link))?.title ||
+    (location.pathname === '/admin/notifications' ? 'Notifications' : 'Admin Portal');
+
+  const displayName = admin?.fullName || 'Administrator';
+  const initials =
+    displayName
+      .split(/[^A-Za-z]+/)
+      .filter(Boolean)
+      .map((word) => word[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase() || 'AD';
+
   return (
     <div className="admin-layout">
       <RateLimitBanner />
       <aside className={`app-sidebar${sidebarOpen ? ' sidebar-open' : ''}`} aria-label="Admin Sidebar Navigation">
         <Link to="/admin/dashboard" className="sidebar-brand" title="Emerita Admin Portal">
-          <div className="sidebar-brand-logo"><span>(LOGO)</span></div>
           <div className="sidebar-brand-info">
             <div className="sidebar-brand-name">EMERITA LADIES' BOARDING HOUSE</div>
             <div className="sidebar-brand-badge">ADMIN PANEL</div>
@@ -201,6 +215,10 @@ export default function AdminLayout() {
         </div>
       </aside>
 
+      {sidebarOpen && (
+        <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} aria-hidden="true" />
+      )}
+
       <div className="main-wrapper">
         <header className="top-header" aria-label="Admin Top Bar">
           <div className="top-header-left">
@@ -215,6 +233,7 @@ export default function AdminLayout() {
                 <line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="18" x2="21" y2="18" />
               </svg>
             </button>
+            <span className="header-page-title">{pageTitle}</span>
           </div>
 
           <div className="top-header-right">
@@ -231,15 +250,8 @@ export default function AdminLayout() {
             </Link>
 
             <Link to="/admin/users" className="header-profile-chip" title="User Management">
-              <div className="header-avatar-circle">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M6 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
-                </svg>
-              </div>
-              <span className="header-user-name">
-                {(admin?.fullName || '(E.G MALOLOT, CEREN HOPE)').toUpperCase()}
-              </span>
+              <div className="header-avatar-circle">{initials}</div>
+              <span className="header-user-name">{displayName}</span>
             </Link>
           </div>
         </header>
@@ -249,9 +261,13 @@ export default function AdminLayout() {
         </main>
 
         <footer className="app-footer">
-          <div className="footer-title">FOOTER</div>
-          <div className="footer-sub">
-            Emerita Lady's Boardinghouse Payment Management System &bull; Admin Portal &copy; 2026
+          <span>
+            © 2026 <span className="footer-brand">Emerita Lady's Boardinghouse</span> Payment Management
+            System. All rights reserved.
+          </span>
+          <div className="footer-status">
+            <span className="footer-status-dot" />
+            System Online
           </div>
         </footer>
       </div>

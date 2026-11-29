@@ -43,11 +43,13 @@ function Pagination({ page, pages, onChange }) {
   return (
     <div className="pagination">
       <button className="page-btn" type="button" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        ← Prev
+        Prev
       </button>
-      <span className="page-info">Page {page} of {pages}</span>
+      <span className="page-info">
+        Page {page} of {pages}
+      </span>
       <button className="page-btn" type="button" disabled={page >= pages} onClick={() => onChange(page + 1)}>
-        Next →
+        Next
       </button>
     </div>
   );
@@ -151,212 +153,226 @@ export default function AdminAuditLog() {
 
   return (
     <div className="admin-audit-log">
-      <h1>Audit Log</h1>
-      <p className="page-subtitle">
-        Read-only, time-stamped record of all tenant and landlady activity. Newest entries first.
-      </p>
-
-      <div className="log-tabs" role="tablist" aria-label="Audit log views">
-        <button
-          className={`log-tab${tab === 'activity' ? ' is-active' : ''}`}
-          type="button"
-          role="tab"
-          aria-selected={tab === 'activity'}
-          onClick={() => switchTab('activity')}
-        >
-          Activity log
-        </button>
-        <button
-          className={`log-tab${tab === 'access' ? ' is-active' : ''}`}
-          type="button"
-          role="tab"
-          aria-selected={tab === 'access'}
-          onClick={() => switchTab('access')}
-        >
-          Access attempts
-        </button>
-      </div>
-
-      {alert && <div className="alert" role="alert">{alert.message}</div>}
-
-      {tab === 'activity' && (
-        <div>
-          <div className="filter-bar" role="search" aria-label="Filter audit log">
-            <div className="filter-group search-group">
-              <label htmlFor="input-search">Search</label>
-              <input
-                id="input-search"
-                type="search"
-                placeholder="Tenant or admin name, action, description…"
-                autoComplete="off"
-                value={filters.search}
-                onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
-                onKeyDown={(e) => e.key === 'Enter' && loadLogs(1)}
-              />
-            </div>
-            <div className="filter-group">
-              <label htmlFor="input-actor">Admin / Actor</label>
-              <select
-                id="input-actor"
-                value={filters.actor}
-                onChange={(e) => setFilters((prev) => ({ ...prev, actor: e.target.value }))}
-              >
-                <option value="">All admins</option>
-                {actors.map((actor) => (
-                  <option key={actor.id} value={actor.id}>{actor.name}</option>
-                ))}
-              </select>
-            </div>
-            <div className="filter-group">
-              <label htmlFor="input-action">Action</label>
-              <select
-                id="input-action"
-                value={filters.action}
-                onChange={(e) => setFilters((prev) => ({ ...prev, action: e.target.value }))}
-              >
-                <option value="">All actions</option>
-                {actions.map((action) => (
-                  <option key={action} value={action}>{action}</option>
-                ))}
-              </select>
-            </div>
-            <div className="filter-group">
-              <label htmlFor="input-from">From</label>
-              <input
-                id="input-from"
-                type="date"
-                value={filters.from}
-                onChange={(e) => setFilters((prev) => ({ ...prev, from: e.target.value }))}
-              />
-            </div>
-            <div className="filter-group">
-              <label htmlFor="input-to">To</label>
-              <input
-                id="input-to"
-                type="date"
-                value={filters.to}
-                onChange={(e) => setFilters((prev) => ({ ...prev, to: e.target.value }))}
-              />
-            </div>
-            <button className="btn-filter" type="button" onClick={() => loadLogs(1)}>Apply</button>
-            <button className="btn-reset" type="button" onClick={resetFilters}>Reset</button>
+      <section className="card audit-panel">
+        <div className="audit-head">
+          <p className="audit-intro">Read-only, time-stamped record of tenant and landlady activity.</p>
+          <div className="log-tabs" role="tablist" aria-label="Audit log views">
+            <button
+              className={`log-tab${tab === 'activity' ? ' is-active' : ''}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === 'activity'}
+              onClick={() => switchTab('activity')}
+            >
+              Activity log
+            </button>
+            <button
+              className={`log-tab${tab === 'access' ? ' is-active' : ''}`}
+              type="button"
+              role="tab"
+              aria-selected={tab === 'access'}
+              onClick={() => switchTab('access')}
+            >
+              Access attempts
+            </button>
           </div>
+        </div>
 
-          {logsLoading && <div className="state-box">Loading activity log…</div>}
-          {!logsLoading && logs?.rows.length === 0 && (
-            <div className="state-box">No log entries match your filters.</div>
-          )}
+        {alert && <div className="audit-alert" role="alert">{alert.message}</div>}
 
-          {!logsLoading && logs && logs.rows.length > 0 && (
-            <>
-              <div className="summary-bar">
-                <span>{logs.total.toLocaleString()} log entr{logs.total === 1 ? 'y' : 'ies'}</span>
+        {tab === 'activity' && (
+          <>
+            <div className="audit-toolbar" role="search" aria-label="Filter audit log">
+              <div className="toolbar-row">
+                <div className="filter-group search-group">
+                  <label htmlFor="input-search">Search</label>
+                  <input
+                    id="input-search"
+                    type="search"
+                    placeholder="Tenant or admin name, action, description…"
+                    autoComplete="off"
+                    value={filters.search}
+                    onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
+                    onKeyDown={(e) => e.key === 'Enter' && loadLogs(1)}
+                  />
+                </div>
+                <div className="toolbar-actions">
+                  <button className="btn-apply" type="button" onClick={() => loadLogs(1)}>Apply</button>
+                  <button className="btn-reset" type="button" onClick={resetFilters}>Reset</button>
+                </div>
               </div>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Timestamp</th>
-                      <th>Name</th>
-                      <th>Role</th>
-                      <th>Action</th>
-                      <th>Description</th>
-                      <th>IP Address</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {logs.rows.map((log) => {
-                      const role = log.actor?.role || (log.actor?.type === 'tenant' ? 'Tenant' : 'Admin');
-                      return (
-                        <tr key={log.id || log._id}>
-                          <Timestamp iso={log.createdAt} />
-                          <td><span>{log.actor?.name || 'Unknown'}</span></td>
+              <div className="toolbar-row toolbar-fields">
+                <div className="filter-group">
+                  <label htmlFor="input-actor">Admin / Actor</label>
+                  <select
+                    id="input-actor"
+                    value={filters.actor}
+                    onChange={(e) => setFilters((prev) => ({ ...prev, actor: e.target.value }))}
+                  >
+                    <option value="">All admins</option>
+                    {actors.map((actor) => (
+                      <option key={actor.id} value={actor.id}>{actor.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="filter-group">
+                  <label htmlFor="input-action">Action</label>
+                  <select
+                    id="input-action"
+                    value={filters.action}
+                    onChange={(e) => setFilters((prev) => ({ ...prev, action: e.target.value }))}
+                  >
+                    <option value="">All actions</option>
+                    {actions.map((action) => (
+                      <option key={action} value={action}>{action}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="filter-group">
+                  <label htmlFor="input-from">From</label>
+                  <input
+                    id="input-from"
+                    type="date"
+                    value={filters.from}
+                    onChange={(e) => setFilters((prev) => ({ ...prev, from: e.target.value }))}
+                  />
+                </div>
+                <div className="filter-group">
+                  <label htmlFor="input-to">To</label>
+                  <input
+                    id="input-to"
+                    type="date"
+                    value={filters.to}
+                    onChange={(e) => setFilters((prev) => ({ ...prev, to: e.target.value }))}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {logsLoading && <div className="state-box">Loading activity log…</div>}
+            {!logsLoading && logs?.rows.length === 0 && (
+              <div className="state-box">No log entries match your filters.</div>
+            )}
+
+            {!logsLoading && logs && logs.rows.length > 0 && (
+              <>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Timestamp</th>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                        <th>Description</th>
+                        <th>IP Address</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {logs.rows.map((log) => {
+                        const role = log.actor?.role || (log.actor?.type === 'tenant' ? 'Tenant' : 'Admin');
+                        return (
+                          <tr key={log.id || log._id}>
+                            <Timestamp iso={log.createdAt} />
+                            <td><span>{log.actor?.name || 'Unknown'}</span></td>
+                            <td>
+                              <span className={`actor-type ${role.toLowerCase()}`}>{role}</span>
+                            </td>
+                            <td>
+                              <span className={`action-chip ${actionChipClass(log.action)}`}>
+                                {log.action || '—'}
+                              </span>
+                            </td>
+                            <td className="description">{log.description || '—'}</td>
+                            <td className="ip">{log.ipAddress || '—'}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="audit-foot">
+                  <span className="audit-count">
+                    {logs.total.toLocaleString()} log entr{logs.total === 1 ? 'y' : 'ies'}
+                  </span>
+                  <Pagination page={logs.page} pages={logs.pages} onChange={loadLogs} />
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {tab === 'access' && (
+          <>
+            <div className="audit-toolbar" role="search" aria-label="Filter access attempts">
+              <div className="toolbar-row">
+                <div className="filter-group">
+                  <label htmlFor="input-result">Result</label>
+                  <select id="input-result" value={result} onChange={(e) => setResult(e.target.value)}>
+                    <option value="">All attempts</option>
+                    <option value="success">Successful</option>
+                    <option value="failed">Failed</option>
+                  </select>
+                </div>
+                <div className="toolbar-actions">
+                  <button className="btn-apply" type="button" onClick={() => loadAttempts(1)}>Apply</button>
+                </div>
+              </div>
+            </div>
+
+            {attemptsLoading && <div className="state-box">Loading access attempts…</div>}
+            {!attemptsLoading && attempts?.rows.length === 0 && (
+              <div className="state-box">No access attempts match your filters.</div>
+            )}
+
+            {!attemptsLoading && attempts && attempts.rows.length > 0 && (
+              <>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Timestamp</th>
+                        <th>Who</th>
+                        <th>Identifier used</th>
+                        <th>Result</th>
+                        <th>Reason</th>
+                        <th>IP Address</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {attempts.rows.map((attempt, index) => (
+                        <tr key={attempt.id || attempt._id || index}>
+                          <Timestamp iso={attempt.attemptedAt} />
                           <td>
-                            <span className={`actor-type ${role.toLowerCase()}`}>{role}</span>
-                          </td>
-                          <td>
-                            <span className={`action-chip ${actionChipClass(log.action)}`}>
-                              {log.action || '—'}
+                            <span>{attempt.actor?.name || 'Unknown'}</span>
+                            <span className={`actor-type ${attempt.actorType}`}>
+                              {attempt.actorType === 'landlady' ? 'admin' : 'tenant'}
                             </span>
                           </td>
-                          <td className="description">{log.description || '—'}</td>
-                          <td className="ip">{log.ipAddress || '—'}</td>
+                          <td className="target">{attempt.identifierUsed || '—'}</td>
+                          <td>
+                            <span className={`result-badge ${attempt.isSuccessful ? 'success' : 'failed'}`}>
+                              {attempt.isSuccessful ? 'Successful' : 'Failed'}
+                            </span>
+                          </td>
+                          <td className="description">{attempt.failureReason || '—'}</td>
+                          <td className="ip">{attempt.ipAddress || '—'}</td>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              <Pagination page={logs.page} pages={logs.pages} onChange={loadLogs} />
-            </>
-          )}
-        </div>
-      )}
-
-      {tab === 'access' && (
-        <div>
-          <div className="filter-bar" role="search" aria-label="Filter access attempts">
-            <div className="filter-group">
-              <label htmlFor="input-result">Result</label>
-              <select id="input-result" value={result} onChange={(e) => setResult(e.target.value)}>
-                <option value="">All attempts</option>
-                <option value="success">Successful</option>
-                <option value="failed">Failed</option>
-              </select>
-            </div>
-            <button className="btn-filter" type="button" onClick={() => loadAttempts(1)}>Apply</button>
-          </div>
-
-          {attemptsLoading && <div className="state-box">Loading access attempts…</div>}
-          {!attemptsLoading && attempts?.rows.length === 0 && (
-            <div className="state-box">No access attempts match your filters.</div>
-          )}
-
-          {!attemptsLoading && attempts && attempts.rows.length > 0 && (
-            <>
-              <div className="summary-bar">
-                <span>{attempts.total.toLocaleString()} access attempt{attempts.total === 1 ? '' : 's'}</span>
-              </div>
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Timestamp</th>
-                      <th>Who</th>
-                      <th>Identifier used</th>
-                      <th>Result</th>
-                      <th>Reason</th>
-                      <th>IP Address</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {attempts.rows.map((attempt, index) => (
-                      <tr key={attempt.id || attempt._id || index}>
-                        <Timestamp iso={attempt.attemptedAt} />
-                        <td>
-                          <span>{attempt.actor?.name || 'Unknown'}</span>
-                          <span className={`actor-type ${attempt.actorType}`}>
-                            {attempt.actorType === 'landlady' ? 'admin' : 'tenant'}
-                          </span>
-                        </td>
-                        <td className="target">{attempt.identifierUsed || '—'}</td>
-                        <td>
-                          <span className={`result-badge ${attempt.isSuccessful ? 'success' : 'failed'}`}>
-                            {attempt.isSuccessful ? 'Successful' : 'Failed'}
-                          </span>
-                        </td>
-                        <td className="description">{attempt.failureReason || '—'}</td>
-                        <td className="ip">{attempt.ipAddress || '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <Pagination page={attempts.page} pages={attempts.pages} onChange={loadAttempts} />
-            </>
-          )}
-        </div>
-      )}
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="audit-foot">
+                  <span className="audit-count">
+                    {attempts.total.toLocaleString()} access attempt{attempts.total === 1 ? '' : 's'}
+                  </span>
+                  <Pagination page={attempts.page} pages={attempts.pages} onChange={loadAttempts} />
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </section>
     </div>
   );
 }
