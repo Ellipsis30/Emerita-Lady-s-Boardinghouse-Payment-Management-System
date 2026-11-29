@@ -2,6 +2,7 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const Landlady = require("../models/Landlady");
 const LandladyLoginAttempt = require("../models/LandladyLoginAttempt");
+const RevokedToken = require("../models/RevokedToken");
 const logActivity = require("../utils/logActivity");
 
 // Every login attempt is recorded, including failures. Never let an audit
@@ -90,6 +91,45 @@ exports.login = async (req, res) => {
   }
 };
 
-exports.logout = (req, res) => {
-  res.status(200).json({ message: "Logout successful." });
+exports.logout = async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization || req.headers.Authorization;
+
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return res.status(401).json({ message: "No token provided. Please log in." });
+    }
+
+    const token = authHeader.split(" ")[1];
+
+    let decoded;
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
+    } catch (err) {
+      if (err.name === "TokenExpiredError") {
+        return res.status(401).json({ message: "Session expired. Please log in again." });
+      }
+      return res.status(401).json({ message: "Invalid token. Please log in again." });
+    }
+
+    if (decoded.role !== "landlady") {
+      return res.status(403).json({ message: "Access denied. Landlady account required." });
+    }
+
+    if (!decoded.exp) {
+      return res.status(401).json({ message: "Token is missing an expiration claim." });
+    }
+
+    const expiresAt = new Date(decoded.exp * 1000);
+
+    await RevokedToken.updateOne(
+      { token },
+      { $setOnInsert: { token, expiresAt } },
+      { upsert: true }
+    );
+
+    return res.status(200).json({ message: "Logout successful." });
+  } catch (err) {
+    console.error("[LANDLADY LOGOUT ERROR]", err);
+    return res.status(500).json({ message: "Server error during logout." });
+  }
 };
