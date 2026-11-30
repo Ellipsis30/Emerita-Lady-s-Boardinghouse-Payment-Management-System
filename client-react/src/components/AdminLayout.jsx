@@ -160,7 +160,7 @@ export default function AdminLayout() {
       <RateLimitBanner />
       <aside className={`app-sidebar${sidebarOpen ? ' sidebar-open' : ''}`} aria-label="Admin Sidebar Navigation">
         <Link to="/admin/dashboard" className="sidebar-brand" title="Emerita Admin Portal">
-          <div className="sidebar-brand-logo"><span>(LOGO)</span></div>
+
           <div className="sidebar-brand-info">
             <div className="sidebar-brand-name">EMERITA LADIES' BOARDING HOUSE</div>
             <div className="sidebar-brand-badge">ADMIN PANEL</div>
