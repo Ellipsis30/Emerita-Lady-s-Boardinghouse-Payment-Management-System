@@ -81,14 +81,43 @@ exports.listTransactions = async (req, res) => {
     // ── 2. Fetch Paginated Records with Tenant, Billing, Unit Populated ─────────
     const payments = await Payment.find(queryFilter)
       .populate("tenant", "firstName lastName email contactNumber")
-      .populate("billing", "billingMonth dueDate rentAmount status")
+      .populate("billing", "billingMonth dueDate rentAmount utilityCharges applianceFees status")
       .populate("unit", "unitNumber roomType status monthlyRent")
       .sort({ createdAt: -1, _id: -1 })
       .skip((pageNum - 1) * limitNum)
       .limit(limitNum)
       .lean();
 
-    // ── 3. Fetch Locked Units Overview (Reservation Deposits Lock Status) ───────
+    // ── 3. Bill totals for the receipt details shown beside each payment ───────
+    // Same total formula as GET /manual-payments/unpaid-bills; remaining is the
+    // bill's current unpaid balance after all approved payments.
+    const billingIds = payments.map((p) => p.billing && p.billing._id).filter(Boolean);
+    const paidRows = billingIds.length
+      ? await Payment.aggregate([
+          { $match: { billing: { $in: billingIds }, status: "approved" } },
+          { $group: { _id: "$billing", paid: { $sum: "$amount" } } },
+        ])
+      : [];
+    const paidByBilling = new Map(paidRows.map((row) => [String(row._id), row.paid]));
+
+    const billDetail = (billing) => {
+      if (!billing) return null;
+      const totalDue =
+        billing.rentAmount +
+        (billing.utilityCharges || []).reduce((sum, u) => sum + (u.amount || 0), 0) +
+        (billing.applianceFees || []).reduce((sum, a) => sum + (a.amount || 0), 0);
+      const paid = paidByBilling.get(String(billing._id)) || 0;
+      return {
+        id: billing._id,
+        billingMonth: billing.billingMonth,
+        dueDate: billing.dueDate,
+        totalDue,
+        paid,
+        remainingBalance: Math.max(0, totalDue - paid),
+      };
+    };
+
+    // ── 4. Fetch Locked Units Overview (Reservation Deposits Lock Status) ───────
     // Units whose status is "locked" by reservation
     const lockedUnits = await Unit.find({ status: "locked" })
       .select("unitNumber roomType monthlyRent status")

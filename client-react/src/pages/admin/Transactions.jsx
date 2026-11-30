@@ -12,6 +12,107 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+const LineIcon = ({ children, size = 16, className = '' }) => (
+  <svg
+    className={`tx-icon${className ? ` ${className}` : ''}`}
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+
+const ICONS = {
+  qrGrid: (
+    <>
+      <rect x="3" y="3" width="7" height="7" />
+      <rect x="14" y="3" width="7" height="7" />
+      <rect x="14" y="14" width="7" height="7" />
+      <rect x="3" y="14" width="7" height="7" />
+    </>
+  ),
+  smartphone: (
+    <>
+      <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+      <line x1="12" y1="18" x2="12.01" y2="18" />
+    </>
+  ),
+  save: (
+    <>
+      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+      <polyline points="17 21 17 13 7 13 7 21" />
+      <polyline points="7 3 7 8 15 8" />
+    </>
+  ),
+  refresh: (
+    <>
+      <polyline points="23 4 23 10 17 10" />
+      <polyline points="1 20 1 14 7 14" />
+      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+    </>
+  ),
+  checkCircle: (
+    <>
+      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+      <polyline points="22 4 12 14.01 9 11.01" />
+    </>
+  ),
+  receipt: (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <polyline points="14 2 14 8 20 8" />
+      <line x1="16" y1="13" x2="8" y2="13" />
+      <line x1="16" y1="17" x2="8" y2="17" />
+    </>
+  ),
+  banknote: (
+    <>
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <line x1="6" y1="12" x2="6.01" y2="12" />
+      <line x1="18" y1="12" x2="18.01" y2="12" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </>
+  ),
+  unlock: (
+    <>
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+    </>
+  ),
+  search: (
+    <>
+      <circle cx="11" cy="11" r="8" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="12 6 12 12 16 14" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
+    </>
+  ),
+};
+
 function Pagination({ page, pages, total, onChange }) {
   if (pages <= 1) return null;
   const from = (page - 1) * LIMIT + 1;
@@ -130,7 +231,10 @@ function QrSettingsModal({ onClose, onSaved }) {
   return (
     <div className="modal-backdrop open" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal-card">
-        <div className="modal-title">📱 Manage GCash / Maya QR Codes</div>
+        <div className="modal-title modal-title-row">
+          <LineIcon size={18}>{ICONS.smartphone}</LineIcon>
+          <span>Manage GCash / Maya QR Codes</span>
+        </div>
         <div className="modal-sub">Upload QR codes so tenants can scan and pay directly from their phones.</div>
 
         {status && (
@@ -212,7 +316,8 @@ function QrSettingsModal({ onClose, onSaved }) {
           <div className="modal-footer">
             <button type="button" className="btn-outline" onClick={onClose}>Close</button>
             <button type="submit" className="btn-primary" disabled={saving}>
-              {saving ? 'Saving…' : '💾 Save QR Settings'}
+              <LineIcon size={15}>{ICONS.save}</LineIcon>
+              <span>{saving ? 'Saving…' : 'Save QR Settings'}</span>
             </button>
           </div>
         </form>
@@ -287,8 +392,9 @@ function PendingApprovals({ showAlert, onReviewed }) {
                   : 'Nothing waiting. Tenant receipts show up here as soon as they send one.'}
             </div>
           </div>
-          <button type="button" className="btn-outline" style={{ padding: '5px 12px', fontSize: 12 }} onClick={load}>
-            🔄 Refresh
+          <button type="button" className="btn-outline btn-sm" onClick={load}>
+            <LineIcon size={14}>{ICONS.refresh}</LineIcon>
+            <span>Refresh</span>
           </button>
         </div>
         <div className="table-wrapper">
@@ -310,7 +416,9 @@ function PendingApprovals({ showAlert, onReviewed }) {
                 <tr>
                   <td colSpan={8}>
                     <div className="state-box">
-                      <div className="icon">✅</div>
+                      <div className="icon">
+                        <LineIcon size={32}>{ICONS.checkCircle}</LineIcon>
+                      </div>
                       <div className="ttl">No payments waiting</div>
                       <div className="msg">Tenant receipts appear here for approval.</div>
                     </div>
@@ -330,9 +438,9 @@ function PendingApprovals({ showAlert, onReviewed }) {
                     <td>
                       <strong>{item.tenant?.name || 'Tenant'}</strong>
                       <br />
-                      <span style={{ fontSize: 11, color: 'var(--a-muted)' }}>{item.tenant?.email || ''}</span>
+                      <span className="cell-sub">{item.tenant?.email || ''}</span>
                     </td>
-                    <td><strong style={{ color: 'var(--a-teal)' }}>{peso(item.amount)}</strong></td>
+                    <td><strong className="cell-amount">{peso(item.amount)}</strong></td>
                     <td><span className={`status-pill ${item.method}`}>{item.method}</span></td>
                     <td style={{ textTransform: 'capitalize' }}>
                       {item.type}{month ? ` · ${month}` : ''}
@@ -340,9 +448,12 @@ function PendingApprovals({ showAlert, onReviewed }) {
                     <td>{fmtDateShort(item.createdAt)}</td>
                     <td>
                       {src ? (
-                        <a className="btn-receipt" href={src} target="_blank" rel="noopener noreferrer">🧾 View</a>
+                        <a className="btn-receipt" href={src} target="_blank" rel="noopener noreferrer">
+                          <LineIcon size={14}>{ICONS.receipt}</LineIcon>
+                          <span>View</span>
+                        </a>
                       ) : (
-                        <span style={{ fontSize: 11, color: 'var(--a-muted)' }}>
+                        <span className="cell-sub">
                           {item.method === 'cash' ? 'Cash notice' : 'No receipt'}
                         </span>
                       )}
@@ -350,8 +461,7 @@ function PendingApprovals({ showAlert, onReviewed }) {
                     <td>
                       <button
                         type="button"
-                        className="btn-primary"
-                        style={{ padding: '5px 12px', fontSize: 12 }}
+                        className="btn-primary btn-sm"
                         onClick={() => setReview(item)}
                       >
                         Review
@@ -440,8 +550,7 @@ function PendingApprovals({ showAlert, onReviewed }) {
                 </button>
                 <button
                   type="button"
-                  className="btn-outline"
-                  style={{ color: '#991b1b', borderColor: '#f3c9cd' }}
+                  className="btn-outline btn-danger-outline"
                   onClick={() => reviewPayment('rejected')}
                   disabled={busy}
                 >
@@ -547,13 +656,8 @@ export default function AdminTransactions() {
             Maya
           </span>
           <button type="button" className="btn-qr" onClick={() => setQrOpen(true)}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="3" width="7" height="7" />
-              <rect x="14" y="3" width="7" height="7" />
-              <rect x="14" y="14" width="7" height="7" />
-              <rect x="3" y="14" width="7" height="7" />
-            </svg>
-            Manage GCash / Maya QRs
+            <LineIcon size={18}>{ICONS.qrGrid}</LineIcon>
+            <span>Manage GCash / Maya QRs</span>
           </button>
         </div>
       </div>
@@ -564,19 +668,25 @@ export default function AdminTransactions() {
 
       <div className="metric-grid">
         <div className="metric-card teal">
-          <div className="metric-icon">💵</div>
+          <div className="metric-icon">
+            <LineIcon size={18}>{ICONS.banknote}</LineIcon>
+          </div>
           <div className="metric-val">{peso(summary.filteredTotalAmount || 0)}</div>
           <div className="metric-lbl">Total Filtered Amount</div>
           <div className="metric-sub">{summary.filteredCount || 0} verified transactions</div>
         </div>
         <div className="metric-card slate">
-          <div className="metric-icon">🧾</div>
+          <div className="metric-icon">
+            <LineIcon size={18}>{ICONS.receipt}</LineIcon>
+          </div>
           <div className="metric-val">{Number(summary.filteredCount || 0).toLocaleString()}</div>
           <div className="metric-lbl">Total Records Found</div>
           <div className="metric-sub">Page {page} of {pagination.totalPages || 1}</div>
         </div>
         <div className="metric-card amber">
-          <div className="metric-icon">🔒</div>
+          <div className="metric-icon">
+            <LineIcon size={18}>{ICONS.lock}</LineIcon>
+          </div>
           <div className="metric-val">{data?.depositLockRecords?.lockedUnitsCount ?? locked.length}</div>
           <div className="metric-lbl">Locked Reservation Units</div>
           <div className="metric-sub">Holding deposits active</div>
@@ -625,7 +735,10 @@ export default function AdminTransactions() {
           </div>
         </div>
         <div className="filter-actions">
-          <button className="btn-primary" type="button" onClick={() => load(1)}>🔎 Apply Filters</button>
+          <button className="btn-primary" type="button" onClick={() => load(1)}>
+            <LineIcon size={15}>{ICONS.search}</LineIcon>
+            <span>Apply Filters</span>
+          </button>
           <button className="btn-outline" type="button" onClick={reset}>Reset</button>
         </div>
       </div>
@@ -636,8 +749,9 @@ export default function AdminTransactions() {
             <div className="table-title">Verified Transactions</div>
             <div className="table-desc">All approved tenant payments across all channels</div>
           </div>
-          <button className="btn-outline" style={{ padding: '5px 12px', fontSize: 12 }} type="button" onClick={() => load(page)}>
-            🔄 Refresh
+          <button className="btn-outline btn-sm" type="button" onClick={() => load(page)}>
+            <LineIcon size={14}>{ICONS.refresh}</LineIcon>
+            <span>Refresh</span>
           </button>
         </div>
         <div className="table-wrapper">
@@ -659,7 +773,9 @@ export default function AdminTransactions() {
                 <tr>
                   <td colSpan={8}>
                     <div className="state-box">
-                      <div className="icon">⏳</div>
+                      <div className="icon">
+                        <LineIcon size={32}>{ICONS.clock}</LineIcon>
+                      </div>
                       <div className="ttl">Loading verified transactions…</div>
                     </div>
                   </td>
@@ -669,7 +785,9 @@ export default function AdminTransactions() {
                 <tr>
                   <td colSpan={8}>
                     <div className="state-box">
-                      <div className="icon">🔎</div>
+                      <div className="icon">
+                        <LineIcon size={32}>{ICONS.search}</LineIcon>
+                      </div>
                       <div className="ttl">No transactions found</div>
                       <div className="msg">Try adjusting your filters or record a new payment.</div>
                     </div>
@@ -683,12 +801,12 @@ export default function AdminTransactions() {
                       <td>
                         <strong>{tx.tenant?.name || 'Tenant'}</strong>
                         <br />
-                        <span style={{ fontSize: 11, color: 'var(--a-muted)' }}>{tx.tenant?.email || ''}</span>
+                        <span className="cell-sub">{tx.tenant?.email || ''}</span>
                       </td>
                       <td>Unit {tx.unit?.unitNumber || 'N/A'}</td>
                       <td><span className={`status-pill ${(tx.type || 'other').toLowerCase()}`}>{tx.type}</span></td>
                       <td><span className={`status-pill ${(tx.method || 'cash').toLowerCase()}`}>{tx.method}</span></td>
-                      <td><strong style={{ color: 'var(--a-teal)' }}>{peso(tx.amount)}</strong></td>
+                      <td><strong className="cell-amount">{peso(tx.amount)}</strong></td>
                       <td>{fmtDateShort(tx.date)}</td>
                       <td>
                         <button
@@ -697,7 +815,8 @@ export default function AdminTransactions() {
                           onClick={() => run(`/api/landlady/receipts/${tx.id}/pdf`, tx.id)}
                           disabled={blocked || Boolean(busyKey)}
                         >
-                          {busyKey === tx.id ? 'Generating…' : '📄 Download PDF'}
+                          <LineIcon size={14}>{ICONS.download}</LineIcon>
+                          <span>{busyKey === tx.id ? 'Generating…' : 'Download PDF'}</span>
                         </button>
                       </td>
                     </tr>
@@ -713,7 +832,10 @@ export default function AdminTransactions() {
       <div className="table-card">
         <div className="table-header">
           <div>
-            <div className="table-title">🔒 Reservation Deposit Lock Records</div>
+            <div className="table-title table-title-row">
+              <LineIcon size={16}>{ICONS.lock}</LineIcon>
+              <span>Reservation Deposit Lock Records</span>
+            </div>
             <div className="table-desc">Units currently locked and reserved by incoming tenants</div>
           </div>
         </div>
@@ -735,7 +857,9 @@ export default function AdminTransactions() {
                 <tr>
                   <td colSpan={7}>
                     <div className="state-box">
-                      <div className="icon">🔓</div>
+                      <div className="icon">
+                        <LineIcon size={32}>{ICONS.unlock}</LineIcon>
+                      </div>
                       <div className="ttl">No locked units</div>
                       <div className="msg">No room units are currently held by pending or approved reservations.</div>
                     </div>
@@ -747,8 +871,13 @@ export default function AdminTransactions() {
                   <td><strong>Unit {unit.unitNumber}</strong></td>
                   <td>{unit.roomType || 'Standard'}</td>
                   <td><strong>{unit.reservedBy}</strong></td>
-                  <td><strong style={{ color: 'var(--a-teal)' }}>{peso(unit.depositAmount)}</strong></td>
-                  <td><span className="status-pill locked">🔒 Locked</span></td>
+                  <td><strong className="cell-amount">{peso(unit.depositAmount)}</strong></td>
+                  <td>
+                    <span className="status-pill locked">
+                      <LineIcon size={12}>{ICONS.lock}</LineIcon>
+                      <span>Locked</span>
+                    </span>
+                  </td>
                   <td className="cell-mono">{unit.referenceNumber || '—'}</td>
                   <td>{fmtDateShort(unit.reservationDate)}</td>
                 </tr>

@@ -73,10 +73,11 @@ exports.createCashNotice = async (req, res) => {
       description: `Tenant submitted a cash payment notice of PHP ${payment.amount.toFixed(2)}.`,
       target: `Payment ${payment.referenceNumber}`,
     });
+    const displayName = await tenantDisplayName(tenantId);
     notifyAdmin({
       type: "cash_notice",
       title: "Cash payment notice",
-      message: `${await tenantDisplayName(tenantId)} will pay ₱${payment.amount.toFixed(2)} in cash (${referenceNumber}).`,
+      message: `${displayName} will pay ₱${payment.amount.toFixed(2)} in cash (${referenceNumber}).`,
       link: "/admin/transactions",
       refId: referenceNumber,
     });

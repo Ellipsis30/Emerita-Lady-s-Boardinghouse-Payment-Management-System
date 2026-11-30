@@ -75,46 +75,94 @@ grid-column: 1 / -1;
 }
 
 .admin-rooms .btn-action {
-min-height: 40px;
-      padding: 9px 16px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: background .15s ease, border-color .15s ease, color .15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.admin-rooms .btn-action .btn-icon {
+  flex-shrink: 0;
+}
+
+.admin-rooms .btn-action:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.admin-rooms .btn-action:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--a-lavender);
 }
 
 .admin-rooms .btn-action:disabled {
-opacity: .55; cursor: not-allowed;
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .admin-rooms .btn-primary {
-background: var(--a-purple); color: #fff;
+  background: var(--a-purple);
+  color: var(--a-paper);
+  border-color: var(--a-purple);
 }
 
 .admin-rooms .btn-primary:hover:not(:disabled) {
-background: var(--a-purple-hover);
+  background: var(--a-purple-hover);
+  border-color: var(--a-purple-hover);
 }
 
-.admin-rooms .btn-ghost {
-background: #fff; color: var(--a-ink-primary); border-color: var(--a-border-light);
+.admin-rooms .btn-outline {
+  background: var(--a-paper);
+  color: var(--a-ink);
+  border-color: var(--a-line);
 }
 
-.admin-rooms .btn-ghost:hover {
-border-color: var(--a-purple); color: var(--a-purple);
+.admin-rooms .btn-outline:hover:not(:disabled) {
+  background: var(--a-lavender);
+  border-color: var(--a-purple);
+  color: var(--a-purple);
 }
 
-.admin-rooms .btn-small {
-min-height: 34px; padding: 7px 12px; font-size: 12px;
+.admin-rooms .btn-positive {
+  background: var(--a-paper);
+  color: var(--a-green);
+  border-color: var(--a-line);
+}
+
+.admin-rooms .btn-positive:hover:not(:disabled) {
+  background: var(--a-green-light);
+  border-color: var(--a-green);
 }
 
 .admin-rooms .btn-danger {
-background: #fff; color: #b4232f; border-color: #f0c7cb;
+  background: var(--a-paper);
+  color: var(--a-red);
+  border-color: var(--a-line);
 }
 
-.admin-rooms .btn-danger:hover {
-background: #fff1f1; border-color: #e3aeb4;
+.admin-rooms .btn-danger:hover:not(:disabled) {
+  background: var(--a-red-lt);
+  border-color: var(--a-red);
+}
+
+.admin-rooms .btn-danger:focus-visible {
+  box-shadow: 0 0 0 3px var(--a-red-lt);
+}
+
+.admin-rooms .btn-sm {
+  min-height: 32px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  font-size: 12px;
 }
 
 .admin-rooms .alert {
@@ -235,7 +283,10 @@ color: #5b4a7a; background: #f4f1fb; border: 1px solid #e8e0f6;
 }
 
 .admin-rooms .row-actions {
-display: flex; flex-wrap: wrap; gap: 6px;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
 }
 
 .admin-rooms .muted {
@@ -277,9 +328,26 @@ font-size: 13px; color: var(--a-ink-secondary); margin-bottom: 20px;
 }
 
 .admin-rooms .modal-actions {
-display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
 }
 
 .admin-rooms [hidden] {
-display: none !important;
+  display: none !important;
+}
+
+@media (max-width: 768px) {
+  .admin-rooms .btn-collapsible {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    padding: 0;
+  }
+
+  .admin-rooms .btn-collapsible .btn-label {
+    display: none;
+  }
 }

@@ -6,12 +6,12 @@ import { fmtDateShort, peso } from '../../lib/format.js';
 import '../../styles/admin/dashboard.css';
 
 const TABS = [
-  { key: 'calendar', label: 'Rent Calendar', icon: '📅' },
-  { key: 'reminders', label: 'Payment Reminders', icon: '✉️', badge: 'unpaid' },
-  { key: 'records', label: 'Tenant Records', icon: '👥' },
-  { key: 'reservations', label: 'Room Reservations', icon: '🏷️', badge: 'resv' },
-  { key: 'transactions', label: 'Transactions', icon: '💳' },
-  { key: 'manual-payment', label: 'Record Payment', icon: '💵' },
+  { key: 'calendar', label: 'Rent Calendar' },
+  { key: 'reminders', label: 'Payment Reminders' },
+  { key: 'records', label: 'Tenant Records' },
+  { key: 'reservations', label: 'Room Reservations' },
+  { key: 'transactions', label: 'Transactions' },
+  { key: 'manual-payment', label: 'Record Payment' },
 ];
 
 const MONTHS = [
@@ -23,6 +23,95 @@ const dateKey = (date) =>
   `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
 
 const todayInput = () => new Date().toISOString().split('T')[0];
+
+const DashIcon = ({ children, size = 15 }) => (
+  <svg
+    className="dash-icon"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+
+const DASH_ICONS = {
+  refresh: (
+    <>
+      <polyline points="23 4 23 10 17 10" />
+      <polyline points="1 20 1 14 7 14" />
+      <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+    </>
+  ),
+  externalLink: (
+    <>
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+      <polyline points="15 3 21 3 21 9" />
+      <line x1="10" y1="14" x2="21" y2="3" />
+    </>
+  ),
+  alertTriangle: (
+    <>
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </>
+  ),
+  check: <polyline points="20 6 9 17 4 12" />,
+  x: (
+    <>
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </>
+  ),
+  send: (
+    <>
+      <line x1="22" y1="2" x2="11" y2="13" />
+      <polygon points="22 2 15 22 11 13 2 9 22 2" />
+    </>
+  ),
+  mail: (
+    <>
+      <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+      <polyline points="22 6 12 13 2 6" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  door: (
+    <>
+      <path d="M13 4h3a2 2 0 0 1 2 2v14" />
+      <path d="M2 20h3" />
+      <path d="M13 20h9" />
+      <path d="M10 12v.01" />
+      <path d="M13 4.562v16.157a1 1 0 0 1-1.242.97L5 20V5.562a2 2 0 0 1 1.515-1.94l4-1A2 2 0 0 1 13 4.561z" />
+    </>
+  ),
+  unlock: (
+    <>
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+    </>
+  ),
+};
 
 export default function AdminDashboard() {
   const location = useLocation();
@@ -60,7 +149,7 @@ export default function AdminDashboard() {
             className={`dash-subtab${tab === item.key ? ' active' : ''}`}
             onClick={() => setTab(item.key)}
           >
-            <span className="nav-icon">{item.icon}</span> {item.label}
+            {item.label}
           </button>
         ))}
       </div>
@@ -128,7 +217,7 @@ function CalendarSection({ showAlert }) {
         method: 'POST',
         body: { year: cursor.year, month: cursor.month },
       });
-      showAlert(data.mode === 'pending_credentials' ? `ℹ️ ${data.message}` : data.message, data.mode !== 'pending_credentials');
+      showAlert(data.mode === 'pending_credentials' ? data.message : data.message, data.mode !== 'pending_credentials');
     } catch (err) {
       showAlert(err.message);
     } finally {
@@ -147,7 +236,7 @@ function CalendarSection({ showAlert }) {
         body: { billingId },
       });
       if (data.mode === 'pending_credentials') {
-        showAlert(`ℹ️ ${data.message}`);
+        showAlert(data.message);
         return;
       }
       setSyncedBill(billingId);
@@ -188,69 +277,66 @@ function CalendarSection({ showAlert }) {
             className="btn-action btn-outline"
             onClick={syncAll}
             disabled={syncingAll}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#eff6ff', color: '#3730a3', border: '1px solid #c7d2fe', fontWeight: 600 }}
             title="Push all tenant due dates for this month directly to the registered Google Calendar"
           >
-            {syncingAll ? '⏳ Syncing with Google API...' : '🔄 Sync All to Calendar'}
+            <DashIcon size={14}>{DASH_ICONS.refresh}</DashIcon>
+            <span>{syncingAll ? 'Syncing with Google API…' : 'Sync All to Calendar'}</span>
           </button>
           <button type="button" className="btn-action btn-outline" onClick={() => setShowEmbed((open) => !open)}>
-            {showEmbed ? '✖ Hide Google Calendar View' : '📅 View Calendar'}
+            <DashIcon size={14}>{showEmbed ? DASH_ICONS.x : DASH_ICONS.calendar}</DashIcon>
+            <span>{showEmbed ? 'Hide Google Calendar View' : 'View Calendar'}</span>
           </button>
         </div>
       </div>
 
       {showEmbed && (
-        <div style={{ marginBottom: 20 }}>
-          <div className="card-box" style={{ marginBottom: 0, border: '1px solid #c7d2fe', background: '#f8fafc' }}>
-            <div className="card-header" style={{ borderBottom: 'none', paddingBottom: 12 }}>
-              <div>
-                <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span>📅 Google Calendar — Live Sync</span>
-                  <span
-                    className="status-pill"
-                    style={{
-                      background: gcal.enabled ? '#eaf7f0' : '#fff1f1',
-                      color: gcal.enabled ? 'var(--a-green)' : 'var(--a-red)',
-                      fontSize: 11,
-                    }}
-                  >
-                    {gcal.enabled ? 'Active (External API)' : 'Kill Switch Active (Disabled)'}
-                  </span>
-                </div>
-                <div className="card-desc">
-                  Events are pushed directly to the registered Calendar ID via Service Account. Controlled via Technical Settings Kill Switch.
-                </div>
-                {gcal.enabled && (
-                  <div style={{ marginTop: 6, fontSize: 12, color: 'var(--a-muted)', fontFamily: 'monospace', background: '#f1f5f9', padding: '3px 8px', borderRadius: 4, width: 'fit-content' }}>
-                    {gcal.id || '(Calendar ID not configured)'}
-                  </div>
-                )}
+        <div className="card-box gcal-card">
+          <div className="card-header" style={{ borderBottom: 'none', paddingBottom: 12 }}>
+            <div>
+              <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <DashIcon size={16}>{DASH_ICONS.calendar}</DashIcon>
+                <span>Google Calendar — Live Sync</span>
+                <span className={`status-pill ${gcal.enabled ? 'approved' : 'rejected'}`}>
+                  {gcal.enabled ? 'Active (External API)' : 'Kill Switch Active (Disabled)'}
+                </span>
+              </div>
+              <div className="card-desc">
+                Events are pushed directly to the registered Calendar ID via Service Account. Controlled via Technical Settings Kill Switch.
               </div>
               {gcal.enabled && (
-                <div>
-                  <a href={openUrl} target="_blank" rel="noopener noreferrer" className="btn-action btn-outline" style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    ↗ Open in Google Calendar
-                  </a>
+                <div className="gcal-id-chip">
+                  {gcal.id || '(Calendar ID not configured)'}
                 </div>
               )}
             </div>
-
-            {gcal.enabled ? (
-              <div style={{ borderRadius: 6, overflow: 'hidden', border: '1px solid var(--a-line)' }}>
-                <iframe src={embedUrl} title="Google Calendar" style={{ border: 0, width: '100%', height: 500 }} frameBorder="0" scrolling="no" />
-              </div>
-            ) : (
-              <div style={{ padding: '32px 20px', textAlign: 'center', background: '#fff1f1', border: '1px solid #f5c2c7', borderRadius: 6, color: '#8d1e28' }}>
-                <div style={{ fontSize: 22, marginBottom: 8 }}>⚠️ Google Calendar External API Disabled</div>
-                <p style={{ fontSize: 13, maxWidth: 550, margin: '0 auto 14px' }}>
-                  The Google Calendar service and synchronization endpoints have been suspended by the administrator technical kill switch.
-                </p>
-                <Link to="/admin/technical-settings" className="btn-action btn-teal" style={{ textDecoration: 'none', display: 'inline-block' }}>
-                  Go to Technical Settings to Re-enable
-                </Link>
+            {gcal.enabled && (
+              <div>
+                <a href={openUrl} target="_blank" rel="noopener noreferrer" className="btn-action btn-outline">
+                  <DashIcon size={14}>{DASH_ICONS.externalLink}</DashIcon>
+                  <span>Open in Google Calendar</span>
+                </a>
               </div>
             )}
           </div>
+
+          {gcal.enabled ? (
+            <div className="gcal-frame-wrap">
+              <iframe src={embedUrl} title="Google Calendar" style={{ border: 0, width: '100%', height: 500 }} frameBorder="0" scrolling="no" />
+            </div>
+          ) : (
+            <div className="gcal-disabled-box">
+              <div className="gcal-disabled-title">
+                <DashIcon size={18}>{DASH_ICONS.alertTriangle}</DashIcon>
+                <span>Google Calendar External API Disabled</span>
+              </div>
+              <p style={{ fontSize: 13, maxWidth: 550, margin: '0 auto 14px' }}>
+                The Google Calendar service and synchronization endpoints have been suspended by the administrator technical kill switch.
+              </p>
+              <Link to="/admin/technical-settings" className="btn-action btn-primary">
+                Go to Technical Settings to Re-enable
+              </Link>
+            </div>
+          )}
         </div>
       )}
 
@@ -326,17 +412,13 @@ function CalendarSection({ showAlert }) {
                     </div>
                   </div>
                   <button
-                    className="btn-action btn-outline"
+                    className={`btn-action btn-sm ${syncedBill === item.billingId ? 'btn-green' : 'btn-outline'}`}
                     type="button"
-                    style={
-                      syncedBill === item.billingId
-                        ? { fontSize: 11, padding: '4px 8px', background: '#dcfce7', color: '#166534', border: '1px solid #bbf7d0' }
-                        : { fontSize: 11, padding: '4px 8px' }
-                    }
                     onClick={() => syncOne(item.billingId)}
                     title="Sync this bill directly to Google Calendar"
                   >
-                    {syncedBill === item.billingId ? '✅ Synced' : '🔄 Sync'}
+                    <DashIcon size={13}>{syncedBill === item.billingId ? DASH_ICONS.check : DASH_ICONS.refresh}</DashIcon>
+                    <span>{syncedBill === item.billingId ? 'Synced' : 'Sync'}</span>
                   </button>
                 </div>
               </div>
@@ -413,9 +495,13 @@ function RemindersSection({ showAlert }) {
             <div className="card-desc">Send payment reminders via email (saved automatically to the tenant's notification log).</div>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button className="btn-action btn-outline" type="button" onClick={load}>🔄 Refresh</button>
-            <button className="btn-action btn-teal" type="button" onClick={sendAll} disabled={sendingAll}>
-              {sendingAll ? 'Sending…' : '📢 Send Reminder to All'}
+            <button className="btn-action btn-outline" type="button" onClick={load}>
+              <DashIcon size={14}>{DASH_ICONS.refresh}</DashIcon>
+              <span>Refresh</span>
+            </button>
+            <button className="btn-action btn-primary" type="button" onClick={sendAll} disabled={sendingAll}>
+              <DashIcon size={14}>{DASH_ICONS.send}</DashIcon>
+              <span>{sendingAll ? 'Sending…' : 'Send Reminder to All'}</span>
             </button>
           </div>
         </div>
@@ -432,7 +518,7 @@ function RemindersSection({ showAlert }) {
                 <tr><td colSpan={7} style={{ textAlign: 'center', color: 'var(--a-muted)', padding: 24 }}>Loading unpaid tenants…</td></tr>
               )}
               {unpaid?.length === 0 && (
-                <tr><td colSpan={7} style={{ textAlign: 'center', color: 'var(--a-muted)', padding: 24 }}>🎉 All tenants are up to date! No unpaid bills.</td></tr>
+                <tr><td colSpan={7} style={{ textAlign: 'center', color: 'var(--a-muted)', padding: 24 }}>All tenants are up to date. No unpaid bills.</td></tr>
               )}
               {unpaid?.map((t) => (
                 <tr key={t.id}>
@@ -446,12 +532,13 @@ function RemindersSection({ showAlert }) {
                   </td>
                   <td>
                     {t.canRemind
-                      ? <span style={{ color: 'var(--a-green)', fontWeight: 600 }}>✓ Ready</span>
+                      ? <span style={{ color: 'var(--a-green)', fontWeight: 600 }}>Ready</span>
                       : <span style={{ color: 'var(--a-muted)' }}>Cooldown ({cooldown}h)</span>}
                   </td>
                   <td>
-                    <button className="btn-action btn-teal" type="button" disabled={!t.canRemind} onClick={() => sendOne(t)}>
-                      ✉️ Send Reminder
+                    <button className="btn-action btn-primary btn-sm" type="button" disabled={!t.canRemind} onClick={() => sendOne(t)}>
+                      <DashIcon size={13}>{DASH_ICONS.mail}</DashIcon>
+                      <span>Send Reminder</span>
                     </button>
                   </td>
                 </tr>
@@ -598,7 +685,10 @@ function RecordsSection({ showAlert }) {
             <div className="card-title">Active Tenant Profiles &amp; Room Assignments</div>
             <div className="card-desc">View full tenant history, edit contact details, assign/move room units, or manage active status.</div>
           </div>
-          <button className="btn-action btn-outline" type="button" onClick={load}>🔄 Refresh List</button>
+          <button className="btn-action btn-outline" type="button" onClick={load}>
+            <DashIcon size={14}>{DASH_ICONS.refresh}</DashIcon>
+            <span>Refresh List</span>
+          </button>
         </div>
         <div className="table-responsive">
           <table className="data-table">
@@ -633,8 +723,16 @@ function RecordsSection({ showAlert }) {
                   </td>
                   <td><span className={`status-pill ${t.billStatus}`}>{t.billStatus}</span></td>
                   <td>
-                    <button className="btn-action btn-outline" type="button" onClick={() => openDetails(t)}>👁️ View History</button>{' '}
-                    <button className="btn-action btn-teal" type="button" onClick={() => openAssign(t)}>🚪 Assign Unit</button>
+                    <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                      <button className="btn-action btn-outline btn-sm" type="button" onClick={() => openDetails(t)}>
+                        <DashIcon size={13}>{DASH_ICONS.eye}</DashIcon>
+                        <span>View History</span>
+                      </button>
+                      <button className="btn-action btn-primary btn-sm" type="button" onClick={() => openAssign(t)}>
+                        <DashIcon size={13}>{DASH_ICONS.door}</DashIcon>
+                        <span>Assign Unit</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -651,7 +749,7 @@ function RecordsSection({ showAlert }) {
               {details.tenant?.email} • {details.tenant?.phone || 'No phone registered'}
             </div>
 
-            <div style={{ background: '#f8faf9', border: '1px solid var(--a-line)', borderRadius: 6, padding: 12, marginBottom: 16, fontSize: 13 }}>
+            <div className="details-summary-box">
               {details.loading && 'Loading record details…'}
               {details.error && <span style={{ color: 'var(--a-red)' }}>Error loading record: {details.error}</span>}
               {!details.loading && !details.error && (
@@ -842,7 +940,10 @@ function ReservationsSection({ showAlert }) {
               <option value="rejected">Rejected</option>
               <option value="released">Released</option>
             </select>
-            <button className="btn-action btn-outline" type="button" onClick={load}>🔄 Refresh</button>
+            <button className="btn-action btn-outline" type="button" onClick={load}>
+              <DashIcon size={14}>{DASH_ICONS.refresh}</DashIcon>
+              <span>Refresh</span>
+            </button>
           </div>
         </div>
         <div className="table-responsive">
@@ -873,16 +974,25 @@ function ReservationsSection({ showAlert }) {
                   <td><span className={`status-pill ${r.status}`}>{r.status}</span></td>
                   <td>
                     {r.status === 'pending' && (
-                      <>
-                        <button className="btn-action btn-green" type="button"
-                          onClick={() => setAction({ id: r.id, type: 'approve', ref: r.referenceNumber, note: '' })}>✓ Approve</button>{' '}
-                        <button className="btn-action btn-red" type="button"
-                          onClick={() => setAction({ id: r.id, type: 'reject', ref: r.referenceNumber, note: '' })}>✕ Reject</button>
-                      </>
+                      <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                        <button className="btn-action btn-green btn-sm" type="button"
+                          onClick={() => setAction({ id: r.id, type: 'approve', ref: r.referenceNumber, note: '' })}>
+                          <DashIcon size={13}>{DASH_ICONS.check}</DashIcon>
+                          <span>Approve</span>
+                        </button>
+                        <button className="btn-action btn-red btn-sm" type="button"
+                          onClick={() => setAction({ id: r.id, type: 'reject', ref: r.referenceNumber, note: '' })}>
+                          <DashIcon size={13}>{DASH_ICONS.x}</DashIcon>
+                          <span>Reject</span>
+                        </button>
+                      </div>
                     )}
                     {r.status === 'approved' && (
-                      <button className="btn-action btn-outline" type="button"
-                        onClick={() => setAction({ id: r.id, type: 'release', ref: r.referenceNumber, note: '' })}>🔓 Release Holding Fee</button>
+                      <button className="btn-action btn-outline btn-sm" type="button"
+                        onClick={() => setAction({ id: r.id, type: 'release', ref: r.referenceNumber, note: '' })}>
+                        <DashIcon size={13}>{DASH_ICONS.unlock}</DashIcon>
+                        <span>Release Holding Fee</span>
+                      </button>
                     )}
                     {r.status !== 'pending' && r.status !== 'approved' && (
                       <span style={{ color: 'var(--a-muted)', fontSize: 12 }}>Completed</span>
@@ -956,121 +1066,157 @@ function TransactionsSection() {
 
   const setFilter = (key) => (event) => setFilters((prev) => ({ ...prev, [key]: event.target.value }));
 
+  const methodLabel = (method) =>
+    ({ cash: 'Cash', bank: 'Bank transfer', qr: 'QR / digital', stripe: 'Stripe' }[method] || method || '—');
+
+  const monthYear = (iso) =>
+    iso ? new Date(iso).toLocaleDateString('en-PH', { month: 'short', year: 'numeric' }) : '—';
+
   return (
     <section>
-      <div className="card-box">
-        <div className="card-header">
+      <div className="card-box tx-card">
+        <div className="tx-head">
           <div>
-            <div className="card-title">Verified Transactions &amp; Receipts</div>
-            <div className="card-desc">Overview of all verified payments with filters, total aggregations, and PDF receipts.</div>
+            <h2>Transactions &amp; receipts</h2>
+            <p>Every verified payment, the bill it settles, and its downloadable receipt.</p>
+          </div>
+          <div className="tx-total">
+            <span>Filtered total</span>
+            <strong>{peso(total)}</strong>
           </div>
         </div>
 
-        {exportError && <div className="alert" role="alert">{exportError}</div>}
+        {exportError && <div className="tx-alert" role="alert">{exportError}</div>}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 16, background: '#f8fafc', padding: 12, borderRadius: 6, border: '1px solid var(--a-line)' }}>
-          <div>
-            <label style={{ fontSize: 11, fontWeight: 650, color: 'var(--a-muted)', display: 'block', marginBottom: 4 }}>Payment Type</label>
-            <select className="form-control" style={{ padding: '6px 8px', fontSize: 12 }} value={filters.type} onChange={setFilter('type')}>
-              <option value="all">All Types</option>
+        <div className="tx-filters">
+          <div className="tx-field">
+            <label htmlFor="tx-type">Payment type</label>
+            <select id="tx-type" value={filters.type} onChange={setFilter('type')}>
+              <option value="all">All types</option>
               <option value="rent">Rent</option>
               <option value="reservation">Reservation</option>
               <option value="other">Other</option>
             </select>
           </div>
-          <div>
-            <label style={{ fontSize: 11, fontWeight: 650, color: 'var(--a-muted)', display: 'block', marginBottom: 4 }}>Payment Method</label>
-            <select className="form-control" style={{ padding: '6px 8px', fontSize: 12 }} value={filters.method} onChange={setFilter('method')}>
-              <option value="all">All Methods</option>
+          <div className="tx-field">
+            <label htmlFor="tx-method">Payment method</label>
+            <select id="tx-method" value={filters.method} onChange={setFilter('method')}>
+              <option value="all">All methods</option>
               <option value="cash">Cash</option>
-              <option value="bank">Bank Transfer</option>
-              <option value="qr">QR / Digital</option>
+              <option value="bank">Bank transfer</option>
+              <option value="qr">QR / digital</option>
             </select>
           </div>
-          <div>
-            <label style={{ fontSize: 11, fontWeight: 650, color: 'var(--a-muted)', display: 'block', marginBottom: 4 }}>Month Filter</label>
-            <select className="form-control" style={{ padding: '6px 8px', fontSize: 12 }} value={filters.month} onChange={setFilter('month')}>
-              <option value="all">All Months</option>
+          <div className="tx-field">
+            <label htmlFor="tx-month">Month</label>
+            <select id="tx-month" value={filters.month} onChange={setFilter('month')}>
+              <option value="all">All months</option>
               {MONTHS.map((name, index) => (
                 <option key={name} value={index + 1}>{name}</option>
               ))}
             </select>
           </div>
-          <div>
-            <label style={{ fontSize: 11, fontWeight: 650, color: 'var(--a-muted)', display: 'block', marginBottom: 4 }}>Total Filtered Sum</label>
-            <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--a-teal)', padding: '6px 0' }}>{peso(total)}</div>
-          </div>
         </div>
 
-        <div className="table-responsive">
-          <table className="data-table">
+        <div className="tx-table-wrap">
+          <table className="tx-table">
             <thead>
               <tr>
-                <th>Receipt / Ref No.</th><th>Tenant Name</th><th>Unit</th><th>Payment Type</th>
-                <th>Method</th><th>Amount</th><th>Date Paid</th><th>Official Receipt</th>
+                <th>Receipt</th><th>Tenant</th><th>Bill</th><th>Type</th>
+                <th>Method</th><th>Amount</th><th>Date paid</th><th aria-label="Receipt" />
               </tr>
             </thead>
             <tbody>
               {transactions === null && (
-                <tr><td colSpan={8} style={{ textAlign: 'center', color: 'var(--a-muted)', padding: 24 }}>Loading transactions…</td></tr>
+                <tr><td colSpan={8} className="tx-empty">Loading transactions…</td></tr>
               )}
               {transactions?.length === 0 && (
-                <tr><td colSpan={8} style={{ textAlign: 'center', color: 'var(--a-muted)', padding: 24 }}>No verified transactions match the selected filter.</td></tr>
+                <tr><td colSpan={8} className="tx-empty">No verified transactions match the selected filters.</td></tr>
               )}
-              {transactions?.map((t) => (
-                <tr key={t.id}>
-                  <td><strong>{t.referenceNumber}</strong></td>
-                  <td><strong>{t.tenant?.name || 'Tenant'}</strong></td>
-                  <td>Unit {t.unit?.unitNumber || 'N/A'}</td>
-                  <td><span className="status-pill" style={{ background: '#e0f2fe', color: '#0369a1', textTransform: 'capitalize' }}>{t.type}</span></td>
-                  <td><span className="status-pill" style={{ background: '#f3f4f6', color: '#374151', textTransform: 'uppercase' }}>{t.method}</span></td>
-                  <td><strong style={{ color: 'var(--a-teal)' }}>{peso(t.amount)}</strong></td>
-                  <td>{fmtDateShort(t.date)}</td>
-                  <td>
-                    <button
-                      className="btn-action btn-outline"
-                      type="button"
-                      style={{ fontSize: 11, padding: '4px 8px' }}
-                      onClick={() => downloadReceipt(t.id)}
-                      disabled={blocked || Boolean(busyKey)}
-                    >
-                      {busyKey === t.id ? 'Generating…' : '📄 Download Receipt'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {transactions?.map((t) => {
+                const bill = t.billing;
+                const settled = bill && bill.remainingBalance === 0;
+                return (
+                  <tr key={t.id}>
+                    <td className="tx-ref">{t.referenceNumber}</td>
+                    <td>
+                      <span className="tx-cell-main">{t.tenant?.name || 'Tenant'}</span>
+                      <span className="tx-cell-sub">Unit {t.unit?.unitNumber || 'N/A'}</span>
+                    </td>
+                    <td>
+                      <span className="tx-cell-main">{bill ? monthYear(bill.billingMonth) : 'No bill'}</span>
+                      {bill && (
+                        <span className="tx-cell-sub">
+                          {bill.totalDue != null
+                            ? `${peso(bill.totalDue)} bill · ${settled ? 'settled' : `${peso(bill.remainingBalance)} remaining`}`
+                            : `Due ${fmtDateShort(bill.dueDate)}`}
+                        </span>
+                      )}
+                    </td>
+                    <td><span className="tx-tag">{t.type}</span></td>
+                    <td className="tx-method">{methodLabel(t.method)}</td>
+                    <td className="tx-amount">{peso(t.amount)}</td>
+                    <td className="tx-date">{fmtDateShort(t.date)}</td>
+                    <td className="tx-actions">
+                      <button
+                        className="tx-btn"
+                        type="button"
+                        onClick={() => downloadReceipt(t.id)}
+                        disabled={blocked || Boolean(busyKey)}
+                        title="Download the PDF receipt"
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                          <polyline points="7 10 12 15 17 10" />
+                          <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                        {busyKey === t.id ? 'Preparing…' : 'Receipt'}
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </div>
 
-      <div className="card-box">
-        <div className="card-header">
+      <div className="card-box tx-card">
+        <div className="tx-head">
           <div>
-            <div className="card-title">Locked Units Overview (Reservation Deposits)</div>
-            <div className="card-desc">Units currently locked by approved incoming tenant reservation deposits.</div>
+            <h2>Locked units</h2>
+            <p>Units currently held by approved reservation deposits.</p>
           </div>
         </div>
-        <div className="table-responsive">
-          <table className="data-table">
+        <div className="tx-table-wrap">
+          <table className="tx-table">
             <thead>
               <tr>
-                <th>Unit Number</th><th>Room Type</th><th>Reserved By</th>
-                <th>Deposit Amount</th><th>Lock Status</th><th>Reference No.</th>
+                <th>Unit</th><th>Reserved by</th><th>Deposit</th><th>Status</th><th>Reference</th>
               </tr>
             </thead>
             <tbody>
               {locked.length === 0 && (
-                <tr><td colSpan={6} style={{ textAlign: 'center', color: 'var(--a-muted)', padding: 20 }}>No units are currently locked by reservation deposits.</td></tr>
+                <tr><td colSpan={5} className="tx-empty">No units are currently locked by reservation deposits.</td></tr>
               )}
               {locked.map((u, i) => (
                 <tr key={i}>
-                  <td><strong>Unit {u.unitNumber}</strong></td>
-                  <td>{u.roomType || 'Standard'}</td>
-                  <td><strong>{u.reservedBy}</strong></td>
-                  <td><strong>{peso(u.depositAmount)}</strong></td>
-                  <td><span className="status-pill" style={{ background: '#fee2e2', color: '#991b1b' }}>🔒 Locked</span></td>
-                  <td><code>{u.referenceNumber || 'N/A'}</code></td>
+                  <td>
+                    <span className="tx-cell-main">Unit {u.unitNumber}</span>
+                    <span className="tx-cell-sub">{u.roomType || 'Standard'}</span>
+                  </td>
+                  <td className="tx-cell-main">{u.reservedBy}</td>
+                  <td className="tx-amount">{peso(u.depositAmount)}</td>
+                  <td>
+                    <span className="tx-tag is-locked">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                      Locked
+                    </span>
+                  </td>
+                  <td className="tx-ref">{u.referenceNumber || 'N/A'}</td>
                 </tr>
               ))}
             </tbody>
@@ -1087,8 +1233,21 @@ function ManualPaymentSection({ showAlert, onRecorded }) {
   const [tenants, setTenants] = useState([]);
   const [form, setForm] = useState({ tenantId: '', billingId: '', amount: '', method: 'cash', referenceNumber: '', dateReceived: todayInput() });
   const [bills, setBills] = useState(null);
-  const [remaining, setRemaining] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  const selectedTenant = tenants.find((t) => t.id === form.tenantId) || null;
+  const selectedBill = bills?.find((b) => b._id === form.billingId) || null;
+  const remaining = selectedBill ? Number(selectedBill.remainingBalance) : null;
+  const amountReceived = Number(form.amount) || 0;
+  const overpaid = remaining != null && amountReceived > remaining;
+  const canSubmit = Boolean(form.tenantId && form.billingId && amountReceived > 0) && !overpaid;
+  const initials = (selectedTenant?.name || '')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
 
   useEffect(() => {
     apiFetch('/api/landlady/tenants')
@@ -1098,12 +1257,8 @@ function ManualPaymentSection({ showAlert, onRecorded }) {
 
   const pickTenant = async (tenantId) => {
     setForm((prev) => ({ ...prev, tenantId, billingId: '', amount: '' }));
-    setRemaining(null);
-    if (!tenantId) {
-      setBills(null);
-      return;
-    }
     setBills(null);
+    if (!tenantId) return;
     try {
       const data = await apiFetch(`/api/landlady/manual-payments/unpaid-bills/${tenantId}`);
       setBills(data.bills || []);
@@ -1114,7 +1269,6 @@ function ManualPaymentSection({ showAlert, onRecorded }) {
 
   const pickBill = (billingId) => {
     const bill = bills?.find((b) => b._id === billingId);
-    setRemaining(bill ? Number(bill.remainingBalance) : null);
     setForm((prev) => ({
       ...prev,
       billingId,
@@ -1124,6 +1278,11 @@ function ManualPaymentSection({ showAlert, onRecorded }) {
 
   const reset = () =>
     setForm({ tenantId: '', billingId: '', amount: '', method: 'cash', referenceNumber: '', dateReceived: todayInput() });
+
+  const clearAll = () => {
+    reset();
+    setBills(null);
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -1147,7 +1306,6 @@ function ManualPaymentSection({ showAlert, onRecorded }) {
       showAlert(data.message, true);
       reset();
       setBills(null);
-      setRemaining(null);
       setTimeout(onRecorded, 1200);
     } catch (err) {
       showAlert(err.message);
@@ -1156,113 +1314,172 @@ function ManualPaymentSection({ showAlert, onRecorded }) {
     }
   };
 
-  const billLabel = (b) =>
-    `${b.billingMonth ? new Date(b.billingMonth).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' }) : 'Current'} - Remaining: ₱${Number(b.remainingBalance).toFixed(2)} (Total: ₱${Number(b.totalDue).toFixed(2)})`;
+  const billLabel = (b) => {
+    const month = b?.billingMonth
+      ? new Date(b.billingMonth).toLocaleDateString('en-PH', { month: 'short', year: 'numeric' })
+      : 'Current bill';
+    return `${month} — ${peso(b.remainingBalance)} remaining`;
+  };
 
   return (
     <section>
-      <div className="card-box" style={{ maxWidth: 680, margin: '0 auto' }}>
-        <div className="card-header">
+      <form className="card-box mp-card" onSubmit={submit}>
+        <div className="mp-head">
           <div>
-            <div className="card-title">Record Manual Tenant Payment</div>
-            <div className="card-desc">Manually log cash or direct bank transfer payments received from tenants. Marks bills paid automatically and blocks overpayment.</div>
+            <h2>Record manual payment</h2>
+            <p>Log a cash or bank transfer payment. The bill is marked paid automatically, and overpayment is blocked.</p>
           </div>
         </div>
 
-        <form onSubmit={submit} style={{ marginTop: 10 }}>
-          <div className="form-group">
-            <label htmlFor="mp-tenant-select">Select Tenant *</label>
-            <select id="mp-tenant-select" className="form-control" required value={form.tenantId} onChange={(e) => pickTenant(e.target.value)}>
-              <option value="">-- Choose Tenant --</option>
-              {tenants.map((t) => (
-                <option key={t.id} value={t.id}>{t.name || 'Tenant'} ({t.email})</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="mp-bill-select">Select Unpaid Bill *</label>
-            <select id="mp-bill-select" className="form-control" required value={form.billingId} onChange={(e) => pickBill(e.target.value)}>
-              {bills === null && <option value="">{form.tenantId ? 'Loading unpaid bills…' : '-- Select a tenant first --'}</option>}
-              {bills?.length === 0 && <option value="">🎉 No unpaid bills found for this tenant</option>}
-              {bills && bills.length > 0 && (
-                <>
-                  <option value="">-- Choose Bill to Cover --</option>
-                  {bills.map((b) => (
-                    <option key={b._id} value={b._id}>{billLabel(b)}</option>
+        <div className="mp-body">
+          <div className="mp-fields">
+            <div className="mp-grid">
+              <div className="mp-field">
+                <label className="mp-label" htmlFor="mp-tenant-select">Tenant</label>
+                <select id="mp-tenant-select" required value={form.tenantId} onChange={(e) => pickTenant(e.target.value)}>
+                  <option value="">Select a tenant</option>
+                  {tenants.map((t) => (
+                    <option key={t.id} value={t.id}>{t.name || 'Tenant'}</option>
                   ))}
-                </>
-              )}
-            </select>
-            <div style={{ fontSize: 12, color: 'var(--a-muted)', marginTop: 4 }}>
-              {bills?.length === 0
-                ? 'This tenant has no outstanding dues.'
-                : remaining != null
-                  ? `Remaining balance: ₱${remaining.toFixed(2)}. Overpayment is strictly blocked.`
-                  : ''}
+                </select>
+              </div>
+
+              <div className="mp-field">
+                <label className="mp-label" htmlFor="mp-bill-select">Unpaid bill</label>
+                <select
+                  id="mp-bill-select"
+                  required
+                  value={form.billingId}
+                  disabled={!form.tenantId || bills === null}
+                  onChange={(e) => pickBill(e.target.value)}
+                >
+                  {bills === null && <option value="">{form.tenantId ? 'Loading unpaid bills…' : 'Select a tenant first'}</option>}
+                  {bills?.length === 0 && <option value="">No unpaid bills</option>}
+                  {bills && bills.length > 0 && (
+                    <>
+                      <option value="">Choose a bill</option>
+                      {bills.map((b) => (
+                        <option key={b._id} value={b._id}>{billLabel(b)}</option>
+                      ))}
+                    </>
+                  )}
+                </select>
+              </div>
+
+              <div className="mp-field">
+                <label className="mp-label" htmlFor="mp-amount">Amount received</label>
+                <div className="mp-money">
+                  <span aria-hidden="true">₱</span>
+                  <input
+                    id="mp-amount"
+                    type="number"
+                    step="0.01"
+                    min="1"
+                    max={remaining ?? undefined}
+                    placeholder="0.00"
+                    required
+                    value={form.amount}
+                    onChange={(e) => setForm((prev) => ({ ...prev, amount: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div className="mp-field">
+                <label className="mp-label" htmlFor="mp-date">Date received</label>
+                <input
+                  id="mp-date"
+                  type="date"
+                  required
+                  value={form.dateReceived}
+                  onChange={(e) => setForm((prev) => ({ ...prev, dateReceived: e.target.value }))}
+                />
+              </div>
+
+              <div className="mp-field">
+                <span className="mp-label" id="mp-method-label">Payment method</span>
+                <div className="mp-seg" role="radiogroup" aria-labelledby="mp-method-label">
+                  {[{ value: 'cash', label: 'Cash' }, { value: 'bank', label: 'Bank transfer' }].map((option) => (
+                    <label className={`mp-seg-opt${form.method === option.value ? ' is-active' : ''}`} key={option.value}>
+                      <input
+                        type="radio"
+                        name="mp-method"
+                        value={option.value}
+                        checked={form.method === option.value}
+                        onChange={() => setForm((prev) => ({ ...prev, method: option.value }))}
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mp-field">
+                <label className="mp-label" htmlFor="mp-reference">
+                  Reference number
+                  <em className={`mp-tag${form.method === 'bank' ? ' is-required' : ''}`}>
+                    {form.method === 'bank' ? 'Required' : 'Optional'}
+                  </em>
+                </label>
+                <input
+                  id="mp-reference"
+                  type="text"
+                  placeholder={form.method === 'bank' ? 'e.g. BDO-982348123' : 'Auto-generated if blank'}
+                  required={form.method === 'bank'}
+                  value={form.referenceNumber}
+                  onChange={(e) => setForm((prev) => ({ ...prev, referenceNumber: e.target.value }))}
+                />
+              </div>
             </div>
+
+            <p className="mp-hint">
+              {form.method === 'bank'
+                ? 'Use the reference printed on the deposit slip — required for bank transfers.'
+                : 'Cash payments without a reference get one generated automatically.'}
+            </p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-            <div className="form-group">
-              <label htmlFor="mp-amount">Amount Received (₱) *</label>
-              <input
-                id="mp-amount"
-                type="number"
-                className="form-control"
-                step="0.01"
-                min="1"
-                max={remaining ?? undefined}
-                placeholder="e.g. 1100.00"
-                required
-                value={form.amount}
-                onChange={(e) => setForm((prev) => ({ ...prev, amount: e.target.value }))}
-              />
+          <aside className="mp-summary">
+            <span className="mp-summary-title">Payment summary</span>
+
+            <div className="mp-summary-details">
+              <div className="mp-payer">
+                <span className="mp-avatar" aria-hidden="true">{initials || '—'}</span>
+                <span className="mp-payer-text">
+                  <strong>{selectedTenant?.name || 'No tenant selected'}</strong>
+                  <small>{selectedTenant?.email || 'Choose a tenant to start'}</small>
+                </span>
+              </div>
+
+              <div className="mp-amount">
+                <span>Amount received</span>
+                <strong>{peso(amountReceived)}</strong>
+              </div>
+
+              <p className={`mp-after${overpaid ? ' is-warning' : ''}`}>
+                {overpaid
+                  ? 'This is more than the remaining balance, which is not allowed.'
+                  : remaining == null
+                    ? 'Pick a bill to see how this payment applies.'
+                    : amountReceived === 0
+                      ? 'Enter the amount handed over.'
+                      : remaining - amountReceived === 0
+                        ? 'This payment settles the bill in full.'
+                        : `Balance after payment: ${peso(remaining - amountReceived)}`}
+              </p>
             </div>
-            <div className="form-group">
-              <label htmlFor="mp-method">Payment Method *</label>
-              <select id="mp-method" className="form-control" required value={form.method}
-                onChange={(e) => setForm((prev) => ({ ...prev, method: e.target.value }))}>
-                <option value="cash">Cash</option>
-                <option value="bank">Bank Transfer</option>
-              </select>
+
+            <div className="mp-summary-actions">
+              <button type="submit" className="mp-btn mp-btn-primary" disabled={busy || !canSubmit}>
+                {busy ? 'Recording…' : 'Record payment'}
+              </button>
+              <button type="button" className="mp-btn mp-btn-ghost" onClick={clearAll} disabled={busy}>
+                Clear form
+              </button>
+              <p className="mp-foot">The receipt is filed under Transactions.</p>
             </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="mp-reference">
-              Bank Reference Number{' '}
-              <span style={{ color: form.method === 'bank' ? 'var(--a-red)' : 'var(--a-muted)', fontWeight: 'normal' }}>
-                {form.method === 'bank' ? '(Required for Bank Transfers)' : '(Optional for Cash - auto-generated if blank)'}
-              </span>
-            </label>
-            <input
-              id="mp-reference"
-              type="text"
-              className="form-control"
-              placeholder="e.g. BDO-982348123"
-              required={form.method === 'bank'}
-              value={form.referenceNumber}
-              onChange={(e) => setForm((prev) => ({ ...prev, referenceNumber: e.target.value }))}
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="mp-date">Date Received *</label>
-            <input id="mp-date" type="date" className="form-control" required value={form.dateReceived}
-              onChange={(e) => setForm((prev) => ({ ...prev, dateReceived: e.target.value }))} />
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20 }}>
-            <button type="button" className="btn-action btn-outline" onClick={() => { reset(); setBills(null); setRemaining(null); }}>
-              Clear
-            </button>
-            <button type="submit" className="btn-action btn-teal" style={{ padding: '10px 20px', fontSize: 13 }} disabled={busy}>
-              {busy ? 'Recording...' : '💾 Record & Approve Payment'}
-            </button>
-          </div>
-        </form>
-      </div>
+          </aside>
+        </div>
+      </form>
     </section>
   );
 }

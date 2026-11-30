@@ -6,6 +6,70 @@ import '../../styles/admin/tenants.css';
 
 const todayInput = () => new Date().toISOString().slice(0, 10);
 
+const ActionIcon = ({ children, size = 15 }) => (
+  <svg
+    className="btn-icon"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {children}
+  </svg>
+);
+
+const ACTION_ICONS = {
+  plus: (
+    <>
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+    </>
+  ),
+  swap: (
+    <>
+      <polyline points="17 1 21 5 17 9" />
+      <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+      <polyline points="7 23 3 19 7 15" />
+      <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+    </>
+  ),
+  userCheck: (
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+      <circle cx="8.5" cy="7" r="4" />
+      <polyline points="17 11 19 13 23 9" />
+    </>
+  ),
+  userX: (
+    <>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+      <circle cx="8.5" cy="7" r="4" />
+      <line x1="18" y1="8" x2="23" y2="13" />
+      <line x1="23" y1="8" x2="18" y2="13" />
+    </>
+  ),
+  trash: (
+    <>
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <line x1="10" y1="11" x2="10" y2="17" />
+      <line x1="14" y1="11" x2="14" y2="17" />
+    </>
+  ),
+  check: <polyline points="20 6 9 17 4 12" />,
+};
+
 function plusMonths(months) {
   const now = new Date();
   const later = new Date(now.getFullYear(), now.getMonth() + months, now.getDate());
@@ -202,8 +266,9 @@ export default function AdminTenants() {
             Search tenants, manage their records, and review their assigned unit and latest billing status.
           </p>
         </div>
-        <button className="btn-action btn-teal" type="button" onClick={openAdd}>
-          + Add tenant
+        <button className="btn-action btn-primary" type="button" onClick={openAdd} title="Add a new tenant">
+          <ActionIcon size={16}>{ACTION_ICONS.plus}</ActionIcon>
+          <span>Add tenant</span>
         </button>
       </div>
 
@@ -292,23 +357,58 @@ export default function AdminTenants() {
                   <td>{tenant.amountDue === null ? '—' : peso(tenant.amountDue)}</td>
                   <td>
                     <div className="row-actions">
-                      <button className="btn-action btn-outline" type="button" onClick={() => openEdit(tenant)}>
-                        Edit
+                      <button
+                        className="btn-action btn-outline btn-sm btn-collapsible"
+                        type="button"
+                        title={`Edit ${tenant.name}`}
+                        aria-label={`Edit ${tenant.name}`}
+                        onClick={() => openEdit(tenant)}
+                      >
+                        <ActionIcon size={14}>{ACTION_ICONS.edit}</ActionIcon>
+                        <span className="btn-label">Edit</span>
                       </button>
-                      <button className="btn-action btn-outline" type="button" onClick={() => openAssign(tenant)}>
-                        {tenant.unit ? 'Move unit' : 'Assign unit'}
+                      <button
+                        className="btn-action btn-outline btn-sm btn-collapsible"
+                        type="button"
+                        title={tenant.unit ? `Move ${tenant.name}'s unit` : `Assign unit to ${tenant.name}`}
+                        aria-label={tenant.unit ? `Move ${tenant.name}'s unit` : `Assign unit to ${tenant.name}`}
+                        onClick={() => openAssign(tenant)}
+                      >
+                        <ActionIcon size={14}>{ACTION_ICONS.swap}</ActionIcon>
+                        <span className="btn-label">{tenant.unit ? 'Move unit' : 'Assign unit'}</span>
                       </button>
                       {tenant.isActive === false ? (
-                        <button className="btn-action btn-green" type="button" onClick={() => reactivate(tenant)}>
-                          Reactivate
+                        <button
+                          className="btn-action btn-positive btn-sm btn-collapsible"
+                          type="button"
+                          title={`Reactivate ${tenant.name}`}
+                          aria-label={`Reactivate ${tenant.name}`}
+                          onClick={() => reactivate(tenant)}
+                        >
+                          <ActionIcon size={14}>{ACTION_ICONS.userCheck}</ActionIcon>
+                          <span className="btn-label">Reactivate</span>
                         </button>
                       ) : (
-                        <button className="btn-action btn-red" type="button" onClick={() => deactivate(tenant)}>
-                          Deactivate
+                        <button
+                          className="btn-action btn-danger btn-sm btn-collapsible"
+                          type="button"
+                          title={`Deactivate ${tenant.name}`}
+                          aria-label={`Deactivate ${tenant.name}`}
+                          onClick={() => deactivate(tenant)}
+                        >
+                          <ActionIcon size={14}>{ACTION_ICONS.userX}</ActionIcon>
+                          <span className="btn-label">Deactivate</span>
                         </button>
                       )}
-                      <button className="btn-action btn-red" type="button" onClick={() => remove(tenant)}>
-                        Delete
+                      <button
+                        className="btn-action btn-danger btn-sm btn-collapsible"
+                        type="button"
+                        title={`Delete ${tenant.name}`}
+                        aria-label={`Delete ${tenant.name}`}
+                        onClick={() => remove(tenant)}
+                      >
+                        <ActionIcon size={14}>{ACTION_ICONS.trash}</ActionIcon>
+                        <span className="btn-label">Delete</span>
                       </button>
                     </div>
                   </td>
@@ -402,8 +502,9 @@ export default function AdminTenants() {
                 <button type="button" className="btn-action btn-outline" onClick={() => setForm(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn-action btn-teal">
-                  {form.id ? 'Save changes' : 'Create tenant'}
+                <button type="submit" className="btn-action btn-primary">
+                  <ActionIcon size={15}>{ACTION_ICONS.check}</ActionIcon>
+                  <span>{form.id ? 'Save changes' : 'Create tenant'}</span>
                 </button>
               </div>
             </form>
@@ -492,8 +593,9 @@ export default function AdminTenants() {
                 <button type="button" className="btn-action btn-outline" onClick={() => setAssign(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn-action btn-teal">
-                  Save assignment
+                <button type="submit" className="btn-action btn-primary">
+                  <ActionIcon size={15}>{ACTION_ICONS.check}</ActionIcon>
+                  <span>Save assignment</span>
                 </button>
               </div>
             </form>
